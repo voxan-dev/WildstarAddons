@@ -96,6 +96,24 @@
       "curseforgeId": null
     },
     {
+      "name": "EldanArchive",
+      "folders": [
+        "EldanArchive"
+      ],
+      "author": "voxan-dev",
+      "version": "0.1.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "EldanArchive": "MIT"
+      },
+      "source": "original",
+      "description": "Items, abilities, creatures, maps and lore of Nexus",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "ForgeUI",
       "folders": [
         "ForgeUI",

@@ -17,6 +17,7 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 | CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ |
 | CarbineUIFixes | Zod Bain@Jabbit | 0.7.2 | MIT | ☐ |
 | CostumesExpanded | Aramunn | 15.0 | MIT | ☐ |
+| EldanArchive | voxan-dev | 0.1.0 | MIT | ☐ |
 | ForgeUI | WintyBadass | 0.5.13 | MIT | ☐ |
 | ForgeUI_ActionSets | Veex | – | MIT | ☐ |
 | Killroy | Scriptorium | 1.8.4.2 | GPL-3.0 | ☐ |
