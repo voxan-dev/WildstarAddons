@@ -1,5 +1,7 @@
 # WildStarAddons
 
+[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md)
+
 Kuratierte Sammlung klassischer WildStar-Addons für den
 [NexusLauncher](https://github.com/voxan-dev/NexusLauncher) und den
 Bezgelor-Server (Client-Build 16042).
@@ -32,7 +34,7 @@ Addon-Pakete mit mehreren Ordnern (CandyUI, ForgeUI) müssen komplett installier
 
 ## Installation
 
-**NexusLauncher:** Tab „Addons“ → „Empfohlen“ → Installieren.
+**NexusLauncher:** Bereich „Addons“ → Empfohlene Addons → Installieren.
 
 **Manuell:** Alle Ordner eines Addons (siehe `folders` in `manifest.json`) aus `addons/`
 nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, Client neu starten.
@@ -41,7 +43,9 @@ nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, Client neu starten.
 
 Jedes Addon bleibt Eigentum seiner Autoren und steht unter der Lizenz in seinem Ordner
 bzw. der Lizenzangabe auf der CurseForge-Projektseite (`source` in `manifest.json`).
-Die Addons werden unverändert gespiegelt, außer wo ein `CHANGES.md` im Ordner Änderungen vermerkt.
+Die Addons werden unverändert gespiegelt. Ergänzt wurden nur fehlende Lizenzdateien
+nach der Lizenzangabe auf CurseForge bzw. im Projekt-Repository. Eigene Änderungen am
+Code werden in einer `MODIFICATIONS.md` im jeweiligen Ordner vermerkt.
 
 Autoren, die ihr Addon hier nicht sehen möchten: bitte ein Issue eröffnen, das Addon wird entfernt.
 
