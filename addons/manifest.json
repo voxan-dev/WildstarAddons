@@ -2,6 +2,24 @@
   "schema": 1,
   "addons": [
     {
+      "name": "BezGroupDots",
+      "folders": [
+        "BezGroupDots"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezGroupDots": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Group and raid members as class-colored dots on the minimap",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "BezLFG",
       "folders": [
         "BezLFG"

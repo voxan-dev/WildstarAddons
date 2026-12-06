@@ -1,0 +1,2 @@
+1.0.0 (2026-12-06)
+- Erste Version: Gruppen-/Raidmitglieder als Klassenfarben-Punkte auf der Minimap, /bezdots.
