@@ -34,7 +34,7 @@ function BezGroupDots:new(o)
 	o = o or {}
 	setmetatable(o, self)
 	self.__index = self
-	o.tSettings = { bEnabled = true, strSize = "normal" }
+	o.tSettings = { bEnabled = true, strSize = "small" }
 	o.tHooked = {}
 	return o
 end
@@ -81,12 +81,24 @@ function BezGroupDots:WithDot(eClassId, fn, ...)
 		crEdge = tMarker.crEdge,
 		bFixedSizeSmall = tMarker.bFixedSizeSmall,
 		bFixedSizeMedium = tMarker.bFixedSizeMedium,
+		bAboveOverlay = tMarker.bAboveOverlay,
 	}
+	-- GetDefaultUnitInfo is looked up on the instance; shadow it for the duration of the call
+	local fnOldDefault = rawget(mm, "GetDefaultUnitInfo")
+	local fnClassDefault = mm.GetDefaultUnitInfo
 
 	local crClass = ColorFor(eClassId)
 	tMarker.strIcon = kstrDotSprite
 	tMarker.crObject = crClass
 	tMarker.crEdge = crClass -- the edge arrow when the member is off the map takes the color too
+	tMarker.bAboveOverlay = true -- draw above quest areas and other overlays
+	mm.GetDefaultUnitInfo = function(tSelf, ...)
+		local tInfo = fnClassDefault(tSelf, ...)
+		if type(tInfo) == "table" then
+			tInfo.bAboveOverlay = true
+		end
+		return tInfo
+	end
 	if self.tSettings.strSize == "small" then
 		tMarker.bFixedSizeSmall, tMarker.bFixedSizeMedium = true, nil
 	elseif self.tSettings.strSize == "medium" then
@@ -101,6 +113,8 @@ function BezGroupDots:WithDot(eClassId, fn, ...)
 	tMarker.crEdge = tOld.crEdge
 	tMarker.bFixedSizeSmall = tOld.bFixedSizeSmall
 	tMarker.bFixedSizeMedium = tOld.bFixedSizeMedium
+	tMarker.bAboveOverlay = tOld.bAboveOverlay
+	mm.GetDefaultUnitInfo = fnOldDefault
 
 	if not tResult[1] then
 		error(tResult[2], 0)
@@ -200,7 +214,7 @@ function BezGroupDots:OnSave(eType)
 	if eType ~= GameLib.CodeEnumAddonSaveLevel.Account then
 		return nil
 	end
-	return { bEnabled = self.tSettings.bEnabled, strSize = self.tSettings.strSize }
+	return { nVersion = 2, bEnabled = self.tSettings.bEnabled, strSize = self.tSettings.strSize }
 end
 
 function BezGroupDots:OnRestore(eType, tData)
@@ -210,7 +224,8 @@ function BezGroupDots:OnRestore(eType, tData)
 	if tData.bEnabled ~= nil then
 		self.tSettings.bEnabled = tData.bEnabled and true or false
 	end
-	if ktSizes[tData.strSize] then
+	-- sizes saved by 1.0.0 are ignored: its default "normal" was far too big
+	if (tData.nVersion or 1) >= 2 and ktSizes[tData.strSize] then
 		self.tSettings.strSize = tData.strSize
 	end
 end

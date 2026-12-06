@@ -1,2 +1,7 @@
+1.1.0 (2026-12-06)
+- Punkte deutlich kleiner und mit duennerem Rand; Standardgroesse jetzt "small".
+- Punkte werden ueber Overlays gezeichnet (bAboveOverlay).
+- Gespeicherte Groesse aus 1.0.0 wird einmalig verworfen.
+
 1.0.0 (2026-12-06)
 - Erste Version: Gruppen-/Raidmitglieder als Klassenfarben-Punkte auf der Minimap, /bezdots.

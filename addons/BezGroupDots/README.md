@@ -21,9 +21,9 @@ Den Ordner `BezGroupDots` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren. Der
 
 - `/bezdots` zeigt Status und Hilfe
 - `/bezdots on` / `/bezdots off` schaltet zwischen Punkten und den normalen Icons um
-- `/bezdots normal` / `medium` / `small` ändert die Punktgröße
+- `/bezdots small` / `medium` / `normal` ändert die Punktgröße (Standard: `small`; `normal` skaliert mit dem Zoom und wird sehr groß)
 - `/bezdots refresh` zeichnet die Gruppe neu
 
 ## Wie es funktioniert
 
-Das Addon ersetzt die Minimap nicht. Es hängt sich an zwei Funktionen des Carbine-Addons `MiniMap` (`DrawGroupMember` und `HandleUnitCreated`) und tauscht nur für den Moment des Zeichnens das Gruppenmitglied-Icon gegen einen eingefärbten Punkt. Tooltips, Namen, Filter und Randpfeile bleiben original; der Randpfeil bekommt ebenfalls die Klassenfarbe. Ersetzt ein anderes Addon die Minimap, wirkt BezGroupDots dort nicht.
+Das Addon ersetzt die Minimap nicht. Es hängt sich an zwei Funktionen des Carbine-Addons `MiniMap` (`DrawGroupMember` und `HandleUnitCreated`) und tauscht nur für den Moment des Zeichnens das Gruppenmitglied-Icon gegen einen eingefärbten Punkt. Tooltips, Namen, Filter und Randpfeile bleiben original; der Randpfeil bekommt ebenfalls die Klassenfarbe. Die Punkte werden über Questgebieten und anderen Overlays gezeichnet. Ersetzt ein anderes Addon die Minimap, wirkt BezGroupDots dort nicht.
