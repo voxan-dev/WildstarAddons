@@ -13,9 +13,13 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 
 | Addon | Auteur | Version | Licence | Testé (16042) |
 |---|---|---|---|---|
+| BezLFG | voxan-dev | 1.1.0 | MIT | ☐ |
+| BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ |
+| BezWho | voxan-dev | 1.0.0 | MIT | ☐ |
 | Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ |
 | CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ |
 | CarbineUIFixes | Zod Bain@Jabbit | 0.7.2 | MIT | ☐ |
+| Catalog | Zhevron, voxan-dev | 1.3.0 | GPL-3.0 | ☐ |
 | CostumesExpanded | Aramunn | 15.0 | MIT | ☐ |
 | EldanArchive | voxan-dev | 0.1.0 | MIT | ☐ |
 | ForgeUI | WintyBadass | 0.5.13 | MIT | ☐ |

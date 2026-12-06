@@ -1,0 +1,65 @@
+<img width="493" height="571" alt="image" src="https://github.com/user-attachments/assets/0a1bd6c4-e135-4508-aed9-33ab9cebe218" />
+
+
+# BezLFG – Group Finder for WildStar
+
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
+
+Server-wide group finder addon for the WildStar client **build 16042**, made for the
+Bezgelor server emulator. Sign up for a dungeon, adventure or raid with
+your role(s); every player running the addon sees your entry and can whisper or invite you.
+
+## Features
+
+- Choose content: dungeons, adventures, raids, "anything" or "other"
+- Roles: Tank, Healer, DPS (several allowed), Veteran flag, note (max. 60 characters)
+- Live list of all entries on the server: name, level, class, roles, content, note, age
+- **Whisper** and **Invite** buttons per entry
+- Filter "selected content only", manual refresh
+- Chat notice when someone signs up for the same content (`/lfg notify on|off`)
+- Languages: English, German, French – follows the client language
+
+## Installation
+
+1. Download `BezLFG-<version>.zip` from [Releases](../../releases) (not the "Source code" zip).
+2. Unpack it to `%APPDATA%\NCSOFT\WildStar\Addons\` so that the path is
+   `...\Addons\BezLFG\toc.xml`.
+3. Start the client. If the addon is listed as out of date, tick "Load out of date addons".
+
+## Usage
+
+| Command | Effect |
+|---|---|
+| `/lfg` or `/bezlfg` | Open/close the window (also in the interface menu) |
+| `/lfg off` | Remove your entry |
+| `/lfg notify on` / `off` | Chat notices on/off |
+| `/lfg lang de\|en\|fr\|auto` | Set the language (saved per account) |
+
+Your entry is repeated every 2 minutes and ends automatically after 1 hour. Entries of other
+players disappear 5.5 minutes after their last update (e.g. after logging out).
+
+## How it works
+
+The addon uses the custom chat channel `BezLFG` as transport; lines in that channel are hidden
+from the chat window. Each client only sends its **own** entry (protocol `#LFG1#`, language-neutral
+codes). New clients send a sync request; signed-up players answer with a random 1–8 s delay.
+At most one message every 2 s per player (server limit: 15 chat lines per 5 s).
+
+Why not ICComm: Bezgelor only opens the ICComm channel `BezgelorFieldKit` and does not relay
+ICComm between players.
+
+## Limitations
+
+- Only players with the addon see entries.
+- Anyone can `/join BezLFG` and post into the channel.
+- The list exists only in the clients: if nobody signed up is online, it is empty.
+- German and French content and class names are best guesses and not yet verified against the
+  client. Corrections in `Locale.lua` are welcome.
+
+## Translations / contributing
+
+All texts are in `Locale.lua` (`en`, `de`, `fr`). Issues and pull requests welcome.
+
+## License
+
+[MIT](LICENSE). WildStar is a trademark of NCSOFT. This project is not affiliated with NCSOFT.

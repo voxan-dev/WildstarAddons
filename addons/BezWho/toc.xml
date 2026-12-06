@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="BezWho" Version="1.0.0" APIVersion="16" Author="voxan-dev" Description="Filterable list of online players: level, class, guild, status, location.">
+    <Script Name="Locale.lua"/>
+    <Script Name="BezWho.lua"/>
+    <Form Name="BezWho.xml"/>
+</Addon>

@@ -2,6 +2,60 @@
   "schema": 1,
   "addons": [
     {
+      "name": "BezLFG",
+      "folders": [
+        "BezLFG"
+      ],
+      "author": "voxan-dev",
+      "version": "1.1.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezLFG": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/BezLFG",
+      "description": "Server-wide group finder for dungeons, adventures and raids",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
+      "name": "BezVendorSearch",
+      "folders": [
+        "BezVendorSearch"
+      ],
+      "author": "voxan-dev",
+      "version": "1.1.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezVendorSearch": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/BezVendorSearch",
+      "description": "Adds a search field to the vendor window",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
+      "name": "BezWho",
+      "folders": [
+        "BezWho"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezWho": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/BezWho",
+      "description": "Filterable list of online players: level, class, guild, status, location",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "Builder",
       "folders": [
         "Builder"
@@ -75,6 +129,24 @@
       "recommended": false,
       "tested16042": false,
       "curseforgeId": null
+    },
+    {
+      "name": "Catalog",
+      "folders": [
+        "Catalog"
+      ],
+      "author": "Zhevron, voxan-dev",
+      "version": "1.3.0",
+      "apiVersion": 16,
+      "license": "GPL-3.0",
+      "licenseFilesFound": {
+        "Catalog": "GPL-3.0"
+      },
+      "source": "https://github.com/voxan-dev/BezCatalog",
+      "description": "Instance journal: loot of adventures, dungeons and raids, with wishlist",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
     },
     {
       "name": "CostumesExpanded",

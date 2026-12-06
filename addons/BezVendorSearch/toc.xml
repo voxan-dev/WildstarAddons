@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="BezVendorSearch" Version="1.1.0" APIVersion="16" Author="voxan-dev" Description="Adds a search field to the vendor window.">
+    <Script Name="Locale.lua"/>
+    <Script Name="BezVendorSearch.lua"/>
+    <Form Name="BezVendorSearch.xml"/>
+</Addon>
