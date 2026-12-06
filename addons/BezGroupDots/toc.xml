@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="voxan" APIVersion="16" Name="BezGroupDots" Version="1.2.0" Description="Group and raid members as class-colored dots on the minimap">
+<Addon Author="voxan" APIVersion="16" Name="BezGroupDots" Version="1.3.0" Description="Group and raid members as class-colored dots on the minimap">
   <Script Name="BezGroupDots.lua"/>
+  <Form Name="BezGroupDots.xml"/>
 </Addon>

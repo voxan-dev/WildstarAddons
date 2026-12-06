@@ -46,6 +46,33 @@ local kstrFallbackColor = "FFFFFF"
 
 local ktSizes = { normal = true, medium = true, small = true }
 
+local ktClassOrder = {
+	GameLib.CodeEnumClass.Warrior, GameLib.CodeEnumClass.Engineer, GameLib.CodeEnumClass.Esper,
+	GameLib.CodeEnumClass.Medic, GameLib.CodeEnumClass.Stalker, GameLib.CodeEnumClass.Spellslinger,
+}
+
+local ktStrings = {
+	en = {
+		Enabled = "Show group members as dots", Size = "Size:", Small = "Small", Medium = "Medium", Normal = "Zoom",
+		Classes = "Click a class, then pick its color:", Hex = "Hex", Reset = "Default color",
+		Classnames = { "Warrior", "Engineer", "Esper", "Medic", "Stalker", "Spellslinger" },
+	},
+	de = {
+		Enabled = "Gruppenmitglieder als Punkte zeigen", Size = "Größe:", Small = "Klein", Medium = "Mittel", Normal = "Zoom",
+		Classes = "Klasse anklicken, dann Farbe wählen:", Hex = "Hex", Reset = "Standardfarbe",
+		Classnames = { "Krieger", "Techniker", "Esper", "Sanitäter", "Meuchler", "Arkanschütze" },
+	},
+}
+
+local function DetectLanguage()
+	local ok, nId = pcall(Apollo.GetConsoleVariable, "locale.languageId")
+	nId = ok and tonumber(nId) or nil
+	if nId == 2 then return "de" elseif nId == 1 or nId == 3 then return "en" end
+	local ok2, strCancel = pcall(Apollo.GetString, "CRB_Cancel")
+	if ok2 and strCancel == "Abbrechen" then return "de" end
+	return "en"
+end
+
 function BezGroupDots:new(o)
 	o = o or {}
 	setmetatable(o, self)
@@ -61,6 +88,8 @@ end
 
 function BezGroupDots:OnLoad()
 	Apollo.LoadSprites("BezGroupDotsSprites.xml", "BezGroupDots")
+	self.L = ktStrings[DetectLanguage()] or ktStrings.en
+	self.xmlDoc = XmlDoc.CreateFromFile("BezGroupDots.xml")
 	Apollo.RegisterSlashCommand("bezdots", "OnSlashCommand", self)
 
 	self.addonMiniMap = Apollo.GetAddon("MiniMap")
@@ -215,6 +244,151 @@ function BezGroupDots:Refresh()
 end
 
 -----------------------------------------------------------------------------------------------
+-- Settings window (/bezdots)
+-----------------------------------------------------------------------------------------------
+
+function BezGroupDots:ToggleWindow()
+	if self.wndMain == nil then
+		if self.xmlDoc == nil or not self.xmlDoc:IsLoaded() then
+			self:Print("window not loaded yet")
+			return
+		end
+		self:CreateWindow()
+	end
+	if self.wndMain:IsShown() then
+		self.wndMain:Close()
+	else
+		self:UpdateWindow()
+		self.wndMain:Invoke()
+	end
+end
+
+function BezGroupDots:CreateWindow()
+	local L = self.L
+	local w = Apollo.LoadForm(self.xmlDoc, "BezGroupDotsForm", nil, self)
+	self.wndMain = w
+	w:FindChild("EnabledCheck"):SetText(L.Enabled)
+	w:FindChild("SizeLabel"):SetText(L.Size)
+	w:FindChild("SizeSmall"):SetText(L.Small)
+	w:FindChild("SizeSmall"):SetData("small")
+	w:FindChild("SizeMedium"):SetText(L.Medium)
+	w:FindChild("SizeMedium"):SetData("medium")
+	w:FindChild("SizeNormal"):SetText(L.Normal)
+	w:FindChild("SizeNormal"):SetData("normal")
+	w:FindChild("ClassLabel"):SetText(L.Classes)
+	w:FindChild("HexLabel"):SetText(L.Hex)
+	w:FindChild("ResetBtn"):SetText(L.Reset)
+
+	local wndList = w:FindChild("ClassList")
+	self.tClassRows = {}
+	for i, eClassId in ipairs(ktClassOrder) do
+		local wndRow = Apollo.LoadForm(self.xmlDoc, "ClassRow", wndList, self)
+		wndRow:SetAnchorOffsets(0, (i - 1) * 32, 0, i * 32)
+		wndRow:SetText(L.Classnames[i])
+		wndRow:SetData(eClassId)
+		self.tClassRows[eClassId] = wndRow
+	end
+	self.eSelectedClass = self.eSelectedClass or ktClassOrder[1]
+end
+
+function BezGroupDots:UpdateWindow()
+	local w = self.wndMain
+	if w == nil then
+		return
+	end
+	w:FindChild("EnabledCheck"):SetCheck(self.tSettings.bEnabled)
+	w:FindChild("SizeSmall"):SetCheck(self.tSettings.strSize == "small")
+	w:FindChild("SizeMedium"):SetCheck(self.tSettings.strSize == "medium")
+	w:FindChild("SizeNormal"):SetCheck(self.tSettings.strSize == "normal")
+	for eClassId, wndRow in pairs(self.tClassRows) do
+		local cr = HexToColor(self:GetHex(eClassId))
+		wndRow:FindChild("Swatch"):SetBGColor({ cr.r, cr.g, cr.b, 1 })
+		wndRow:SetCheck(eClassId == self.eSelectedClass)
+	end
+	local strHex = self:GetHex(self.eSelectedClass)
+	w:FindChild("HexEdit"):SetText(strHex)
+	w:FindChild("ColorPicker"):SetColor(HexToColor(strHex))
+end
+
+-- Sets a class color from the window and redraws the minimap shortly after (the picker fires
+-- ColorChanged continuously while dragging).
+function BezGroupDots:SetClassColor(eClassId, strHex)
+	if strHex == nil or strHex == ktDefaultColors[eClassId] then
+		self.tSettings.tColors[eClassId] = nil
+	else
+		self.tSettings.tColors[eClassId] = strHex
+	end
+	local wndRow = self.tClassRows and self.tClassRows[eClassId]
+	if wndRow then
+		local cr = HexToColor(self:GetHex(eClassId))
+		wndRow:FindChild("Swatch"):SetBGColor({ cr.r, cr.g, cr.b, 1 })
+	end
+	if self.timerColor == nil then
+		self.timerColor = ApolloTimer.Create(0.3, false, "OnColorTimer", self)
+	else
+		self.timerColor:Start()
+	end
+end
+
+function BezGroupDots:OnColorTimer()
+	self:Refresh()
+end
+
+function BezGroupDots:OnClose()
+	if self.wndMain then
+		self.wndMain:Close()
+	end
+end
+
+function BezGroupDots:OnWindowClosed()
+end
+
+function BezGroupDots:OnEnabledToggle(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	self.tSettings.bEnabled = wndControl:IsChecked()
+	self:Refresh()
+end
+
+function BezGroupDots:OnSizeToggle(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	local strSize = wndControl:GetData()
+	if ktSizes[strSize] then
+		self.tSettings.strSize = strSize
+	end
+	self:UpdateWindow() -- also re-checks the button if it was unchecked
+	self:Refresh()
+end
+
+function BezGroupDots:OnClassSelected(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	self.eSelectedClass = wndControl:GetData()
+	self:UpdateWindow()
+end
+
+function BezGroupDots:OnColorChanged(wndHandler, wndControl, crNewColor)
+	if crNewColor == nil or self.eSelectedClass == nil then return end
+	local strHex = string.format("%02X%02X%02X",
+		math.floor(crNewColor.r * 255 + 0.5), math.floor(crNewColor.g * 255 + 0.5), math.floor(crNewColor.b * 255 + 0.5))
+	self.wndMain:FindChild("HexEdit"):SetText(strHex)
+	self:SetClassColor(self.eSelectedClass, strHex)
+end
+
+function BezGroupDots:OnHexEntered(wndHandler, wndControl)
+	local strHex = string.upper(string.match(wndControl:GetText() or "", "^%s*#?(%x%x%x%x%x%x)%s*$") or "")
+	if strHex == "" then
+		wndControl:SetText(self:GetHex(self.eSelectedClass))
+		return
+	end
+	self:SetClassColor(self.eSelectedClass, strHex)
+	self:UpdateWindow()
+end
+
+function BezGroupDots:OnResetColor()
+	self:SetClassColor(self.eSelectedClass, nil)
+	self:UpdateWindow()
+end
+
+-----------------------------------------------------------------------------------------------
 -- Slash command and saved settings
 -----------------------------------------------------------------------------------------------
 
@@ -227,17 +401,22 @@ function BezGroupDots:OnSlashCommand(strCmd, strArg)
 	if strOpt == "on" then
 		self.tSettings.bEnabled = true
 		self:Refresh()
+		self:UpdateWindow()
 		self:Print("on")
 	elseif strOpt == "off" then
 		self.tSettings.bEnabled = false
 		self:Refresh()
+		self:UpdateWindow()
 		self:Print("off (default icons)")
 	elseif ktSizes[strOpt] then
 		self.tSettings.strSize = strOpt
 		self:Refresh()
+		self:UpdateWindow()
 		self:Print("size: " .. strOpt)
 	elseif strOpt == "refresh" then
 		self:Refresh()
+	elseif strOpt == "" then
+		self:ToggleWindow()
 	elseif strOpt == "colors" then
 		for eClassId, strName in pairs(ktClassDisplay) do
 			self:Print(string.format("%s: %s%s", strName, self:GetHex(eClassId),
@@ -251,21 +430,23 @@ function BezGroupDots:OnSlashCommand(strCmd, strArg)
 		elseif strValue == "reset" then
 			self.tSettings.tColors[eClassId] = nil
 			self:Refresh()
+			self:UpdateWindow()
 			self:Print(ktClassDisplay[eClassId] .. ": " .. self:GetHex(eClassId) .. " (default)")
 		elseif string.match(strValue, "^%x%x%x%x%x%x$") then
 			self.tSettings.tColors[eClassId] = string.upper(strValue)
 			self:Refresh()
+			self:UpdateWindow()
 			self:Print(ktClassDisplay[eClassId] .. ": " .. string.upper(strValue))
 		else
 			self:Print("color must be 6 hex digits, e.g. FF8A00")
 		end
-	else
+	else -- "status" or anything unknown
 		local tHooks = {}
 		for k in pairs(self.tHooked) do tHooks[#tHooks + 1] = k end
 		self:Print(string.format("%s, size %s, hooks: %s",
 			self.tSettings.bEnabled and "on" or "off", self.tSettings.strSize,
 			#tHooks > 0 and table.concat(tHooks, ", ") or "none"))
-		self:Print("/bezdots on | off | small | medium | normal | refresh | colors | color <class> <RRGGBB|reset>")
+		self:Print("/bezdots (window) | on | off | small | medium | normal | refresh | colors | color <class> <RRGGBB|reset> | status")
 	end
 end
 
