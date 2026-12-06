@@ -20,7 +20,7 @@
       "tested16042": false
     },
     {
-      "name": "Catalog",
+      "name": "BezCatalog",
       "folders": [
         "Catalog"
       ],

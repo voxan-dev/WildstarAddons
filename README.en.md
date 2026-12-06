@@ -14,7 +14,7 @@ Only addons whose license permits redistribution are included.
 | Addon | Author | Version | License | Tested (16042) |
 |---|---|---|---|---|
 | BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ |
-| Catalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ |
+| BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ |
 | BezWho | voxan-dev | 1.0.1 | MIT | ☐ |
