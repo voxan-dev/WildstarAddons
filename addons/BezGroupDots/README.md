@@ -2,16 +2,16 @@
 
 Zeigt Gruppen- und Raidmitglieder auf der **Minimap** als Punkte in ihrer Klassenfarbe statt als Smiley-Icons. Für den finalen WildStar-Client (API 16), z. B. auf Bezgelor.
 
-| Klasse | Farbe |
-|---|---|
-| Krieger | Rot |
-| Techniker | Orange |
-| Esper | Blau |
-| Sanitäter | Gelb |
-| Meuchler | Lila |
-| Arkanschütze | Grün |
+| Klasse | Farbe | Hex |
+|---|---|---|
+| Krieger | Pink | FF4FA3 |
+| Techniker | Orange | FF8A00 |
+| Esper | Blau | 2F7BFF |
+| Sanitäter | Türkis | 2EE6D6 |
+| Meuchler | Lila | A64DFF |
+| Arkanschütze | Weiß | FFFFFF |
 
-Die Farben stehen oben in `BezGroupDots.lua` (`ktClassColors`) und lassen sich dort ändern.
+Rot, Gelb und Grün sind absichtlich nicht dabei, weil die Minimap damit feindliche, neutrale und freundliche NPCs zeigt. Eigene Farben setzt du im Spiel mit `/bezdots color <Klasse> <RRGGBB>`, sie werden gespeichert.
 
 ## Installation
 
@@ -23,6 +23,8 @@ Den Ordner `BezGroupDots` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren. Der
 - `/bezdots on` / `/bezdots off` schaltet zwischen Punkten und den normalen Icons um
 - `/bezdots small` / `medium` / `normal` ändert die Punktgröße (Standard: `small`; `normal` skaliert mit dem Zoom und wird sehr groß)
 - `/bezdots refresh` zeichnet die Gruppe neu
+- `/bezdots colors` zeigt die aktuellen Farben
+- `/bezdots color <Klasse> <RRGGBB>` setzt eine eigene Farbe, `/bezdots color <Klasse> reset` stellt den Standard wieder her. Klassen: `warrior`, `engineer`, `esper`, `medic`, `stalker`, `spellslinger` (oder `krieger`, `techniker`, `sanitaeter`, `meuchler`, `arkanschuetze`)
 
 ## Wie es funktioniert
 

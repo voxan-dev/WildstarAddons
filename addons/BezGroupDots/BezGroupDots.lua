@@ -17,16 +17,32 @@ local BezGroupDots = {}
 
 local kstrDotSprite = "BezGroupDots:Dot"
 
--- Class colors (r, g, b from 0 to 1). Change here if you prefer other colors.
-local ktClassColors = {
-	[GameLib.CodeEnumClass.Warrior]      = { 0.96, 0.31, 0.31 }, -- red
-	[GameLib.CodeEnumClass.Engineer]     = { 0.94, 0.67, 0.28 }, -- orange
-	[GameLib.CodeEnumClass.Esper]        = { 0.08, 0.57, 0.86 }, -- blue
-	[GameLib.CodeEnumClass.Medic]        = { 1.00, 0.91, 0.34 }, -- yellow
-	[GameLib.CodeEnumClass.Stalker]      = { 0.82, 0.24, 0.96 }, -- purple
-	[GameLib.CodeEnumClass.Spellslinger] = { 0.60, 0.78, 0.14 }, -- green
+-- Default class colors as RRGGBB. Red, yellow and green are avoided on purpose: the minimap
+-- already uses them for hostile, neutral and friendly NPCs. In game: /bezdots color <class> <RRGGBB>
+local ktDefaultColors = {
+	[GameLib.CodeEnumClass.Warrior]      = "FF4FA3", -- pink
+	[GameLib.CodeEnumClass.Engineer]     = "FF8A00", -- orange
+	[GameLib.CodeEnumClass.Esper]        = "2F7BFF", -- blue
+	[GameLib.CodeEnumClass.Medic]        = "2EE6D6", -- turquoise
+	[GameLib.CodeEnumClass.Stalker]      = "A64DFF", -- purple
+	[GameLib.CodeEnumClass.Spellslinger] = "FFFFFF", -- white
 }
-local ktFallbackColor = { 1, 1, 1 }
+
+-- Names accepted by /bezdots color (English and German)
+local ktClassNames = {
+	warrior = GameLib.CodeEnumClass.Warrior,           krieger = GameLib.CodeEnumClass.Warrior,
+	engineer = GameLib.CodeEnumClass.Engineer,         techniker = GameLib.CodeEnumClass.Engineer,
+	esper = GameLib.CodeEnumClass.Esper,
+	medic = GameLib.CodeEnumClass.Medic,               sanitaeter = GameLib.CodeEnumClass.Medic,
+	stalker = GameLib.CodeEnumClass.Stalker,           meuchler = GameLib.CodeEnumClass.Stalker,
+	spellslinger = GameLib.CodeEnumClass.Spellslinger, arkanschuetze = GameLib.CodeEnumClass.Spellslinger,
+}
+local ktClassDisplay = {
+	[GameLib.CodeEnumClass.Warrior] = "warrior", [GameLib.CodeEnumClass.Engineer] = "engineer",
+	[GameLib.CodeEnumClass.Esper] = "esper", [GameLib.CodeEnumClass.Medic] = "medic",
+	[GameLib.CodeEnumClass.Stalker] = "stalker", [GameLib.CodeEnumClass.Spellslinger] = "spellslinger",
+}
+local kstrFallbackColor = "FFFFFF"
 
 local ktSizes = { normal = true, medium = true, small = true }
 
@@ -34,7 +50,7 @@ function BezGroupDots:new(o)
 	o = o or {}
 	setmetatable(o, self)
 	self.__index = self
-	o.tSettings = { bEnabled = true, strSize = "small" }
+	o.tSettings = { bEnabled = true, strSize = "small", tColors = {} }
 	o.tHooked = {}
 	return o
 end
@@ -62,9 +78,16 @@ end
 -- Hooks
 -----------------------------------------------------------------------------------------------
 
-local function ColorFor(eClassId)
-	local t = ktClassColors[eClassId] or ktFallbackColor
-	return CColor.new(t[1], t[2], t[3], 1)
+local function HexToColor(strHex)
+	local r, g, b = string.match(strHex or "", "^(%x%x)(%x%x)(%x%x)$")
+	if r == nil then
+		return CColor.new(1, 1, 1, 1)
+	end
+	return CColor.new(tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255, 1)
+end
+
+function BezGroupDots:GetHex(eClassId)
+	return self.tSettings.tColors[eClassId] or ktDefaultColors[eClassId] or kstrFallbackColor
 end
 
 -- Runs fn while the MiniMap's GroupMember marker shows a dot in the given class color.
@@ -81,13 +104,22 @@ function BezGroupDots:WithDot(eClassId, fn, ...)
 		crEdge = tMarker.crEdge,
 		bFixedSizeSmall = tMarker.bFixedSizeSmall,
 		bFixedSizeMedium = tMarker.bFixedSizeMedium,
+		bFixedSizeLarge = tMarker.bFixedSizeLarge,
 		bAboveOverlay = tMarker.bAboveOverlay,
 	}
+	-- Only one size flag may be set. The stock GroupMember marker carries bFixedSizeLarge, which
+	-- some code paths check first; it has to go, or members in unit range stay large.
+	local tSize = { bFixedSizeSmall = nil, bFixedSizeMedium = nil, bFixedSizeLarge = nil }
+	if self.tSettings.strSize == "small" then
+		tSize.bFixedSizeSmall = true
+	elseif self.tSettings.strSize == "medium" then
+		tSize.bFixedSizeMedium = true
+	end
 	-- GetDefaultUnitInfo is looked up on the instance; shadow it for the duration of the call
 	local fnOldDefault = rawget(mm, "GetDefaultUnitInfo")
 	local fnClassDefault = mm.GetDefaultUnitInfo
 
-	local crClass = ColorFor(eClassId)
+	local crClass = HexToColor(self:GetHex(eClassId))
 	tMarker.strIcon = kstrDotSprite
 	tMarker.crObject = crClass
 	tMarker.crEdge = crClass -- the edge arrow when the member is off the map takes the color too
@@ -96,13 +128,18 @@ function BezGroupDots:WithDot(eClassId, fn, ...)
 		local tInfo = fnClassDefault(tSelf, ...)
 		if type(tInfo) == "table" then
 			tInfo.bAboveOverlay = true
+			if self.tSettings.strSize ~= "normal" then
+				tInfo.bFixedSizeSmall = tSize.bFixedSizeSmall
+				tInfo.bFixedSizeMedium = tSize.bFixedSizeMedium
+				tInfo.bFixedSizeLarge = nil
+			end
 		end
 		return tInfo
 	end
-	if self.tSettings.strSize == "small" then
-		tMarker.bFixedSizeSmall, tMarker.bFixedSizeMedium = true, nil
-	elseif self.tSettings.strSize == "medium" then
-		tMarker.bFixedSizeSmall, tMarker.bFixedSizeMedium = nil, true
+	if self.tSettings.strSize ~= "normal" then
+		tMarker.bFixedSizeSmall = tSize.bFixedSizeSmall
+		tMarker.bFixedSizeMedium = tSize.bFixedSizeMedium
+		tMarker.bFixedSizeLarge = nil
 	end
 
 	local tResult = { pcall(fn, ...) }
@@ -113,6 +150,7 @@ function BezGroupDots:WithDot(eClassId, fn, ...)
 	tMarker.crEdge = tOld.crEdge
 	tMarker.bFixedSizeSmall = tOld.bFixedSizeSmall
 	tMarker.bFixedSizeMedium = tOld.bFixedSizeMedium
+	tMarker.bFixedSizeLarge = tOld.bFixedSizeLarge
 	tMarker.bAboveOverlay = tOld.bAboveOverlay
 	mm.GetDefaultUnitInfo = fnOldDefault
 
@@ -200,13 +238,34 @@ function BezGroupDots:OnSlashCommand(strCmd, strArg)
 		self:Print("size: " .. strOpt)
 	elseif strOpt == "refresh" then
 		self:Refresh()
+	elseif strOpt == "colors" then
+		for eClassId, strName in pairs(ktClassDisplay) do
+			self:Print(string.format("%s: %s%s", strName, self:GetHex(eClassId),
+				self.tSettings.tColors[eClassId] and " (own)" or ""))
+		end
+	elseif string.match(strOpt, "^color%s") then
+		local strClass, strValue = string.match(strOpt, "^color%s+(%S+)%s+#?(%S+)$")
+		local eClassId = strClass and ktClassNames[strClass]
+		if eClassId == nil then
+			self:Print("usage: /bezdots color <warrior|engineer|esper|medic|stalker|spellslinger> <RRGGBB|reset>")
+		elseif strValue == "reset" then
+			self.tSettings.tColors[eClassId] = nil
+			self:Refresh()
+			self:Print(ktClassDisplay[eClassId] .. ": " .. self:GetHex(eClassId) .. " (default)")
+		elseif string.match(strValue, "^%x%x%x%x%x%x$") then
+			self.tSettings.tColors[eClassId] = string.upper(strValue)
+			self:Refresh()
+			self:Print(ktClassDisplay[eClassId] .. ": " .. string.upper(strValue))
+		else
+			self:Print("color must be 6 hex digits, e.g. FF8A00")
+		end
 	else
 		local tHooks = {}
 		for k in pairs(self.tHooked) do tHooks[#tHooks + 1] = k end
 		self:Print(string.format("%s, size %s, hooks: %s",
 			self.tSettings.bEnabled and "on" or "off", self.tSettings.strSize,
 			#tHooks > 0 and table.concat(tHooks, ", ") or "none"))
-		self:Print("/bezdots on | off | normal | medium | small | refresh")
+		self:Print("/bezdots on | off | small | medium | normal | refresh | colors | color <class> <RRGGBB|reset>")
 	end
 end
 
@@ -214,7 +273,7 @@ function BezGroupDots:OnSave(eType)
 	if eType ~= GameLib.CodeEnumAddonSaveLevel.Account then
 		return nil
 	end
-	return { nVersion = 2, bEnabled = self.tSettings.bEnabled, strSize = self.tSettings.strSize }
+	return { nVersion = 3, bEnabled = self.tSettings.bEnabled, strSize = self.tSettings.strSize, tColors = self.tSettings.tColors }
 end
 
 function BezGroupDots:OnRestore(eType, tData)
@@ -227,6 +286,13 @@ function BezGroupDots:OnRestore(eType, tData)
 	-- sizes saved by 1.0.0 are ignored: its default "normal" was far too big
 	if (tData.nVersion or 1) >= 2 and ktSizes[tData.strSize] then
 		self.tSettings.strSize = tData.strSize
+	end
+	if type(tData.tColors) == "table" then
+		for eClassId, strHex in pairs(tData.tColors) do
+			if ktClassDisplay[eClassId] and type(strHex) == "string" and string.match(strHex, "^%x%x%x%x%x%x$") then
+				self.tSettings.tColors[eClassId] = strHex
+			end
+		end
 	end
 end
 

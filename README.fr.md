@@ -13,7 +13,7 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 
 | Addon | Auteur | Version | Licence | Testé (16042) |
 |---|---|---|---|---|
-| BezGroupDots | voxan-dev | 1.1.0 | MIT | ☐ |
+| BezGroupDots | voxan-dev | 1.2.0 | MIT | ☐ |
 | BezLFG | voxan-dev | 1.1.0 | MIT | ☐ |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ |
 | BezWho | voxan-dev | 1.0.0 | MIT | ☐ |

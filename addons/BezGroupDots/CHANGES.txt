@@ -1,3 +1,8 @@
+1.2.0 (2026-12-06)
+- Einheitliche Groesse: bFixedSizeLarge des Original-Markers wird entfernt, damit Mitglieder in Sichtweite nicht gross bleiben.
+- Neue Standardfarben ohne Rot/Gelb/Gruen (kollidierten mit NPC-Punkten).
+- /bezdots colors und /bezdots color <Klasse> <RRGGBB|reset>, gespeichert.
+
 1.1.0 (2026-12-06)
 - Punkte deutlich kleiner und mit duennerem Rand; Standardgroesse jetzt "small".
 - Punkte werden ueber Overlays gezeichnet (bAboveOverlay).
