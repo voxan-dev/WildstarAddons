@@ -13,12 +13,12 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 
 | Addon | Auteur | Version | Licence | Testé (16042) |
 |---|---|---|---|---|
-| BezGroupDots | voxan-dev | 1.3.0 | MIT | ☐ |
+| BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ |
 | Catalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ |
-| BezLFG | voxan-dev | 1.1.0 | MIT | ☐ |
+| BezLFG | voxan-dev | 1.1.1 | MIT | ☐ |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ |
-| BezWho | voxan-dev | 1.0.0 | MIT | ☐ |
-| EldanArchive | voxan-dev | 0.1.0 | MIT | ☐ |
+| BezWho | voxan-dev | 1.0.1 | MIT | ☐ |
+| EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ |
 | Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ |
 | CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ |
 | CarbineUIFixes | Zod Bain@Jabbit | 0.7.2 | MIT | ☐ |

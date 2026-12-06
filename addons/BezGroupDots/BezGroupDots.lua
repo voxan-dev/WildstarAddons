@@ -91,6 +91,9 @@ function BezGroupDots:OnLoad()
 	self.L = ktStrings[DetectLanguage()] or ktStrings.en
 	self.xmlDoc = XmlDoc.CreateFromFile("BezGroupDots.xml")
 	Apollo.RegisterSlashCommand("bezdots", "OnSlashCommand", self)
+	Apollo.RegisterEventHandler("BezGroupDots_Toggle", "ToggleWindow", self)
+	Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "OnInterfaceMenuListHasLoaded", self)
+	self:OnInterfaceMenuListHasLoaded() -- in case the menu was already there
 
 	self.addonMiniMap = Apollo.GetAddon("MiniMap")
 	if self.addonMiniMap == nil then
@@ -246,6 +249,10 @@ end
 -----------------------------------------------------------------------------------------------
 -- Settings window (/bezdots)
 -----------------------------------------------------------------------------------------------
+
+function BezGroupDots:OnInterfaceMenuListHasLoaded()
+	Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "BezGroupDots", { "BezGroupDots_Toggle", "", kstrDotSprite })
+end
 
 function BezGroupDots:ToggleWindow()
 	if self.wndMain == nil then

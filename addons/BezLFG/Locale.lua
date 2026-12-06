@@ -10,7 +10,7 @@ BezLFGLocale = {}
 BezLFGLocale.tStrings = {
 	en = {
 		Title = "Group Finder",
-		MenuName = "Group Finder",
+		MenuName = "BezLFG",
 		ContentLabel = "Dungeon / Adventure / Raid",
 		RoleLabel = "Role (choose one or more)",
 		RoleTank = "Tank", RoleHeal = "Healer", RoleDps = "DPS",
@@ -68,7 +68,7 @@ BezLFGLocale.tStrings = {
 
 	de = {
 		Title = "Gruppensuche",
-		MenuName = "Gruppensuche",
+		MenuName = "BezLFG",
 		ContentLabel = "Dungeon / Abenteuer / Raid",
 		RoleLabel = "Rolle (mehrere möglich)",
 		RoleTank = "Tank", RoleHeal = "Heiler", RoleDps = "DD",
@@ -126,7 +126,7 @@ BezLFGLocale.tStrings = {
 
 	fr = {
 		Title = "Recherche de groupe",
-		MenuName = "Recherche de groupe",
+		MenuName = "BezLFG",
 		ContentLabel = "Donjon / Aventure / Raid",
 		RoleLabel = "Rôle (plusieurs possibles)",
 		RoleTank = "Tank", RoleHeal = "Soigneur", RoleDps = "DPS",
