@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1 – 2026-12-06
+- Interface menu entry is now called "BezLFG" in every language
+
 ## 1.1.0 – 2026-12-05
 - Languages: English, German, French (`Locale.lua`, `/lfg lang`)
 - Channel join: working call `JoinChannel(name, pw)` tried first

@@ -7,7 +7,7 @@ BezWhoLocale = {}
 BezWhoLocale.tStrings = {
 	en = {
 		Title = "Who's online",
-		MenuName = "Who's online",
+		MenuName = "BezWho",
 		NameLabel = "Name", NameTip = "Filters the list. Enter: search the server for this name",
 		LevelLabel = "Level", LevelTip = "Minimum / maximum level",
 		GuildLabel = "Guild", GuildTip = "Part of the guild name (only players whose guild is known)",
@@ -40,7 +40,7 @@ BezWhoLocale.tStrings = {
 	},
 	de = {
 		Title = "Wer ist online",
-		MenuName = "Wer ist online",
+		MenuName = "BezWho",
 		NameLabel = "Name", NameTip = "Filtert die Liste. Enter: Server nach diesem Namen durchsuchen",
 		LevelLabel = "Stufe", LevelTip = "Mindest- / Höchststufe",
 		GuildLabel = "Gilde", GuildTip = "Teil des Gildennamens (nur Spieler mit bekannter Gilde)",
@@ -73,7 +73,7 @@ BezWhoLocale.tStrings = {
 	},
 	fr = {
 		Title = "Qui est en ligne",
-		MenuName = "Qui est en ligne",
+		MenuName = "BezWho",
 		NameLabel = "Nom", NameTip = "Filtre la liste. Entrée : chercher ce nom sur le serveur",
 		LevelLabel = "Niveau", LevelTip = "Niveau minimum / maximum",
 		GuildLabel = "Guilde", GuildTip = "Partie du nom de guilde (seulement les joueurs dont la guilde est connue)",

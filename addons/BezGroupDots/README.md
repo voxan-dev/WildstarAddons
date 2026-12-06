@@ -19,7 +19,7 @@ Den Ordner `BezGroupDots` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren. Der
 
 ## Befehle
 
-- `/bezdots` öffnet das Einstellungsfenster: an/aus, Größe, Klasse anklicken und Farbe im Farbwähler oder als Hex-Wert wählen, "Standardfarbe" setzt zurück
+- `/bezdots` oder der Eintrag "BezGroupDots" im Interface-Menü öffnet das Einstellungsfenster: an/aus, Größe, Klasse anklicken und Farbe im Farbwähler oder als Hex-Wert wählen, "Standardfarbe" setzt zurück
 - `/bezdots status` zeigt Status und Hilfe
 - `/bezdots on` / `/bezdots off` schaltet zwischen Punkten und den normalen Icons um
 - `/bezdots small` / `medium` / `normal` ändert die Punktgröße (Standard: `small`; `normal` skaliert mit dem Zoom und wird sehr groß)

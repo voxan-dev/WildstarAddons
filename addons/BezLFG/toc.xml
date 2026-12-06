@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="BezLFG" Version="1.1.0" APIVersion="16" Author="Sebastian" Description="Server-wide group finder for dungeons, adventures and raids.">
+<Addon Name="BezLFG" Version="1.1.1" APIVersion="16" Author="Sebastian" Description="Server-wide group finder for dungeons, adventures and raids.">
     <Script Name="Locale.lua"/>
     <Script Name="BezLFG.lua"/>
     <Form Name="BezLFG.xml"/>
