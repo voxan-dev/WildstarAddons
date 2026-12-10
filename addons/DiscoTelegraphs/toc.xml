@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="Vim" APIVersion="11" Name="DiscoTelegraphs" Description="Mobs&apos; saturday night fever !">
+    <Script Name="DiscoTelegraphs.lua"/>
+</Addon>
