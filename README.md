@@ -1,65 +1,65 @@
 # WildStarAddons
 
-[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md)
+[English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-Kuratierte Sammlung klassischer WildStar-Addons für den
-[NexusLauncher](https://github.com/voxan-dev/NexusLauncher) und den
-Bezgelor-Server (Client-Build 16042).
+A curated collection of classic WildStar addons for the
+[NexusLauncher](https://github.com/voxan-dev/NexusLauncher) and the
+Bezgelor server (client build 16042).
 
-Die Addons stammen aus einem Archiv der WildStar-Rubrik auf CurseForge.
-Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
+The addons come from an archive of the WildStar section on CurseForge.
+Only addons whose license permits redistribution are included.
 
-## Inhalt
+## Contents
 
-| Addon | Autor | Version | Lizenz | Getestet (16042) |
-|---|---|---|---|---|
-| BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ |
-| BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ |
-| BezLFG | voxan-dev | 1.1.1 | MIT | ☐ |
-| BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ |
-| BezWho | voxan-dev | 1.0.1 | MIT | ☐ |
-| EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ |
-| Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ |
-| CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ |
-| CarbineUIFixes | Zod Bain@Jabbit | 0.7.2 | MIT | ☐ |
-| CostumesExpanded | Aramunn | 15.0 | MIT | ☐ |
-| DiscoTelegraphs | Narthorn | 11.0 | GPL-3.0 | ☐ |
-| ForgeUI | WintyBadass | 0.5.13 | MIT | ☐ |
-| ForgeUI_ActionSets | Veex | – | MIT | ☐ |
-| Killroy | Scriptorium | 1.8.4.2 | GPL-3.0 | ☐ |
-| PerspectivePlates | Blaaznar | 15.0.0 | LGPL-3.0 | ☐ |
-| QuestLogImproved | Aramunn | 15.1 | MIT | ☐ |
-| SteadyPlates | Jos_eu | 85 | GPL-3.0 | ☐ |
-| TapThat | Zorglub | – | GPL-3.0 | ☐ |
-| Threat | Zhevron | 2.1.1 | GPL-3.0 | ☐ |
-| UnitedDialogs | Jos_eu | 39 | GPL-3.0 | ☐ |
-| YetAnotherCombatMod | Neotms | 1.2.6 | BSD-3-Clause | ☐ |
-| tLoot | Toez & Olivar Nax | 2.4 | MIT | ☐ |
+| Addon | Author | Version | License | Tested (16042) | Description |
+|---|---|---|---|---|---|
+| BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Group and raid members as class-colored dots on the minimap |
+| BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instance journal: loot of adventures, dungeons and raids, with wishlist |
+| BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
+| BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Adds a search field to the vendor window |
+| BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterable list of online players: level, class, guild, status, location |
+| EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Items, abilities, creatures, maps and lore of Nexus |
+| Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ | Save and switch your custom LAS |
+| CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ | Complete UI replacement: unit frames, nameplates, minimap, resources and more |
+| CarbineUIFixes | Zod Bain@Jabbit | 0.7.2 | MIT | ☐ | Collection of fixes for bugs and issues in Carbine addons |
+| CostumesExpanded | Aramunn | 15.0 | MIT | ☐ | View all costume slot items |
+| DiscoTelegraphs | Narthorn | 11.0 | GPL-3.0 | ☐ | Cycles telegraph colors like a disco light (/disco) |
+| ForgeUI | WintyBadass | 0.5.13 | MIT | ☐ | Complete UI replacement: action bars, unit frames, nameplates, inventory and more |
+| ForgeUI_ActionSets | Veex | – | MIT | ☐ | Ability and action set manager for ForgeUI |
+| Killroy | Scriptorium | 1.8.4.2 | GPL-3.0 | ☐ | Chat improvements: cross-faction communication and a better RP filter |
+| PerspectivePlates | Blaaznar | 15.0.0 | LGPL-3.0 | ☐ | Shrinks nameplates the farther away a unit is |
+| QuestLogImproved | Aramunn | 15.1 | MIT | ☐ | Improvements to Carbine's quest log |
+| SteadyPlates | Jos_eu | 85 | GPL-3.0 | ☐ | Nameplates that stay visible during chat bubbles in combat, with threat and interrupt armor markers |
+| TapThat | Zorglub | – | GPL-3.0 | ☐ | Completes CSI events such as Rapid Tap, Metronome and Memory automatically |
+| Threat | Zhevron | 2.1.1 | GPL-3.0 | ☐ | Threat meter |
+| UnitedDialogs | Jos_eu | 39 | GPL-3.0 | ☐ | Better quest dialog bubbles: keyboard control, font settings, grouped together |
+| YetAnotherCombatMod | Neotms | 1.2.6 | BSD-3-Clause | ☐ | Mouse look options in one menu, plus targeting settings |
+| tLoot | Toez & Olivar Nax | 2.4 | MIT | ☐ | Replacement for the loot roll window |
 
-Die vollständige, maschinenlesbare Liste steht in `manifest.json`.
-Addon-Pakete mit mehreren Ordnern (CandyUI, ForgeUI) müssen komplett installiert werden.
+The complete, machine-readable list is in `manifest.json`.
+Addon packages with several folders (CandyUI, ForgeUI) must be installed as a whole.
 
 ## Installation
 
-**NexusLauncher:** Bereich „Addons“ → Empfohlene Addons → Installieren.
+**NexusLauncher:** "Addons" section → Recommended addons → Install.
 
-**Manuell:** Alle Ordner eines Addons (siehe `folders` in `manifest.json`) aus `addons/`
-nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, Client neu starten.
+**Manual:** Copy all folders of an addon (see `folders` in `manifest.json`) from `addons/`
+to `%APPDATA%\NCSOFT\WildStar\Addons\` and restart the client.
 
-## Lizenzen und Urheberrecht
+## Licenses and copyright
 
-Jedes Addon bleibt Eigentum seiner Autoren und steht unter der Lizenz in seinem Ordner
-bzw. der Lizenzangabe auf der CurseForge-Projektseite (`source` in `manifest.json`).
-Die Addons werden unverändert gespiegelt. Ergänzt wurden nur fehlende Lizenzdateien
-nach der Lizenzangabe auf CurseForge bzw. im Projekt-Repository. Eigene Änderungen am
-Code werden in einer `MODIFICATIONS.md` im jeweiligen Ordner vermerkt.
+Each addon remains the property of its authors and is licensed under the license in its
+folder or the license stated on its CurseForge project page (`source` in `manifest.json`).
+The addons are mirrored unmodified. Only missing license files were added, based on the
+license stated on CurseForge or in the project repository. Any changes to the code are
+documented in a `MODIFICATIONS.md` in the addon's folder.
 
-Autoren, die ihr Addon hier nicht sehen möchten: bitte ein Issue eröffnen, das Addon wird entfernt.
+Authors who do not want their addon listed here: please open an issue and it will be removed.
 
-WildStar ist eine Marke von NCSOFT. Dieses Projekt steht in keiner Verbindung zu NCSOFT,
-Carbine Studios oder CurseForge.
+WildStar is a trademark of NCSOFT. This project is not affiliated with NCSOFT,
+Carbine Studios or CurseForge.
 
-## Beitragen
+## Contributing
 
-Neues Addon per Issue vorschlagen, mit CurseForge-Link und Lizenzangabe.
-Addons ohne freie Lizenz werden nur verlinkt, nicht gespiegelt.
+Suggest a new addon by opening an issue with the CurseForge link and its license.
+Addons without a free license are linked only, not mirrored.
