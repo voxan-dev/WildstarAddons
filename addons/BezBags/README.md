@@ -19,7 +19,7 @@ In game the item icons and client fonts are used.*
 
 - **The client's own grid** (`BagWindow`): drag, right-click (use/equip/sell), Shift-click
   (split), tooltips and the "new item" glow work exactly as before. Bag slots below the grid.
-- **Clear quality frames**: a frame in the quality color on every item, 1–3 px (Options).
+- **Clear quality frames**: a frame in the quality color on every item, 1–3 px, default 3 (Options), drawn above the item icons.
 - **Search** like BezVendorSearch: name, category or type; several words must all match;
   Esc or × clears. Matches move to the front, everything else is dimmed.
 - **Sort** (display only): bag order, name, quality, category, value. Click = next, right-click = previous.
@@ -53,7 +53,7 @@ old bags back, disable BezBags in the addon list.
 - **Destroying always needs a second click.** Lua cannot delete items; only the client's protected
   confirm button (`ActionConfirmButton`, type `DeleteItem`) can, after a real mouse click.
 - **The frame layer is calculated.** BezBags sets slot size and slots per row on the grid and
-  puts its own frames on top, moving them with the scroll bar. If the client adds spacing between
+  puts its own frames into the grid window as a child layer, so they are drawn above the icons and scroll with them. If the client adds spacing between
   slots or the scroll bar has a different width, the frames are slightly off. The same layer
   catches the destroy click, but only while the key combo is held.
 - Replacing "Inventory" also removes Carbine's "Salvage all" window and item preview, which are
@@ -67,4 +67,4 @@ python3 tools/smoke_test.py . preview.html
 ```
 
 Loads BezBags against a mocked client API with made-up items, clicks through search, sorting,
-frames, options, selling, destroying and splitting (70 checks), and writes an HTML preview.
+frames, options, selling, destroying and splitting (69 checks), and writes an HTML preview.
