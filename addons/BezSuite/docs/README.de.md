@@ -15,11 +15,18 @@ als Module eines einzigen Addons.
   `ForgeUI`, `Candy`) werden zu einem Eintrag mit kleinem Menü. Die Suche im Menü findet weiterhin
   jeden Eintrag, Anpinnen geht wie vorher. Die Gruppen lassen sich in den Optionen ändern.
 
-Module in 0.1.0:
+Module in 0.2.0:
 
 | Modul | Früher | Befehl |
 |---|---|---|
 | ItemAdd | BezItemAdd 1.0.0 | `/bia`, `/itemadd` |
+| GroupDots (Gruppenpunkte) | BezGroupDots 1.3.1 | `/bezdots` |
+
+## Umstieg von BezGroupDots
+
+BezGroupDots auf 2.0.0 aktualisieren (zeichnet nichts mehr) und BezSuite installieren. Nach einmal
+Einloggen sind Größe und Farben in der Suite; dann den Ordner `BezGroupDots` löschen. Bis dahin erinnert
+der Chat daran.
 
 ## Was der Client nicht zulässt
 

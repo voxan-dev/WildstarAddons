@@ -130,7 +130,11 @@ Apollo = {
   StringToLower = function(s) return string.lower(s) end,
   StringLength = function(s) return string.len(s) end,
   CreateTimer = function() end,
+  LoadSprites = function(strFile, strPrefix) SPRITES = (SPRITES or 0) + 1 end,
 }
+CColor = { new = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end }
+function W:SetBGColor(c) self.bg = c end
+function W:SetColor(c) self.color = c end
 function Event_FireGenericEvent(ev, ...)
   local list = {}
   for i, h in ipairs(EVENTS[ev] or {}) do list[i] = h end
@@ -153,6 +157,7 @@ function RUNNINGTIMERS(obj) local n = 0; for _, t in ipairs(TIMERS) do if t.runn
 
 Window = { CodeEnumArrangeOrigin = { LeftOrTop = 0 } }
 GameLib = {
+  CodeEnumClass = { Warrior = 1, Engineer = 2, Esper = 3, Medic = 4, Stalker = 5, Spellslinger = 7 },
   CodeEnumAddonSaveLevel = { General = 1, Account = 2, Realm = 3, Character = 4 },
   GetKeyBinding = function() return "Keybinding_Unbound" end,
   GetPlayerUnit = function() return nil end,
@@ -173,3 +178,30 @@ end }
 AccountItemLib = { CodeEnumAccountCurrency = { MysticShiny = 1 },
   GetAccountCurrency = function() return { GetAmount = function() return 0 end } end }
 ApolloColor = { new = function(s) return s end }
+
+-- Gruppe und eine nachgebaute Minimap (nur die zwei Methoden, an denen GroupDots haengt)
+GROUP = {}
+GroupLib = {
+  InGroup = function() return #GROUP > 0 end,
+  GetMemberCount = function() return #GROUP end,
+  GetUnitForGroupMember = function(i) return GROUP[i] end,
+  GetGroupMember = function(i) return GROUP[i] and { eClassId = GROUP[i].class } end,
+}
+function MEMBER(class)
+  return { class = class, IsValid = function() return true end, IsInYourGroup = function() return true end,
+    GetClassId = function(u) return u.class end }
+end
+function MAKE_MINIMAP()
+  local MiniMap = {}
+  MiniMap.__index = MiniMap
+  function MiniMap:GetDefaultUnitInfo() return { strIcon = "default" } end
+  function MiniMap:HandleUnitCreated(unit)
+    local t = self.tMinimapMarkerInfo.GroupMember
+    table.insert(self.drawn, { icon = t.strIcon, color = t.crObject, info = self:GetDefaultUnitInfo() })
+  end
+  function MiniMap:DrawGroupMember(tMember) self:HandleUnitCreated(nil) end
+  local mm = setmetatable({ drawn = {}, wndMiniMap = {}, tGroupMembers = {},
+    tMinimapMarkerInfo = { GroupMember = { strIcon = "smiley", bFixedSizeLarge = true } } }, MiniMap)
+  ADDONS["MiniMap"] = mm
+  return mm
+end

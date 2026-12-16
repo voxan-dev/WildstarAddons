@@ -10,6 +10,8 @@
 #   bridge    Bruecken-Version von BezItemAdd: Einstellungen werden uebernommen
 #   late      Interface-Menue laedt erst nach der Suite
 #   template  docs/ModuleTemplate.lua als zusaetzliches Modul
+#   groupdots Modul Gruppenpunkte an einer nachgebauten MiniMap: Punkte, Farben, Haken weg beim Ausschalten
+#   groupdots-bridge  echte Bruecken-Version addons/BezGroupDots reicht Einstellungen weiter
 # Mit --iml ORDNER wird statt des Nachbaus das echte InterfaceMenuList aus dem Client geladen
 # (Ordner mit toc.xml, InterfaceMenuList.lua/.xml, selbst aus ClientData entpackt; nicht ins Repo).
 import os, sys, xml.etree.ElementTree as ET
@@ -30,7 +32,7 @@ def conv(el):
             'children': [conv(c) for c in el if c.tag == 'Control']}
 
 
-def run(scenario, with_iml=True, legacy=None):
+def run(scenario, with_iml=True, legacy=None, legacy_dir=None):
     lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
 
     def tolua(v):
@@ -67,6 +69,8 @@ def run(scenario, with_iml=True, legacy=None):
     if legacy:
         G.CURRENT_ROOT = 'BezItemAdd'
         lua.execute(legacy)
+    if legacy_dir:
+        load_addon('BezGroupDots', legacy_dir)
     load_addon('BezSuite', SUITE)
     if scenario == 'template':
         G.CURRENT_ROOT = 'BezSuite'
@@ -96,7 +100,8 @@ Apollo.RegisterAddon(Bridge, false, "", {})
 
 total = 0
 for name, kw in [('main', {}), ('replaced', {'with_iml': False}), ('legacy', {'legacy': LEGACY}),
-                 ('bridge', {'legacy': BRIDGE}), ('late', {}), ('template', {})]:
+                 ('bridge', {'legacy': BRIDGE}), ('late', {}), ('template', {}),
+                 ('groupdots', {}), ('groupdots-bridge', {'legacy_dir': os.path.join(SUITE, '..', 'BezGroupDots')})]:
     print('== ' + name)
     total += run(name, **kw)
 print('errors:', total)
