@@ -67,4 +67,4 @@ python3 tools/smoke_test.py . preview.html
 ```
 
 Loads BezBags against a mocked client API with made-up items, clicks through search, sorting,
-frames, options, selling, destroying and splitting (67 checks), and writes an HTML preview.
+frames, options, selling, destroying and splitting (70 checks), and writes an HTML preview.

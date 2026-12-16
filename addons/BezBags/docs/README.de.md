@@ -69,5 +69,5 @@ python3 tools/smoke_test.py . vorschau.html
 ```
 
 Lädt BezBags gegen eine nachgebaute Client-API mit erfundenen Gegenständen, klickt Suche,
-Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen durch (67 Prüfungen) und schreibt
+Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen durch (70 Prüfungen) und schreibt
 eine HTML-Vorschau.
