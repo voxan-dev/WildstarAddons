@@ -16,6 +16,7 @@ Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
 | BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Gruppen- und Raidmitglieder als Punkte in Klassenfarben auf der Minimap |
 | BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instanz-Journal: Beute aus Abenteuern, Dungeons und Raids, mit Wunschliste |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Serverweite Gruppensuche für Dungeons, Abenteuer und Raids |
+| BezMeter | voxan-dev | 1.0.0 | MIT | ☐ | Schadens-, Heil- und Bedrohungsmeter mit flachen Balken in Klassenfarben |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Fügt dem Händlerfenster ein Suchfeld hinzu |
 | BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterbare Liste der Spieler online: Stufe, Klasse, Gilde, Status, Ort |
 | EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Gegenstände, Fähigkeiten, Kreaturen, Karten und Lore von Nexus |
