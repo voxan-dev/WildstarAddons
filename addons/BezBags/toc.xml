@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="BezBags" Version="0.1.0" APIVersion="16" Author="voxan-dev" Description="Flaches Taschenfenster: natives Raster mit Suche und Sortierung, Liste mit Filter und Verkaufswerten, Muell verkaufen beim Haendler. Ersetzt die Carbine-Taschen.">
+    <Script Name="BezBags.lua"/>
+    <Form Name="BezBags.xml"/>
+    <ReplaceAddon Name="Inventory"/>
+</Addon>
