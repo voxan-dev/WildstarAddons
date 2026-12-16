@@ -15,6 +15,7 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 |---|---|---|---|---|---|
 | BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Membres du groupe et du raid en points aux couleurs de classe sur la minicarte |
 | BezBags | voxan-dev | 0.1.0 | MIT | ☐ | Fenêtre de sacs épurée : recherche, cadres de qualité nets, destruction par combinaison de touches, vente du rebut |
+| BezAlert | voxan-dev | 1.0.0 | MIT | ☐ | Fait clignoter l'icône WildStar dans la barre des tâches en cas d'attaque, de chuchotement, d'invitation de groupe, de file prête et d'appel, avec une bannière colorée |
 | BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Journal d'instances : butin des aventures, donjons et raids, avec liste de souhaits |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Recherche de groupe sur tout le serveur pour donjons, aventures et raids |
 | BezMeter | voxan-dev | 1.1.0 | MIT | ☐ | Compteur de dégâts, de soins et de menace : barres plates aux couleurs de classe, course contre le boss, menace en corde |
