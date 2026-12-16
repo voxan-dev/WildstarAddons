@@ -11,6 +11,7 @@ local slinger = UNIT("Orrin", C.Spellslinger, { group = true })
 local stalker = UNIT("Vexa", C.Stalker, { group = true })
 local pet = UNIT("Bruiser Bot", nil, { char = false })
 local boss = UNIT("Invulnotron", nil, { char = false })
+boss.maxhp, boss.hp = 2000000, 2000000
 local add = UNIT("Repair Drone", nil, { char = false })
 GROUP = { PLAYER, tank, medic, slinger, stalker }
 local W1, W2 = ADDON.tWindows[1].wnd, ADDON.tWindows[2].wnd
@@ -50,6 +51,7 @@ for s = 1, 20 do
   dmg(PLAYER, PLAYER, "Self Hit", 999) -- inside the group: ignored
   heal(medic, tank, "Emission", 3500, 200)
   heal(medic, medic, "Rejuvenator", 900)
+  boss.hp = boss.hp - (11000 + 9500 + 5000 + 3000 + 1500)
   TICK(1)
 end
 FIRE("TargetThreatListUpdated", tank, 412000, PLAYER, 375000, stalker, 272000, slinger, 165000)
@@ -80,7 +82,57 @@ CHECK(r1:FindChild("Bar").bg == "c7a66cff", "stalker colour: " .. tostring(r1:Fi
 CHECK(W2:IsShown(), "threat window shown in combat")
 CHECK(W2:FindChild("Segment").text == "· Invulnotron", "threat target: " .. tostring(W2:FindChild("Segment").text))
 CHECK(W2:FindChild("FooterLeft").text == "Achtung: 91 % der Aggro", "threat warning: " .. tostring(W2:FindChild("FooterLeft").text))
-CHECK(ADDON.tWindows[2].tRows[2]:FindChild("Value").aml:find("ffff6b5e") ~= nil, "own threat value red")
+-- threat window shows the rope by default: tank dot at 100 %, mine at 91 % with a ring
+local C2 = ADDON.tWindows[2].tCanvas
+CHECK(C2.wnd:IsShown(), "rope canvas shown")
+local dKael, dMe = C2.tDots["t:Kael"], C2.tDots["t:Ilyra"]
+CHECK(dKael and dMe and dKael.wnd:IsShown(), "rope dots")
+local nW2 = C2.wnd:GetWidth()
+local function ropeX(f) return 14 + (nW2 - 28) * f / 1.1 end
+CHECK(math.abs(dKael.nTargetX - ropeX(1)) < 0.01, "tank at 100 %: " .. dKael.nTargetX)
+CHECK(math.abs(dMe.nTargetX - ropeX(375 / 412)) < 0.01, "me at 91 %")
+CHECK(dMe.wnd:FindChild("Ring").shown and not dKael.wnd:FindChild("Ring").shown, "ring only on me")
+CHECK(dKael.wnd:FindChild("Label").text == "KA", "initials")
+CHECK(math.abs(dMe.nTargetX - dKael.nTargetX) >= 16 or dMe.nTargetY ~= dKael.nTargetY, "dots do not overlap")
+FIRE("TargetThreatListUpdated", tank, 412000, PLAYER, 405000)
+TICK(0.5)
+CHECK(dMe.nTargetY ~= dKael.nTargetY, "close dots lift apart")
+-- list view of threat still available
+ADDON:OnViewClick(W2:FindChild("BtnView"), W2:FindChild("BtnView"))
+CHECK(not C2.wnd:IsShown() and ADDON.tWindows[2].tRows[2]:FindChild("Value").aml:find("ffff6b5e") ~= nil, "threat list view, own value red")
+ADDON:OnViewClick(W2:FindChild("BtnView"), W2:FindChild("BtnView"))
+CHECK(C2.wnd:IsShown(), "back to rope")
+-- a new threat list: the dot glides instead of jumping
+FIRE("TargetThreatListUpdated", tank, 412000, PLAYER, 200000, stalker, 272000, slinger, 165000)
+TICK(0.5)
+local nFrom = dMe.nX
+ADDON:OnGlideTimer()
+CHECK(dMe.nX < nFrom and dMe.nX > dMe.nTargetX, "dot glides: " .. nFrom .. " -> " .. dMe.nX .. " (target " .. dMe.nTargetX .. ")")
+for _ = 1, 60 do ADDON:OnGlideTimer() end
+CHECK(math.abs(dMe.nX - dMe.nTargetX) < 1, "dot arrives")
+FIRE("TargetThreatListUpdated", tank, 412000, PLAYER, 375000, stalker, 272000, slinger, 165000)
+
+-- damage window: the race view (boss health is the track)
+ADDON:OnViewClick(W1:FindChild("BtnView"), W1:FindChild("BtnView"))
+local C1 = ADDON.tWindows[1].tCanvas
+CHECK(C1.wnd:IsShown(), "race canvas shown")
+CHECK(ADDON.tCurrent.strEnemy == "Invulnotron" and ADDON.tCurrent.nBossMax == 2000000, "boss known")
+local dV = C1.tDots["r:Vexa"]
+local nW1 = C1.wnd:GetWidth()
+local nL, nR = 12, nW1 - 44
+CHECK(dV and math.abs(dV.nTargetX - (nL + (nR - nL) * (20 * 11000) / 2000000)) < 0.01, "Vexa position = share of boss hp")
+CHECK(C1.tDots["r:Kael"] and math.abs(C1.tDots["r:Kael"].nTargetX - (nL + (nR - nL) * (20 * 4500) / 2000000)) < 0.01, "pet damage on owner's lane")
+local bFinish = false
+for _, w in ipairs(C1.tRects) do
+  if w.shown and w.ao[3] - w.ao[1] == 2 and math.abs(w.ao[1] + 1 - (nL + (nR - nL) * 0.3)) <= 1 then bFinish = true end
+end
+CHECK(bFinish, "finish line at 30 % of the boss gone")
+CHECK(W1:FindChild("BtnView").text == "Liste", "view button offers the list")
+ADDON:RefreshAll()
+for _ = 1, 60 do ADDON:OnGlideTimer() end
+PREVIEW_RACE = PREVIEW({ W1, W2 })
+ADDON:OnViewClick(W1:FindChild("BtnView"), W1:FindChild("BtnView"))
+CHECK(not C1.wnd:IsShown() and ADDON.tWindows[1].tRows[1].shown, "back to list")
 
 -- the window is resized smaller: fewer rows
 W1:SetAnchorOffsets(40, 300, 340, 390)
@@ -138,6 +190,7 @@ CHECK(W1.styles.Moveable == false and W1.styles.Sizable == false, "locked")
 local tSave = ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
 CHECK(ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Account) == nil, "only character save")
 CHECK(tSave.bLocked == true and tSave.tWindows[1].tOffsets[2] == 40, "save content")
+CHECK(tSave.tWindows[2].bGraphic == true and tSave.tWindows[1].bGraphic == false, "view saved")
 ADDON.tSettings.bLocked = false
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tSave)
 CHECK(ADDON.tSettings.bLocked == true and W1.styles.Moveable == false, "restore lock")

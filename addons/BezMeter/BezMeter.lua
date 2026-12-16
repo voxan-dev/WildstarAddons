@@ -22,14 +22,18 @@ require "ChatSystemLib"
 
 local BezMeter = {}
 
-local kstrVersion = "1.0.0"
+local kstrVersion = "1.1.0"
 local knSaveVersion = 1
 local knHistory = 10          -- so viele abgeschlossene Kaempfe bleiben gespeichert (nur im Speicher)
 local knRowHeight = 19
 local knRowGap = 2
 local knIdleEnd = 2.0         -- Sekunden ohne Kampfereignis und ohne Kampfstatus -> Kampf vorbei
 local knThreatWarn = 0.9      -- ab diesem Anteil vom Aggro-Halter wird der eigene Wert rot
-local knMinWidth, knMinHeight = 180, 70
+local knMinWidth, knMinHeight = 200, 70
+local knRopeMax = 1.1         -- das Zugseil reicht bis 110 % der Aggro
+local knLaneHeight = 18       -- eine Bahn im Rennen
+local knDotSize = 18
+local knGlide = 0.3           -- Anteil des Wegs, den ein Punkt je Animationsschritt (40 ms) zuruecklegt
 
 local ktModes = { "damage", "heal", "taken", "threat" }
 
@@ -57,7 +61,10 @@ local ktStrings = {
 		rowTip = "Click: abilities, right-click: back", back = "Right-click: back",
 		abilities = "abilities", crit = "crit", hits = "hits", max = "max", overheal = "overheal",
 		persec = "/s", target = "target",
-		help = "BezMeter %s: /bm (show/hide), /bm reset, /bm lock, /bm threat, /bm report [n], /bm mode damage|heal|taken|threat",
+		viewGraphic = "Graphic", viewList = "List", viewTip = "Switch between the graphic and the classic list",
+		race = "Race", raceVs = "%s · %d %% health", raceShare = "Share", raceTip = "%s\n%s damage · %d %% of %s\n%s%s",
+		ropeTip = "%s\n%s threat · %d %%", tank = "Tank", noEnemy = "No enemy yet",
+		help = "BezMeter %s: /bm (show/hide), /bm reset, /bm lock, /bm threat, /bm report [n], /bm mode damage|heal|taken|threat, /bm view graphic|list",
 		reportHead = "BezMeter %s - %s (%s):",
 		menu = "BezMeter",
 	},
@@ -72,7 +79,10 @@ local ktStrings = {
 		rowTip = "Klick: Fähigkeiten, Rechtsklick: zurück", back = "Rechtsklick: zurück",
 		abilities = "Fähigkeiten", crit = "Krit", hits = "Treffer", max = "max", overheal = "Überheilung",
 		persec = "/s", target = "Ziel",
-		help = "BezMeter %s: /bm (zeigen/verbergen), /bm reset, /bm lock, /bm threat, /bm melden [n], /bm modus schaden|heilung|erlitten|bedrohung",
+		viewGraphic = "Grafik", viewList = "Liste", viewTip = "Zwischen Grafik und klassischer Liste wechseln",
+		race = "Rennen", raceVs = "%s · %d %% Leben", raceShare = "Anteil", raceTip = "%s\n%s Schaden · %d %% von %s\n%s%s",
+		ropeTip = "%s\n%s Bedrohung · %d %%", tank = "Tank", noEnemy = "Noch kein Gegner",
+		help = "BezMeter %s: /bm (zeigen/verbergen), /bm reset, /bm lock, /bm threat, /bm melden [n], /bm modus schaden|heilung|erlitten|bedrohung, /bm ansicht grafik|liste",
 		reportHead = "BezMeter %s - %s (%s):",
 		menu = "BezMeter",
 	},
@@ -180,7 +190,7 @@ end
 -----------------------------------------------------------------------------------------------
 
 local function NewFight(nNow)
-	return { nStart = nNow, nEnd = nil, nLast = nNow, tActors = {}, tEnemies = {}, strEnemy = nil }
+	return { nStart = nNow, nEnd = nil, nLast = nNow, tActors = {}, tEnemies = {}, tEnemyUnits = {}, strEnemy = nil }
 end
 
 -- Kampfdauer in Sekunden (mindestens 1, damit "pro Sekunde" nie durch 0 teilt).
@@ -203,7 +213,7 @@ local function GetActor(tFight, unit)
 		tActor = {
 			strName = strName, strClass = ClassKey(unit), bMe = okMe and bMe or false,
 			damage = 0, heal = 0, overheal = 0, taken = 0,
-			tSpells = { damage = {}, heal = {}, taken = {} },
+			tSpells = { damage = {}, heal = {}, taken = {} }, tByEnemy = {},
 		}
 		tFight.tActors[strName] = tActor
 	elseif tActor.strClass == nil then
@@ -242,8 +252,8 @@ function BezMeter:new(o)
 	o.tSettings = {
 		bLocked = false,
 		tWindows = {
-			{ strMode = "damage", nSegment = 0, bShown = true, tOffsets = { 40, 300, 340, 440 } },
-			{ strMode = "threat", nSegment = 0, bShown = true, bAutoHide = true, tOffsets = { 40, 450, 340, 560 } },
+			{ strMode = "damage", nSegment = 0, bShown = true, bGraphic = false, tOffsets = { 40, 300, 340, 440 } },
+			{ strMode = "threat", nSegment = 0, bShown = true, bGraphic = true, bAutoHide = true, tOffsets = { 40, 450, 340, 540 } },
 		},
 	}
 	return o
@@ -255,6 +265,7 @@ end
 
 function BezMeter:OnLoad()
 	self.L = ktStrings[DetectLanguage()] or ktStrings.en
+	Apollo.LoadSprites("BezMeterSprites.xml", "BezMeter")
 	self.xmlDoc = XmlDoc.CreateFromFile("BezMeter.xml")
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
 end
@@ -283,6 +294,7 @@ function BezMeter:OnDocLoaded()
 	Apollo.RegisterSlashCommand("bezmeter", "OnSlashCommand", self)
 
 	self.timer = ApolloTimer.Create(0.5, true, "OnTimer", self)
+	self.timerGlide = ApolloTimer.Create(0.04, true, "OnGlideTimer", self)
 	self:ApplySettings()
 	self:RefreshAll()
 end
@@ -295,7 +307,7 @@ function BezMeter:CreateWindow(nIndex)
 	local wnd = Apollo.LoadForm(self.xmlDoc, "BMWindow", nil, self)
 	wnd:SetData(nIndex)
 	wnd:SetSizingMinimum(knMinWidth, knMinHeight)
-	for _, strChild in ipairs({ "Title", "Segment", "BtnReset", "BtnLock", "BtnClose", "List" }) do
+	for _, strChild in ipairs({ "Title", "Segment", "BtnView", "BtnReset", "BtnLock", "BtnClose", "List" }) do
 		wnd:FindChild(strChild):SetData(nIndex)
 	end
 	wnd:FindChild("Title"):SetTooltip(self.L.titleTip)
@@ -303,8 +315,13 @@ function BezMeter:CreateWindow(nIndex)
 	wnd:FindChild("BtnReset"):SetText(self.L == ktStrings.de and "Neu" or "New")
 	wnd:FindChild("BtnReset"):SetTooltip(self.L.reset)
 	wnd:FindChild("BtnLock"):SetTooltip(self.L.lock)
+	wnd:FindChild("BtnView"):SetTooltip(self.L.viewTip)
 	wnd:FindChild("BtnClose"):SetTooltip(self.L.close)
-	self.tWindows[nIndex] = { wnd = wnd, tRows = {}, strDetail = nil }
+	local wndCanvas = Apollo.LoadForm(self.xmlDoc, "BMCanvas", wnd:FindChild("List"), self)
+	self.tWindows[nIndex] = {
+		wnd = wnd, tRows = {}, strDetail = nil,
+		tCanvas = { wnd = wndCanvas, tRects = {}, nRects = 0, tTexts = {}, nTexts = 0, tDots = {} },
+	}
 end
 
 -----------------------------------------------------------------------------------------------
@@ -317,7 +334,7 @@ function BezMeter:OnSave(eLevel)
 	local tOut = { nVersion = knSaveVersion, bLocked = self.tSettings.bLocked, tWindows = {} }
 	for nIndex, tWin in ipairs(self.tSettings.tWindows) do
 		tOut.tWindows[nIndex] = {
-			strMode = tWin.strMode, bShown = tWin.bShown, bAutoHide = tWin.bAutoHide,
+			strMode = tWin.strMode, bShown = tWin.bShown, bAutoHide = tWin.bAutoHide, bGraphic = tWin.bGraphic,
 			tOffsets = { tWin.tOffsets[1], tWin.tOffsets[2], tWin.tOffsets[3], tWin.tOffsets[4] },
 		}
 	end
@@ -334,6 +351,7 @@ function BezMeter:OnRestore(eLevel, tData)
 				if ktModeAlias[tSaved.strMode or ""] then tWin.strMode = ktModeAlias[tSaved.strMode] end
 				if tSaved.bShown ~= nil then tWin.bShown = tSaved.bShown and true or false end
 				if tSaved.bAutoHide ~= nil then tWin.bAutoHide = tSaved.bAutoHide and true or false end
+				if tSaved.bGraphic ~= nil then tWin.bGraphic = tSaved.bGraphic and true or false end
 				if type(tSaved.tOffsets) == "table" and #tSaved.tOffsets == 4 then
 					tWin.tOffsets = { tSaved.tOffsets[1], tSaved.tOffsets[2], tSaved.tOffsets[3], tSaved.tOffsets[4] }
 				end
@@ -397,6 +415,8 @@ function BezMeter:Record(strMode, unitActor, strSpell, nAmount, bCrit, nOverheal
 		if unitEnemy ~= nil and strMode == "damage" then
 			local strEnemy = UnitName(unitEnemy)
 			tFight.tEnemies[strEnemy] = (tFight.tEnemies[strEnemy] or 0) + nAmount
+			tActor.tByEnemy[strEnemy] = (tActor.tByEnemy[strEnemy] or 0) + nAmount
+			if tFight ~= self.tTotal then tFight.tEnemyUnits[strEnemy] = unitEnemy end
 		end
 	end
 	self.bDirty = true
@@ -478,10 +498,8 @@ function BezMeter:EndFight()
 	local tFight = self.tCurrent
 	if tFight == nil then return end
 	tFight.nEnd = tFight.nLast
-	local nBest = -1
-	for strEnemy, nDamage in pairs(tFight.tEnemies) do
-		if nDamage > nBest then nBest, tFight.strEnemy = nDamage, strEnemy end
-	end
+	self:UpdateBoss(tFight)
+	tFight.tEnemyUnits = {}   -- Einheiten nicht ueber den Kampf hinaus festhalten
 	if self.tTotal then
 		self.tTotal.nDuration = self.tTotal.nDuration + FightDuration(tFight, tFight.nEnd)
 	end
@@ -491,7 +509,25 @@ function BezMeter:EndFight()
 	self.bDirty = true
 end
 
+-- Der Hauptgegner eines Kampfs (meister Schaden von uns) und sein Leben, fuer das Rennen.
+function BezMeter:UpdateBoss(tFight)
+	local nBest = -1
+	for strEnemy, nDamage in pairs(tFight.tEnemies) do
+		if nDamage > nBest then nBest, tFight.strEnemy = nDamage, strEnemy end
+	end
+	local unitBoss = tFight.strEnemy and tFight.tEnemyUnits[tFight.strEnemy]
+	if unitBoss ~= nil then
+		local okMax, nMax = pcall(unitBoss.GetMaxHealth, unitBoss)
+		local okHp, nHp = pcall(unitBoss.GetHealth, unitBoss)
+		if okMax and type(nMax) == "number" and nMax > 0 then
+			tFight.nBossMax = nMax
+			if okHp and type(nHp) == "number" then tFight.nBossHealth = math.max(0, nHp) end
+		end
+	end
+end
+
 function BezMeter:OnTimer()
+	if self.tCurrent ~= nil then self:UpdateBoss(self.tCurrent) end
 	if self.tCurrent ~= nil and Now() - self.tCurrent.nLast >= knIdleEnd and not self:AnyoneInCombat() then
 		self:EndFight()
 	end
@@ -722,6 +758,25 @@ function BezMeter:RefreshWindow(nIndex)
 	wnd:FindChild("Segment"):SetAnchorOffsets(8 + nTitleWidth, nSegTop, nSegRight, nSegBottom)
 	wnd:FindChild("BtnReset"):Show(strMode ~= "threat")
 
+	-- Grafik (Rennen bzw. Zugseil) oder klassische Liste
+	local bCanGraphic = (strMode == "damage" or strMode == "threat") and tWindow.strDetail == nil
+	local wndView = wnd:FindChild("BtnView")
+	wndView:Show(bCanGraphic, true)
+	wndView:SetText(tWin.bGraphic and L.viewList or L.viewGraphic)
+	local bGraphic = bCanGraphic and tWin.bGraphic
+	tWindow.tCanvas.wnd:Show(bGraphic, true)
+	if bGraphic then
+		for nRow = 1, #tWindow.tRows do tWindow.tRows[nRow]:Show(false, true) end
+		self:CanvasBegin(tWindow.tCanvas)
+		if strMode == "threat" then
+			self:DrawRope(tWindow, tWin)
+		else
+			self:DrawRace(tWindow, tWin)
+		end
+		self:CanvasEnd(tWindow.tCanvas)
+		tRows = {}
+	end
+
 	-- Zeilen
 	local wndList = wnd:FindChild("List")
 	local nCapacity = math.max(0, math.floor((wndList:GetHeight() + knRowGap) / (knRowHeight + knRowGap)))
@@ -770,6 +825,219 @@ function BezMeter:RefreshWindow(nIndex)
 	end
 	wnd:FindChild("FooterLeft"):SetText(strLeft)
 	wnd:FindChild("FooterRight"):SetText(strRight)
+end
+
+-----------------------------------------------------------------------------------------------
+-- Zeichenflaeche: flache Rechtecke, Texte und runde Punkte, wiederverwendet je Aktualisierung.
+-- Punkte behalten ihren Schluessel (Spielername) und gleiten zur neuen Stelle (OnGlideTimer).
+-----------------------------------------------------------------------------------------------
+
+function BezMeter:CanvasBegin(tCanvas)
+	tCanvas.nRects, tCanvas.nTexts = 0, 0
+	for _, tDot in pairs(tCanvas.tDots) do tDot.bUsed = false end
+end
+
+function BezMeter:CanvasEnd(tCanvas)
+	for nAt = tCanvas.nRects + 1, #tCanvas.tRects do tCanvas.tRects[nAt]:Show(false, true) end
+	for nAt = tCanvas.nTexts + 1, #tCanvas.tTexts do tCanvas.tTexts[nAt]:Show(false, true) end
+	for _, tDot in pairs(tCanvas.tDots) do
+		if not tDot.bUsed then tDot.wnd:Show(false, true) end
+	end
+end
+
+function BezMeter:CanvasRect(tCanvas, nX, nY, nW, nH, strColor)
+	tCanvas.nRects = tCanvas.nRects + 1
+	local wnd = tCanvas.tRects[tCanvas.nRects]
+	if wnd == nil then
+		wnd = Apollo.LoadForm(self.xmlDoc, "BMRect", tCanvas.wnd, self)
+		tCanvas.tRects[tCanvas.nRects] = wnd
+	end
+	wnd:SetAnchorOffsets(math.floor(nX), math.floor(nY), math.floor(nX + math.max(1, nW)), math.floor(nY + math.max(1, nH)))
+	wnd:SetBGColor(strColor)
+	wnd:Show(true, true)
+	return wnd
+end
+
+-- strAlign: "left", "center" oder "right" (Textfeld nW breit)
+function BezMeter:CanvasText(tCanvas, nX, nY, nW, strText, strColor, strAlign)
+	tCanvas.nTexts = tCanvas.nTexts + 1
+	local wnd = tCanvas.tTexts[tCanvas.nTexts]
+	if wnd == nil then
+		wnd = Apollo.LoadForm(self.xmlDoc, "BMText", tCanvas.wnd, self)
+		tCanvas.tTexts[tCanvas.nTexts] = wnd
+	end
+	wnd:SetAnchorOffsets(math.floor(nX), math.floor(nY), math.floor(nX + nW), math.floor(nY + 14))
+	wnd:SetAML(string.format("<P Font=\"CRB_InterfaceSmall\" Align=\"%s\" TextColor=\"%s\">%s</P>",
+		strAlign == "right" and "Right" or (strAlign == "center" and "Center" or "Left"), strColor, EscapeXml(strText)))
+	wnd:Show(true, true)
+	return wnd
+end
+
+-- Runder Punkt mit Initialen; nX/nY = Mitte. bRing: heller Ring (die eigene Figur).
+function BezMeter:CanvasDot(tCanvas, strKey, nX, nY, strColor, strLabel, bRing, strTooltip)
+	local tDot = tCanvas.tDots[strKey]
+	if tDot == nil then
+		tDot = { wnd = Apollo.LoadForm(self.xmlDoc, "BMDot", tCanvas.wnd, self) }
+		tCanvas.tDots[strKey] = tDot
+	end
+	tDot.bUsed = true
+	tDot.nTargetX, tDot.nTargetY = nX, nY
+	if tDot.nX == nil or not tDot.wnd:IsShown() then tDot.nX, tDot.nY = nX, nY end
+	self:PlaceDot(tDot)
+	tDot.wnd:SetBGColor("ff" .. strColor)
+	tDot.wnd:FindChild("Ring"):Show(bRing == true, true)
+	tDot.wnd:FindChild("Label"):SetText(strLabel)
+	tDot.wnd:SetTooltip(strTooltip or "")
+	tDot.wnd:Show(true, true)
+end
+
+function BezMeter:PlaceDot(tDot)
+	local nHalf = knDotSize / 2
+	local nX, nY = math.floor(tDot.nX - nHalf + 0.5), math.floor(tDot.nY - nHalf + 0.5)
+	tDot.wnd:SetAnchorOffsets(nX, nY, nX + knDotSize, nY + knDotSize)
+end
+
+function BezMeter:OnGlideTimer()
+	for _, tWindow in ipairs(self.tWindows) do
+		if tWindow.tCanvas.wnd:IsShown() then
+			for _, tDot in pairs(tWindow.tCanvas.tDots) do
+				if tDot.bUsed and tDot.nX ~= nil then
+					local nDX, nDY = tDot.nTargetX - tDot.nX, tDot.nTargetY - tDot.nY
+					if math.abs(nDX) > 0.5 or math.abs(nDY) > 0.5 then
+						tDot.nX, tDot.nY = tDot.nX + nDX * knGlide, tDot.nY + nDY * knGlide
+						self:PlaceDot(tDot)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Zwei Zeichen fuer den Punkt, UTF-8-sicher ("Ölaf" -> "ÖL").
+local function Initials(strName)
+	local tChars = {}
+	for strChar in tostring(strName):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		if strChar:match("%S") then table.insert(tChars, strChar) end
+		if #tChars == 2 then break end
+	end
+	return (table.concat(tChars):upper())
+end
+
+-- C · Zugseil: der Spieler mit Aggro steht fest bei 100 %, alle anderen als Punkte davor.
+function BezMeter:DrawRope(tWindow, tWin)
+	local L = self.L
+	local tCanvas = tWindow.tCanvas
+	local nW = tCanvas.wnd:GetWidth()
+	local nLeft, nRight = 14, nW - 14
+	local function X(nFraction) return nLeft + (nRight - nLeft) * math.min(nFraction, knRopeMax) / knRopeMax end
+	local nY = 14
+
+	local tList = self.tThreat.tList
+	if #tList == 0 then
+		self:CanvasText(tCanvas, 4, nY - 7, nW - 8, self.tThreat.strTarget and L.noThreat or L.noTarget, "ff7d8893", "center")
+		return
+	end
+	self:CanvasRect(tCanvas, X(knThreatWarn), nY - 10, X(knRopeMax) - X(knThreatWarn), 20, "38e05252")
+	self:CanvasRect(tCanvas, nLeft, nY - 1, nRight - nLeft, 2, "ff55606b")
+	self:CanvasRect(tCanvas, X(1) - 1, nY - 13, 2, 26, "ffe8ecef")
+	self:CanvasText(tCanvas, nLeft - 4, nY + 13, 40, "0 %", "ff7d8893", "left")
+	self:CanvasText(tCanvas, X(knThreatWarn) - 30, nY + 13, 40, string.format("%d %%", knThreatWarn * 100), "ffe78a83", "right")
+	self:CanvasText(tCanvas, X(1) + 4, nY + 13, 40, L.tank, "ffcfd8de", "left")
+
+	local nTop = tList[1].nThreat
+	-- von hinten nach vorn, damit der Spieler mit Aggro oben liegt; nahe Punkte weichen nach oben aus
+	local nLastX, nLastLift = nil, 0
+	for nRank = #tList, 1, -1 do
+		local tEntry = tList[nRank]
+		local nFraction = nTop > 0 and tEntry.nThreat / nTop or 0
+		local nX = X(nFraction)
+		local nLift = 0
+		if nLastX ~= nil and math.abs(nX - nLastX) < knDotSize - 2 then
+			nLift = (nLastLift == 0) and -10 or 0
+		end
+		nLastX, nLastLift = nX, nLift
+		local strTip = string.format(L.ropeTip, tEntry.strName, Short(tEntry.nThreat), math.floor(nFraction * 100 + 0.5))
+		self:CanvasDot(tCanvas, "t:" .. tEntry.strName, nX, nY + nLift, ColorFor(tEntry.strClass), Initials(tEntry.strName), tEntry.bMe, strTip)
+	end
+end
+
+-- E · Rennen gegen den Boss: die Strecke ist das Leben des Hauptgegners, jede Bahn ein Spieler.
+-- Im Gesamt-Abschnitt gibt es keinen einzelnen Boss: dort zeigt die Strecke den Anteil am Gruppenschaden.
+function BezMeter:DrawRace(tWindow, tWin)
+	local L = self.L
+	local tCanvas = tWindow.tCanvas
+	local nW, nH = tCanvas.wnd:GetWidth(), tCanvas.wnd:GetHeight()
+	local tFight = self:SegmentFight(tWin.nSegment)
+	if tFight == nil then
+		self:CanvasText(tCanvas, 4, 4, nW - 8, L.noData, "ff7d8893", "center")
+		return
+	end
+
+	local bTotal = (tWin.nSegment == -1)
+	local strBoss = not bTotal and tFight.strEnemy or nil
+	if not bTotal and strBoss == nil then
+		-- laufender Kampf, Hauptgegner noch nicht bestimmt
+		local nBest = -1
+		for strEnemy, nDamage in pairs(tFight.tEnemies) do
+			if nDamage > nBest then nBest, strBoss = nDamage, strEnemy end
+		end
+	end
+
+	-- Laeufer: Schaden gegen den Boss (bzw. gesamt) je Spieler
+	local tRunners, nGroup = {}, 0
+	for _, tActor in pairs(tFight.tActors) do
+		local nValue = bTotal and tActor.damage or (strBoss and tActor.tByEnemy[strBoss] or 0)
+		if nValue > 0 then
+			table.insert(tRunners, { tActor = tActor, nValue = nValue })
+			nGroup = nGroup + nValue
+		end
+	end
+	if #tRunners == 0 then
+		self:CanvasText(tCanvas, 4, 4, nW - 8, L.noEnemy, "ff7d8893", "center")
+		return
+	end
+	table.sort(tRunners, function(a, b) return a.nValue > b.nValue end)
+
+	-- Streckenlaenge und Ziellinie
+	local nLength, nFinish, strHead
+	if bTotal then
+		nLength, nFinish = nGroup, nGroup
+		strHead = L.raceShare
+	elseif tFight.nBossMax and tFight.nBossMax > 0 then
+		nLength = tFight.nBossMax
+		nFinish = tFight.nBossMax - (tFight.nBossHealth or 0)
+		strHead = string.format(L.raceVs, strBoss, math.floor((tFight.nBossHealth or 0) / tFight.nBossMax * 100 + 0.5))
+	else
+		nLength, nFinish = nGroup, nGroup
+		strHead = strBoss
+	end
+	nLength = math.max(nLength, nGroup, 1)
+
+	local nValueW = 40
+	local nLeft, nRight = 12, nW - nValueW - 4
+	local function X(nAmount) return nLeft + (nRight - nLeft) * math.min(1, nAmount / nLength) end
+	self:CanvasText(tCanvas, 4, 0, nW - 8, strHead, "ff8a96a3", "left")
+
+	local nTop = 18
+	local nLanes = math.max(1, math.floor((nH - nTop) / knLaneHeight))
+	local nShown = math.min(#tRunners, nLanes)
+	local nFinishX = X(nFinish)
+	self:CanvasRect(tCanvas, nFinishX - 1, nTop - 2, 2, nShown * knLaneHeight, "ffe8ecef")
+	local nDuration = FightDuration(tFight, Now(), self.tCurrent)
+	for nLane = 1, nShown do
+		local tRunner = tRunners[nLane]
+		local tActor = tRunner.tActor
+		local nY = nTop + (nLane - 1) * knLaneHeight + knLaneHeight / 2
+		local strColor = ColorFor(tActor.strClass)
+		local nX = X(tRunner.nValue)
+		local nPercent = math.floor(tRunner.nValue / nLength * 100 + 0.5)
+		self:CanvasRect(tCanvas, nLeft, nY - 1, nRight - nLeft, 2, "ff3a434c")
+		self:CanvasRect(tCanvas, nLeft, nY - 1, nX - nLeft, 2, "ff" .. strColor)
+		self:CanvasText(tCanvas, nRight + 6, nY - 7, nValueW - 6, nPercent .. " %", "ffcfd8de", "right")
+		local strTip = string.format(L.raceTip, tActor.strName, Short(tRunner.nValue), nPercent,
+			strBoss or L.total, Short(tRunner.nValue / nDuration), L.persec)
+		self:CanvasDot(tCanvas, "r:" .. tActor.strName, nX, nY, strColor, Initials(tActor.strName), tActor.bMe, strTip)
+	end
 end
 
 function BezMeter:FooterSum(tFight, strMode)
@@ -853,6 +1121,14 @@ function BezMeter:OnRowClick(wndHandler, wndControl, eMouseButton)
 	self:RefreshWindow(tData.nIndex)
 end
 
+function BezMeter:OnViewClick(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	local nIndex = wndHandler:GetData()
+	local tWin = self.tSettings.tWindows[nIndex]
+	tWin.bGraphic = not tWin.bGraphic
+	self:RefreshWindow(nIndex)
+end
+
 function BezMeter:OnResetClick(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
 	self:Reset()
@@ -924,6 +1200,10 @@ function BezMeter:OnSlashCommand(strCommand, strArgs)
 		self:RefreshWindow(2)
 	elseif strCmd == "report" or strCmd == "melden" then
 		self:Report(tonumber(tWords[2] or "") or 5)
+	elseif (strCmd == "view" or strCmd == "ansicht") and tWords[2] ~= nil then
+		local tWin = self.tSettings.tWindows[1]
+		tWin.bGraphic = (tWords[2] == "graphic" or tWords[2] == "grafik")
+		self:RefreshWindow(1)
 	elseif (strCmd == "mode" or strCmd == "modus") and ktModeAlias[tWords[2] or ""] then
 		self.tSettings.tWindows[1].strMode = ktModeAlias[tWords[2]]
 		self.tSettings.tWindows[1].bShown = true

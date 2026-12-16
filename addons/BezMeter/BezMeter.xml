@@ -8,8 +8,11 @@
         <Control Class="Window" Name="Title" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="90" BAnchorPoint="0" BAnchorOffset="24" RelativeToClient="1" Font="CRB_InterfaceMedium_BO" Text="" Template="Default" TextColor="ffe8ecef" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
             <Event Name="MouseButtonDown" Function="OnTitleClick"/>
         </Control>
-        <Control Class="Window" Name="Segment" LAnchorPoint="0" LAnchorOffset="90" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-70" BAnchorPoint="0" BAnchorOffset="24" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
+        <Control Class="Window" Name="Segment" LAnchorPoint="0" LAnchorOffset="90" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-116" BAnchorPoint="0" BAnchorOffset="24" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
             <Event Name="MouseButtonDown" Function="OnSegmentClick"/>
+        </Control>
+        <Control Class="Window" Name="BtnView" LAnchorPoint="1" LAnchorOffset="-114" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-68" BAnchorPoint="0" BAnchorOffset="24" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnViewClick"/>
         </Control>
         <Control Class="Window" Name="BtnReset" LAnchorPoint="1" LAnchorOffset="-66" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-40" BAnchorPoint="0" BAnchorOffset="24" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="Neu" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
             <Event Name="MouseButtonDown" Function="OnResetClick"/>
@@ -33,5 +36,14 @@
         <Control Class="Window" Name="LineBottom" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="1" TAnchorOffset="-1" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="8cffffff" TextColor="white" IgnoreMouse="1" Visible="0"/>
         <Control Class="Window" Name="Name" LAnchorPoint="0" LAnchorOffset="6" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.55" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" TextColor="fff2f4f6" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
         <Control Class="MLWindow" Name="Value" LAnchorPoint="0.35" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="1" RAnchorOffset="-6" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" TextColor="fff2f4f6" BGColor="white" IgnoreMouse="1"/>
+    </Form>
+
+    <!-- Zeichenflaeche fuer Rennen und Zugseil (fuellt die Liste) und ihre Bausteine. -->
+    <Form Class="Window" Name="BMCanvas" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white" Visible="0"/>
+    <Form Class="Window" Name="BMRect" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="1" BAnchorPoint="0" BAnchorOffset="1" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ffffffff" TextColor="white" IgnoreMouse="1"/>
+    <Form Class="MLWindow" Name="BMText" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="40" BAnchorPoint="0" BAnchorOffset="14" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffcfd8de" BGColor="white" IgnoreMouse="1"/>
+    <Form Class="Window" Name="BMDot" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="18" BAnchorPoint="0" BAnchorOffset="18" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BezMeter:Dot" Picture="1" BGColor="ff4f8bf5" TextColor="white" TooltipType="OnCursor">
+        <Control Class="Window" Name="Ring" LAnchorPoint="0" LAnchorOffset="-3" TAnchorPoint="0" TAnchorOffset="-3" RAnchorPoint="1" RAnchorOffset="3" BAnchorPoint="1" BAnchorOffset="3" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BezMeter:Ring" Picture="1" BGColor="ffffffff" TextColor="white" IgnoreMouse="1" NoClip="1" Visible="0"/>
+        <Control Class="Window" Name="Label" LAnchorPoint="0" LAnchorOffset="-4" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="4" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceTiny_BB" Text="" Template="Default" TextColor="ff111418" BGColor="white" DT_CENTER="1" DT_VCENTER="1" IgnoreMouse="1" NoClip="1"/>
     </Form>
 </Forms>

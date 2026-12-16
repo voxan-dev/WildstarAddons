@@ -12,7 +12,7 @@ lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
 
 def conv(el):
     return {'name': el.get('Name', ''), 'cls': el.get('Class', ''), 'text': el.get('Text', ''),
-            'visible': el.get('Visible', '1') != '0', 'bg': el.get('BGColor', ''), 'textcolor': el.get('TextColor', ''),
+            'visible': el.get('Visible', '1') != '0', 'bg': el.get('BGColor', ''), 'textcolor': el.get('TextColor', ''), 'sprite': el.get('Sprite', ''),
             'ap': [float(el.get(k, 0)) for k in ('LAnchorPoint', 'TAnchorPoint', 'RAnchorPoint', 'BAnchorPoint')],
             'ao': [int(float(el.get(k, 0))) for k in ('LAnchorOffset', 'TAnchorOffset', 'RAnchorOffset', 'BAnchorOffset')],
             'children': [conv(c) for c in el if c.tag == 'Control']}
@@ -40,4 +40,8 @@ if preview:
     with open(preview, 'w', encoding='utf-8') as f:
         f.write(lua.globals().PREVIEW_HTML)
     print('preview:', preview)
+    graphic = preview.replace('.html', '-grafik.html')
+    with open(graphic, 'w', encoding='utf-8') as f:
+        f.write(lua.globals().PREVIEW_RACE)
+    print('preview:', graphic)
 sys.exit(1 if errors else 0)
