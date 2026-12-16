@@ -17,6 +17,7 @@ Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
 | BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instanz-Journal: Beute aus Abenteuern, Dungeons und Raids, mit Wunschliste |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Serverweite Gruppensuche für Dungeons, Abenteuer und Raids |
 | BezMeter | voxan-dev | 1.1.0 | MIT | ☐ | Schadens-, Heil- und Bedrohungsmeter: flache Balken in Klassenfarben, Rennen gegen den Boss, Bedrohung als Zugseil |
+| BezSuite | voxan-dev | 0.1.0 | MIT | ☐ | Mehrere Werkzeuge als ein Addon: Module in einem Optionsfenster ein- und ausschalten, ein Eintrag im Interface-Menü, fremde Einträge dort gruppieren |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Fügt dem Händlerfenster ein Suchfeld hinzu |
 | BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterbare Liste der Spieler online: Stufe, Klasse, Gilde, Status, Ort |
 | EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Gegenstände, Fähigkeiten, Kreaturen, Karten und Lore von Nexus |

@@ -74,6 +74,24 @@
       "tested16042": false
     },
     {
+      "name": "BezSuite",
+      "folders": [
+        "BezSuite"
+      ],
+      "author": "voxan-dev",
+      "version": "0.1.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezSuite": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Several tools as one addon: modules on/off in one options window, one interface menu entry, groups other entries there",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
+    },
+    {
       "name": "BezVendorSearch",
       "folders": [
         "BezVendorSearch"

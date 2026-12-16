@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nachbau des Interface-Menues fuer den Smoke-Test (nicht der Client-Code, nur dessen Verhalten). -->
+<Addon Name="InterfaceMenuList" APIVersion="16" Author="test">
+    <Script Name="InterfaceMenuList.lua"/>
+    <Form Name="InterfaceMenuList.xml"/>
+</Addon>
