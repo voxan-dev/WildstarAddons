@@ -5,9 +5,9 @@
 Schlichtes, flaches Meter für den WildStar-Client **Build 16042** (API 16) auf dem
 Bezgelor-Server: Balken in Klassenfarben, keine schweren Rahmen, Größe und Position frei.
 
-![Vorschau](preview.png)
+![Vorschau](preview.png) ![Grafikansichten](preview-grafik.png)
 
-*Vorschau aus dem Smoke-Test (`tools/smoke_test.py`), gezeichnet nach dem Fensteraufbau des
+*Vorschauen aus dem Smoke-Test (`tools/smoke_test.py`), gezeichnet nach dem Fensteraufbau des
 Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften dazu.*
 
 ## Funktionen
@@ -20,6 +20,14 @@ Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften da
 - Je Zeile: Summe, pro Sekunde und Anteil an der Gruppe. Die eigene Zeile ist umrandet.
 - **Klick auf eine Zeile**: Aufschlüsselung je Fähigkeit (Anteil, Krit-Quote; Tooltip mit
   Treffern, höchstem Treffer, Überheilung). Rechtsklick: zurück.
+- **Grafikansichten** (Knopf „Grafik“/„Liste“ in der Kopfzeile):
+  - **Rennen gegen den Boss** (Schaden): Die Strecke ist das Leben des Hauptgegners, jeder
+    Spieler läuft auf einer Bahn; sein Punkt steht dort, wie weit er den Boss allein gebracht
+    hat. Die weiße Linie zeigt, wie viel Leben schon weg ist. Unter *Gesamt* zeigt die Strecke
+    stattdessen den Anteil am Gruppenschaden.
+  - **Zugseil** (Standard für Bedrohung): Der Spieler mit Aggro steht fest bei 100 %, alle
+    anderen als Punkte mit Initialen davor; ab 90 % beginnt die rote Zone. Die Punkte gleiten
+    zur neuen Stelle statt zu springen. Dein eigener Punkt hat einen weißen Ring.
 - **Bedrohung**: die Top 5 der Bedrohungsliste deines Ziels mit echten Werten vom Server
   (Event `TargetThreatListUpdated`). Prozent vom Spieler mit Aggro; ab 90 % wird dein Wert
   rot. Das Bedrohungsfenster erscheint im Kampf und verschwindet danach.
@@ -42,6 +50,7 @@ Ordner `BezMeter` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, sodass
 | `/bm threat` | Bedrohungsfenster zeigen/verbergen |
 | `/bm melden [n]` | Die Top n (Standard 5) aus Fenster 1 in den Gruppenchat |
 | `/bm modus schaden\|heilung\|erlitten\|bedrohung` | Modus von Fenster 1 setzen |
+| `/bm ansicht grafik\|liste` | Grafik oder Liste in Fenster 1 |
 
 ## Grenzen
 

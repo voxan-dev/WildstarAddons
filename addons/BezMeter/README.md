@@ -5,9 +5,9 @@
 Clean, flat meter for the WildStar client **build 16042** (API 16) on the Bezgelor server:
 class-colored bars, no heavy frames, resizable and movable.
 
-![Preview](docs/preview.png)
+![Preview](docs/preview.png) ![Graphic views](docs/preview-grafik.png)
 
-*Preview drawn by the smoke test (`tools/smoke_test.py`) from the addon's own window
+*Previews drawn by the smoke test (`tools/smoke_test.py`) from the addon's own window
 layout, with made-up names and numbers; in game the client fonts are used.*
 
 ## Features
@@ -20,6 +20,14 @@ layout, with made-up names and numbers; in game the client fonts are used.*
 - Per row: total, per second and share of the group. Your own row is outlined.
 - **Click a row**: breakdown by ability (share, crit rate; tooltip with hits, max hit,
   overheal). Right-click: back.
+- **Graphic views** (header button "Graphic"/"List"):
+  - **Race against the boss** (damage): the track is the health of the main enemy, every
+    player runs on a lane; a dot stands where that player alone has brought the boss.
+    The white line is how far the boss is down. In *Overall* the track shows the share of the
+    group's damage instead.
+  - **Threat rope** (default for threat): the player with aggro is pinned at 100 %, everyone
+    else is a dot with initials sliding towards it; the red zone starts at 90 %. Dots glide
+    to their new place instead of jumping. Your own dot has a white ring.
 - **Threat**: the top 5 of your target's threat list with real values from the server
   (event `TargetThreatListUpdated`). Percent of the player holding aggro; at 90 % your
   value turns red. The threat window shows itself in combat and hides afterwards.
@@ -42,6 +50,7 @@ Copy the folder `BezMeter` to `%APPDATA%\NCSOFT\WildStar\Addons\` so that
 | `/bm threat` | Show/hide the threat window |
 | `/bm report [n]` | Post the top n (default 5) of window 1 to the group chat |
 | `/bm mode damage\|heal\|taken\|threat` | Set the mode of window 1 |
+| `/bm view graphic\|list` | Graphic or list view in window 1 |
 
 ## Limits
 
