@@ -38,6 +38,24 @@
       "tested16042": false
     },
     {
+      "name": "BezAlert",
+      "folders": [
+        "BezAlert"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezAlert": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Blinks the WildStar taskbar icon on attack, whisper, group invite, queue pop and ready check, plus a colored banner",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "BezCatalog",
       "folders": [
         "Catalog"
