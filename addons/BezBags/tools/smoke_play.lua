@@ -44,7 +44,10 @@ local ov = W:FindChild("Overlay")
 CHECK(ov.parent == B.wndBag, "overlay is a child of the bag window (drawn above the icons)")
 local cols = B.wndBag.boxes
 local c = B.tCells[cols + 1]
-CHECK(c.ao[1] == 0 and c.ao[2] == 40, "second row starts at y=40")
+local nW = W:FindChild("GridPane"):GetWidth()
+CHECK(c.ao[1] == 0 and c.ao[2] == math.floor(nW / cols + 0.5), "second row starts one pitch down: " .. c.ao[2])
+local last = B.tCells[cols]
+CHECK(last.ao[3] == nW, "cells spread over the full grid width like the client: " .. last.ao[3] .. " / " .. nW)
 table.insert(tPanels, SNAPSHOT(W, 20))
 
 -- Suche wie BezVendorSearch: mehrere Woerter, alle muessen passen

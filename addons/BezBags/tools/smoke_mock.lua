@@ -222,12 +222,12 @@ local function bagHTML(w, l, t, r)
   else
     for _, s in ipairs(INVENTORY) do tItems[s.nBagSlot + 1] = s.itemInBag end
   end
-  local out, size, gap = {}, w.square or 40, 0
   local cols = w.boxes or 9
+  local out, size, gap = {}, (r - l) / cols, 0   -- wie im Client: Felder ueber die ganze Breite verteilt
   local shown = math.min(BAGSLOTS, cols * math.floor((select(4, w:Rect()) - t) / size))
   for i = 1, shown do
-    local x = l + ((i - 1) % cols) * (size + gap)
-    local y = t + math.floor((i - 1) / cols) * (size + gap)
+    local x = math.floor(l + ((i - 1) % cols) * size + 0.5)
+    local y = math.floor(t + math.floor((i - 1) / cols) * size + 0.5)
     local it = tItems[i]
     if it then
       local strCount = it.count > 1 and string.format('<span style="position:absolute;right:3px;bottom:1px;font-size:10px;text-shadow:0 0 2px #000">%d</span>', it.count) or ""

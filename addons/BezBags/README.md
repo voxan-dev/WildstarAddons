@@ -53,8 +53,8 @@ old bags back, disable BezBags in the addon list.
 - **Destroying always needs a second click.** Lua cannot delete items; only the client's protected
   confirm button (`ActionConfirmButton`, type `DeleteItem`) can, after a real mouse click.
 - **The frame layer is calculated.** BezBags sets slot size and slots per row on the grid and
-  puts its own frames into the grid window as a child layer, so they are drawn above the icons and scroll with them. If the client adds spacing between
-  slots or the scroll bar has a different width, the frames are slightly off. The same layer
+  puts its own frames into the grid window as a child layer, so they are drawn above the icons and scroll with them. The client spreads the slots evenly over the full
+  grid width (measured in game), so BezBags uses width ÷ slots per row as the spacing. The same layer
   catches the destroy click, but only while the key combo is held.
 - Replacing "Inventory" also removes Carbine's "Salvage all" window and item preview, which are
   part of that addon.
@@ -67,4 +67,4 @@ python3 tools/smoke_test.py . preview.html
 ```
 
 Loads BezBags against a mocked client API with made-up items, clicks through search, sorting,
-frames, options, selling, destroying and splitting (69 checks), and writes an HTML preview.
+frames, options, selling, destroying and splitting (70 checks), and writes an HTML preview.

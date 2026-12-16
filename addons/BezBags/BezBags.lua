@@ -38,7 +38,6 @@ local knJunkCategory = 94        -- Item-Kategorie "Junk"; dieselbe Pruefung mac
 local knMinWidth, knMinHeight = 300, 320
 local knRefreshDelay = 0.25      -- Sekunden: mehrere UpdateInventory-Ereignisse zu einem Neuaufbau buendeln
 local knTick = 0.1               -- Sekunden: Scrollposition und Tasten der Loesch-Kombi abfragen
-local knScrollbar = 14
 
 -- Qualitaet 1..7 (Item.CodeEnumItemQuality: Inferior .. Artifact). Kraeftiger als die Client-Rahmen.
 local ktQualityColor = {
@@ -502,7 +501,7 @@ function BezBags:IsSorted()
 end
 
 function BezBags:ApplySort()
-	self.wndMain:FindChild("BtnSort"):SetText(self.L.sort[self.tSettings.strSort] .. "  ▾")
+	self.wndMain:FindChild("BtnSort"):SetText(self.L.sort[self.tSettings.strSort])
 	-- "Taschen" ohne Suche = Originalreihenfolge; sonst sortiert der Client mit unserer Funktion.
 	if self:IsSorted() then
 		self.wndBag:SetItemSortComparer(function(l, r) return self:Compare(l, r) end)
@@ -623,12 +622,14 @@ function BezBags:LayoutCells(nTotal, tItems)
 	local wndPane = self.wndMain:FindChild("GridPane")
 	local nWidth, nHeight = wndPane:GetWidth(), wndPane:GetHeight()
 	local nCols = math.max(1, math.floor(nWidth / nSquare))
-	if math.ceil(nTotal / nCols) * nSquare > nHeight then
-		nCols = math.max(1, math.floor((nWidth - knScrollbar) / nSquare))
-	end
 	Call(self.wndBag, "SetSquareSize", nSquare, nSquare)
 	Call(self.wndBag, "SetBoxesPerRow", nCols)
-	self.nCols, self.nRowsHeight = nCols, math.ceil(nTotal / nCols) * nSquare
+	-- Der Client verteilt die Felder gleichmaessig ueber die ganze Breite des Rasters (Ingame-Messung
+	-- 2026-12-16: 9 Felder je 40 px in 374 px Breite -> Abstand 41,6 px, waagrecht und senkrecht gleich).
+	-- Deshalb Abstand = Breite / Felder pro Zeile, nicht die Feldgroesse.
+	local nPitch = nWidth / nCols
+	self.nCols, self.nPitch = nCols, nPitch
+	self.nRowsHeight = math.floor(math.ceil(nTotal / nCols) * nPitch + 0.5)
 
 	-- Felder anlegen (Pool, nie mehr als noetig)
 	while #self.tCells < nTotal do
@@ -641,9 +642,10 @@ function BezBags:LayoutCells(nTotal, tItems)
 		if i > nTotal then
 			wndCell:Show(false)
 		else
-			local nX = ((i - 1) % nCols) * nSquare
-			local nY = math.floor((i - 1) / nCols) * nSquare
-			wndCell:SetAnchorOffsets(nX, nY, nX + nSquare, nY + nSquare)
+			local nCol, nRow = (i - 1) % nCols, math.floor((i - 1) / nCols)
+			local nX, nY = math.floor(nCol * nPitch + 0.5), math.floor(nRow * nPitch + 0.5)
+			local nX2, nY2 = math.floor((nCol + 1) * nPitch + 0.5), math.floor((nRow + 1) * nPitch + 0.5)
+			wndCell:SetAnchorOffsets(nX, nY, nX2, nY2)
 			wndCell:Show(true)
 			local item = tMap[i]
 			self:PaintCell(wndCell, item, nBorder, bDim and (item == nil or not self:Matches(item)))

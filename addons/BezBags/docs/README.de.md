@@ -55,8 +55,8 @@ alten Taschen BezBags in der Addon-Liste abschalten.
   geschützte Bestätigungsknopf des Clients (`ActionConfirmButton`, Typ `DeleteItem`) nach einem
   echten Mausklick.
 - **Die Rahmen-Ebene ist gerechnet.** BezBags setzt Feldgröße und Felder pro Zeile am Raster und
-  legt eigene Rahmen als Kind-Ebene ins Raster, damit sie über den Symbolen liegen und mitscrollen. Hat der Client Abstände zwischen
-  den Feldern oder eine andere Scrollleisten-Breite, sitzen die Rahmen leicht daneben. Dieselbe
+  legt eigene Rahmen als Kind-Ebene ins Raster, damit sie über den Symbolen liegen und mitscrollen. Der Client verteilt die Felder
+  gleichmäßig über die ganze Breite (im Spiel gemessen), deshalb rechnet BezBags mit Breite ÷ Felder pro Zeile. Dieselbe
   Ebene fängt den Zerstören-Klick ab, aber nur solange die Tastenkombi gedrückt ist.
 - Mit "Inventory" fallen auch Carbines Fenster "Alles verwerten" und die Gegenstandsvorschau weg,
   die zu diesem Addon gehören.
@@ -69,5 +69,5 @@ python3 tools/smoke_test.py . vorschau.html
 ```
 
 Lädt BezBags gegen eine nachgebaute Client-API mit erfundenen Gegenständen, klickt Suche,
-Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen durch (69 Prüfungen) und schreibt
+Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen durch (70 Prüfungen) und schreibt
 eine HTML-Vorschau.
