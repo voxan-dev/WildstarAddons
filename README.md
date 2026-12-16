@@ -14,6 +14,7 @@ Only addons whose license permits redistribution are included.
 | Addon | Author | Version | License | Tested (16042) | Description |
 |---|---|---|---|---|---|
 | BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Group and raid members as class-colored dots on the minimap |
+| BezBags | voxan-dev | 0.1.0 | MIT | ☐ | Flat bag window: search, clear quality frames, destroy by key combo, sell junk |
 | BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instance journal: loot of adventures, dungeons and raids, with wishlist |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
 | BezMeter | voxan-dev | 1.0.0 | MIT | ☐ | Damage, healing and threat meter with flat class-colored bars |

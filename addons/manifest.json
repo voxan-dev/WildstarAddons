@@ -20,6 +20,24 @@
       "tested16042": false
     },
     {
+      "name": "BezBags",
+      "folders": [
+        "BezBags"
+      ],
+      "author": "voxan-dev",
+      "version": "0.1.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezBags": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Flat bag window: search, clear quality frames, destroy by key combo, sell junk",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "BezCatalog",
       "folders": [
         "Catalog"
