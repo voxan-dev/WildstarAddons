@@ -16,11 +16,12 @@ small addons fills both lists. BezSuite bundles its tools as modules of a single
   (default: `Bez`, `ForgeUI`, `Candy`) become one entry with a small menu. Searching the menu still
   finds every entry, and pinning works as before. Groups can be edited in the options.
 
-Modules in 0.1.0:
+Modules in 0.2.0:
 
 | Module | Was | Command |
 |---|---|---|
 | ItemAdd | BezItemAdd 1.0.0 | `/bia`, `/itemadd` |
+| GroupDots | BezGroupDots 1.3.1 | `/bezdots` |
 
 ## What the client does not allow
 
@@ -30,6 +31,11 @@ normal addons. So it stays one entry per `toc.xml`, which is why the modules liv
 
 If another addon replaces the interface menu (ForgeUI, CandyUI), grouping is not possible; BezSuite
 then keeps its single entry and says so in the options.
+
+## Moving from BezGroupDots
+
+Update BezGroupDots to 2.0.0 (it no longer draws anything) and install BezSuite. After one login your
+size and colors are in BezSuite; then delete the `BezGroupDots` folder. Until then the chat reminds you.
 
 ## Commands
 
@@ -49,7 +55,7 @@ python3 tools/smoke_test.py
 
 Runs the addon in Lua 5.1 against a mocked client API and a stand-in for the interface menu:
 grouping, popup, search, modules on/off, saving and loading, options window, an old standalone addon
-still installed, the bridge that takes over its settings, a late-loading interface menu and the
-module template.
+still installed, the bridge that takes over its settings, a late-loading interface menu, the
+module template, and the group dots on a mocked minimap (hooks set and removed, real BezGroupDots 2.0.0 bridge).
 
 Not tested in the game yet.

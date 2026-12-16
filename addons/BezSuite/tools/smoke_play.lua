@@ -84,7 +84,7 @@ if SCENARIO == "main" then
   -- Suite-Eintrag: Module + Optionen
   FIRE(iml.tMenuData["BezSuite"][1])
   arRows = BezSuite.wndPopup:FindChild("List"):GetChildren()
-  CHECK(#arRows == 2, "Suite-Menue: ItemAdd + Optionen")
+  CHECK(#arRows == 3, "Suite-Menue: ItemAdd + GroupDots + Optionen")
   CLICK(arRows[1]:FindChild("Btn"))
   CHECK(Mod.wndMain:IsShown(), "Menue oeffnet das Modulfenster")
 
@@ -115,7 +115,7 @@ if SCENARIO == "main" then
   CHECK(tAcc.tEnabled.ItemAdd == false, "Aus-Zustand wird gespeichert")
   CHECK(tAcc.tModules.ItemAdd and tAcc.tModules.ItemAdd.bBang == true, "Einstellungen bleiben erhalten, obwohl das Modul aus ist")
   FIRE(iml.tMenuData["BezSuite"][1])
-  CHECK(#BezSuite.wndPopup:FindChild("List"):GetChildren() == 1, "ausgeschaltetes Modul fehlt im Suite-Menue")
+  CHECK(#BezSuite.wndPopup:FindChild("List"):GetChildren() == 2, "ausgeschaltetes Modul fehlt im Suite-Menue")
   BezSuite.wndPopup:Close()
 
   -- Optionsfenster
@@ -237,4 +237,45 @@ elseif SCENARIO == "template" then
   CHECK(BezSuite:OnSave(CHAR).tModules.Template.nCount == 2, "Zaehler gespeichert, obwohl aus")
   SLASHCMD("bs", "liste")
   CHECK(string.find(LASTPRINT(), "Template %(aus%)") ~= nil, "/bs liste: " .. LASTPRINT())
+
+-----------------------------------------------------------------------------------------------
+elseif SCENARIO == "groupdots" or SCENARIO == "groupdots-bridge" then
+  local mm = MAKE_MINIMAP()
+  Startup()
+  local D = BezSuite.tModules.GroupDots
+  CHECK(D.bEnabled, "GroupDots an")
+  CHECK(SPRITES == 1, "Sprite-Datei einmal geladen")
+  CHECK(rawget(mm, "HandleUnitCreated") ~= nil and rawget(mm, "DrawGroupMember") ~= nil, "beide Haken auf der MiniMap-Instanz")
+  if SCENARIO == "groupdots-bridge" then
+    Restore(Apollo.GetAddon("BezGroupDots"), ACC, { nVersion = 3, bEnabled = true, strSize = "medium", tColors = { [3] = "123456" } })
+    CHECK(D.tSettings.strSize == "medium" and D.tSettings.tColors[3] == "123456", "Bruecke: Groesse und Farbe uebernommen")
+    CHECK(BezSuite:OnSave(ACC).tModules.GroupDots.tColors[3] == "123456", "uebernommene Farbe in der Suite gespeichert")
+  else
+    GROUP = { MEMBER(1), MEMBER(3) }
+    mm:HandleUnitCreated(GROUP[2])
+    local d = mm.drawn[#mm.drawn]
+    CHECK(d.icon == "BezSuiteDots:Dot" and d.color.b == 1 and d.info.bFixedSizeSmall == true, "Esper als blauer kleiner Punkt")
+    CHECK(mm.tMinimapMarkerInfo.GroupMember.strIcon == "smiley" and mm.tMinimapMarkerInfo.GroupMember.bFixedSizeLarge == true, "Marker danach zurueckgesetzt")
+    SLASHCMD("bezdots", "color esper 00ff00")
+    mm:HandleUnitCreated(GROUP[2])
+    CHECK(mm.drawn[#mm.drawn].color.g == 1 and mm.drawn[#mm.drawn].color.b == 0, "/bezdots color wirkt")
+    SLASHCMD("bezdots", "")
+    CHECK(D.wndMain and D.wndMain:IsShown(), "/bezdots oeffnet das Fenster")
+    CHECK(#D.wndMain:FindChild("ClassList"):GetChildren() == 6, "sechs Klassenzeilen")
+    local wnd = D.wndMain
+    SLASHCMD("bs", "aus gruppenpunkte")
+    CHECK(not D.bEnabled, "Modul aus")
+    CHECK(rawget(mm, "HandleUnitCreated") == nil and rawget(mm, "DrawGroupMember") == nil, "Haken entfernt, Original-Methoden wieder aktiv")
+    CHECK(not wnd:IsValid(), "Fenster zerstoert")
+    CHECK(mm.drawn[#mm.drawn].icon == "smiley", "beim Ausschalten mit normalen Icons neu gezeichnet")
+    CHECK(BezSuite:OnSave(ACC).tModules.GroupDots.tColors[3] == "00FF00", "Farbe bleibt gespeichert")
+    -- ein anderes Addon haengt sich NACH uns ein: beim Ausschalten bleibt die Kette, unser Teil reicht durch
+    SLASHCMD("bs", "an gruppenpunkte")
+    local fnOurs = rawget(mm, "HandleUnitCreated")
+    mm.HandleUnitCreated = function(tSelf, ...) return fnOurs(tSelf, ...) end
+    SLASHCMD("bs", "aus gruppenpunkte")
+    CHECK(rawget(mm, "HandleUnitCreated") ~= nil, "fremder Haken obenauf bleibt erhalten")
+    mm:HandleUnitCreated(GROUP[2])
+    CHECK(mm.drawn[#mm.drawn].icon == "smiley", "unser Haken reicht im Aus-Zustand nur durch")
+  end
 end

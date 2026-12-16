@@ -1,6 +1,6 @@
 # Einzel-Addons in die BezSuite umziehen
 
-Stand: Prototyp 0.1.0. Umgezogen ist bisher nur BezItemAdd (Modul `ItemAdd`).
+Stand: 0.2.0. Umgezogen sind BezItemAdd (Modul `ItemAdd`) und BezGroupDots (Modul `GroupDots`, Brücke BezGroupDots 2.0.0).
 
 ## Was der Client zulässt
 
@@ -21,8 +21,8 @@ Deshalb: Eigene Addons werden Module **einer** toc (Lösung 1). Für fremde Suit
 | BezMeter | Suite | Zwei Fenster und Timer in `OnEnable` anlegen. Charakter-Speicher (Fensterlage) bleibt gleich. `/bm`. |
 | BezCombatLog | Suite | Konto-Speicher (Log). `/bcl`. Größe der Speicherdaten prüfen (alles landet in einer Datei der Suite). |
 | BezOptions | Suite | Liest nur Carbine-Addons aus (`GetAddon("Interface")`, `"Nameplates"`), keine Haken. `/bo`. |
-| BezGroupDots | Suite | Hängt sich an die Minikarte. `OnDisable` muss das wieder lösen, sonst bleiben Punkte stehen. |
-| BezWho, BezVendorSearch | Suite | Wie BezGroupDots: was am Händlerfenster hängt, in `OnDisable` abbauen. |
+| BezGroupDots | **erledigt** (`GroupDots`) | Haken an der Minikarte werden in `OnEnable` gesetzt und in `OnDisable` gelöst (nur wenn noch unser Haken obenauf liegt). Speicherformat gleich, Brücke 2.0.0 im Ordner `addons/BezGroupDots`. |
+| BezWho, BezVendorSearch | Suite | Wie GroupDots: was am Händlerfenster hängt, in `OnDisable` abbauen. |
 | BezLogger | **vorerst einzeln** | Datacube (`#/logs`) liest die Speicherdatei des Addons. In der Suite heißt sie `BezSuite_0_Acct.xml` und enthält auch die Daten der anderen Module. Erst den Parser in `web/src/lib/wslog.js` so anpassen, dass er nur Zeilen unter `tModules.Logger` nimmt, dann umziehen. |
 | BezCatalog | einzeln | GPL-3.0 (Grundlage von Zhevron), die Suite ist MIT. Dazu 5 MB Bilder. |
 | BezLFG, EldanArchive | einzeln | Eigene Repos bzw. große Datenmengen; eigenständige Funktionen. |

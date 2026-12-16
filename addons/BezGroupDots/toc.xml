@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="voxan" APIVersion="16" Name="BezGroupDots" Version="1.3.1" Description="Group and raid members as class-colored dots on the minimap">
+<Addon Author="voxan" APIVersion="16" Name="BezGroupDots" Version="2.0.0" Description="Now part of BezSuite. This version only hands your settings over to BezSuite; remove the folder afterwards.">
   <Script Name="BezGroupDots.lua"/>
-  <Form Name="BezGroupDots.xml"/>
 </Addon>
