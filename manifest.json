@@ -56,6 +56,24 @@
       "tested16042": false
     },
     {
+      "name": "BezMeter",
+      "folders": [
+        "BezMeter"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezMeter": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Damage, healing and threat meter with flat class-colored bars",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "BezVendorSearch",
       "folders": [
         "BezVendorSearch"
