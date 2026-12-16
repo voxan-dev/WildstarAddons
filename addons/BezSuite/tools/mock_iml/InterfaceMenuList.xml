@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Forms>
+    <Form Class="Window" Name="InterfaceMenuListForm">
+        <Control Class="Window" Name="ButtonList"/>
+    </Form>
+    <Form Class="Window" Name="FullListFrame" Visible="0">
+        <Control Class="EditBox" Name="SearchEditBox"/>
+        <Control Class="Window" Name="FullListScroll"/>
+    </Form>
+    <Form Class="Window" Name="MenuListItem">
+        <Control Class="Window" Name="Icon"/>
+        <Control Class="Button" Name="MenuListItemBtn"/>
+        <Control Class="Button" Name="PinBtn"/>
+    </Form>
+    <Form Class="Window" Name="InterfaceMenuButton">
+        <Control Class="Button" Name="ShortcutBtn"><Control Class="Window" Name="Icon"/></Control>
+    </Form>
+</Forms>
