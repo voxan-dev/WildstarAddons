@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="BezMeter" Version="1.0.0" APIVersion="16" Author="voxan-dev" Description="Damage-, Heal- und Threat-Meter: flache Balken in Klassenfarbe, aktueller Kampf, Gesamt und die letzten Kaempfe, Bedrohung auf dem Ziel.">
+<Addon Name="BezMeter" Version="1.1.0" APIVersion="16" Author="voxan-dev" Description="Damage-, Heal- und Threat-Meter: flache Balken in Klassenfarbe, aktueller Kampf, Gesamt und die letzten Kaempfe, Bedrohung auf dem Ziel. Grafik: Rennen gegen den Boss und Zugseil.">
     <Script Name="BezMeter.lua"/>
     <Form Name="BezMeter.xml"/>
 </Addon>

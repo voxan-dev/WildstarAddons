@@ -67,6 +67,7 @@ Apollo = {
   GetConsoleVariable = function() return 2 end,
   GetString = function() return "Abbrechen" end,
   GetTextWidth = function(_, s) return #s * 7 end,
+  LoadSprites = function(f, n) SPRITES = { f, n } end,
 }
 TOPLEVEL = {}
 ApolloTimer = { Create = function(n, b, fn, obj) assert(obj[fn]); local t = { fn = fn, obj = obj }; table.insert(TIMERS, t); return t end }
@@ -88,6 +89,8 @@ function U:IsACharacter() return self.char end
 function U:IsThePlayer() return self.me end
 function U:IsInYourGroup() return self.group end
 function U:IsInCombat() return self.combat end
+function U:GetMaxHealth() return self.maxhp end
+function U:GetHealth() return self.hp end
 SPELL = function(name) return { GetName = function() return name end } end
 
 GameLib = {
@@ -126,6 +129,14 @@ function PREVIEW(list)
     local l, t, r, b = w:Rect()
     local style = string.format("left:%dpx;top:%dpx;width:%dpx;height:%dpx;", l, t, r - l, b - t)
     local inner = ""
+    if w.def.sprite == "BezMeter:Dot" then
+      style = style .. "border-radius:50%;background:" .. hex(w.bg) .. ";display:flex;align-items:center;justify-content:center;overflow:visible;"
+      local lab = w:FindChild("Label")
+      inner = '<span style="color:#111418;font-size:9px;font-weight:700">' .. esc(lab.text or "") .. '</span>'
+      if w:FindChild("Ring").shown then style = style .. "box-shadow:0 0 0 2px #fff;" end
+      table.insert(out, string.format('<div class="t" style="%s">%s</div>', style, inner))
+      return "dot"
+    end
     if w.def.cls ~= "MLWindow" and w.bg and #w.bg == 8 and w.bg ~= "white" and (w.name ~= "Title" and w.name ~= "Segment") then
       if w.name == "BtnLock" then
         inner = '<span style="color:' .. hex(w.bg) .. ';font-size:11px">&#128274;</span>'
@@ -143,7 +154,9 @@ function PREVIEW(list)
       style = style .. "display:flex;align-items:center;justify-content:" .. just .. ";"
     end
     if w.aml then
-      inner = "<span>" .. aml(w.aml):gsub("  ", " &nbsp;") .. "</span>"; style = style .. "justify-content:flex-end;"
+      local just = "flex-end"
+      if w.aml:find('Align="Left"') then just = "flex-start" elseif w.aml:find('Align="Center"') then just = "center" end
+      inner = "<span>" .. aml(w.aml):gsub("  ", " &nbsp;") .. "</span>"; style = style .. "justify-content:" .. just .. ";"
     end
     if w.tooltip and w.tooltip ~= "" then style = style end
     table.insert(out, string.format('<div class="t" style="%s">%s', style, inner))
@@ -154,6 +167,7 @@ function PREVIEW(list)
   local function drawflat(w)
     if not w.shown then return end
     local l, t, r, b = w:Rect()
+    if w.def.sprite == "BezMeter:Dot" then draw(w); return end
     local saved = w.children; w.children = {}
     draw(w); w.children = saved
     for _, c in ipairs(saved) do drawflat(c) end

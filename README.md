@@ -16,7 +16,7 @@ Only addons whose license permits redistribution are included.
 | BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Group and raid members as class-colored dots on the minimap |
 | BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instance journal: loot of adventures, dungeons and raids, with wishlist |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
-| BezMeter | voxan-dev | 1.0.0 | MIT | ☐ | Damage, healing and threat meter with flat class-colored bars |
+| BezMeter | voxan-dev | 1.1.0 | MIT | ☐ | Damage, healing and threat meter: flat class-colored bars, race against the boss, threat rope |
 | BezSuite | voxan-dev | 0.1.0 | MIT | ☐ | Several tools as one addon: modules on/off in one options window, one interface menu entry, groups other entries there |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Adds a search field to the vendor window |
 | BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterable list of online players: level, class, guild, status, location |
