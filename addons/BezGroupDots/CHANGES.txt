@@ -1,3 +1,7 @@
+1.3.2 (2026-12-16)
+- Funktioniert jetzt auch, wenn ein anderes Addon die Minimap ersetzt ("Error in MiniMap: Package not found" ist weg): MiniMap ist keine harte Abhaengigkeit mehr, das Addon sucht die Minimap spaeter erneut und prueft die benoetigten Methoden.
+- /bezdots status zeigt, welche Minimap gehookt ist bzw. was gefunden wurde; /bezdots minimap <Addonname> und /bezdots rehook.
+
 1.3.1 (2026-12-06)
 - Eintrag "BezGroupDots" im Interface-Menue oeffnet das Einstellungsfenster.
 

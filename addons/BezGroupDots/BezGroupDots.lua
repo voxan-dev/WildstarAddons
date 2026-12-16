@@ -82,9 +82,28 @@ function BezGroupDots:new(o)
 	return o
 end
 
+-- Carbine's MiniMap is a soft dependency: it only makes sure we load after it. If another addon
+-- replaces the minimap, the "MiniMap" package does not exist and WildStar would show
+-- "Error in MiniMap: Package not found" and refuse to load us. OnDependencyError below
+-- answers true ("load anyway"); the hooks are then looked for later (see TryHook).
 function BezGroupDots:Init()
 	Apollo.RegisterAddon(self, false, "", { "MiniMap" })
 end
+
+function BezGroupDots:OnDependencyError(strDep, strError)
+	if strDep == "MiniMap" then
+		self.bMiniMapMissing = true
+		return true
+	end
+	return false
+end
+
+-- Addon names of minimaps that can stand in for Carbine's. The first one that is loaded and
+-- has the expected methods wins. Unverified guesses for replacement addons are harmless: a name
+-- that does not exist is simply skipped. /bezdots minimap <AddonName> adds your own.
+local kastrMiniMapNames = { "MiniMap", "ForgeUI_MiniMap", "ForgeUI_Minimap", "CandyUI_MiniMap", "SimpleMiniMap" }
+local knMaxHookTries = 10
+local knHookRetrySeconds = 3.0
 
 function BezGroupDots:OnLoad()
 	Apollo.LoadSprites("BezGroupDotsSprites.xml", "BezGroupDots")
@@ -95,15 +114,52 @@ function BezGroupDots:OnLoad()
 	Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "OnInterfaceMenuListHasLoaded", self)
 	self:OnInterfaceMenuListHasLoaded() -- in case the menu was already there
 
-	self.addonMiniMap = Apollo.GetAddon("MiniMap")
-	if self.addonMiniMap == nil then
-		self:Print("MiniMap addon not found, nothing to do.")
-		return
+	-- Hook now if a minimap is already there, otherwise keep trying for a while: a replacement
+	-- minimap may finish loading after us.
+	self.nHookTries = 0
+	if not self:TryHook() then
+		self.timerHook = ApolloTimer.Create(knHookRetrySeconds, true, "OnHookTimer", self)
 	end
-	self:InstallHooks()
+end
 
-	-- The minimap builds its windows later; redraw once it is surely up.
-	self.timerRefresh = ApolloTimer.Create(5.0, false, "Refresh", self)
+function BezGroupDots:OnHookTimer()
+	self.nHookTries = self.nHookTries + 1
+	if self:TryHook() or self.nHookTries >= knMaxHookTries then
+		if self.timerHook then self.timerHook:Stop() end
+		if not self.addonMiniMap then
+			self:Print("No usable minimap addon found (see /bezdots status). Dots stay off.")
+		end
+	end
+end
+
+-- Looks for a minimap addon with the methods we wrap. Never raises; returns true once hooked.
+function BezGroupDots:TryHook()
+	if self.addonMiniMap ~= nil then
+		return true
+	end
+	local astrNames = {}
+	if self.strUserMiniMap then astrNames[1] = self.strUserMiniMap end
+	for _, strName in ipairs(kastrMiniMapNames) do astrNames[#astrNames + 1] = strName end
+	self.tMiniMapReport = {}
+	for _, strName in ipairs(astrNames) do
+		local ok, addon = pcall(Apollo.GetAddon, strName)
+		if ok and type(addon) == "table" then
+			local bDraw = type(addon.DrawGroupMember) == "function"
+			local bUnit = type(addon.HandleUnitCreated) == "function"
+			local bMarker = type(addon.tMinimapMarkerInfo) == "table" and type(addon.tMinimapMarkerInfo.GroupMember) == "table"
+			self.tMiniMapReport[#self.tMiniMapReport + 1] = string.format("%s (DrawGroupMember %s, HandleUnitCreated %s, GroupMember marker %s)",
+				strName, bDraw and "yes" or "no", bUnit and "yes" or "no", bMarker and "yes" or "no")
+			if (bDraw or bUnit) and bMarker then
+				self.addonMiniMap = addon
+				self.strMiniMapName = strName
+				self:InstallHooks()
+				-- The minimap builds its windows later; redraw once it is surely up.
+				self.timerRefresh = ApolloTimer.Create(5.0, false, "Refresh", self)
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -----------------------------------------------------------------------------------------------
@@ -125,8 +181,8 @@ end
 -- Runs fn while the MiniMap's GroupMember marker shows a dot in the given class color.
 function BezGroupDots:WithDot(eClassId, fn, ...)
 	local mm = self.addonMiniMap
-	local tMarker = mm and mm.tMinimapMarkerInfo and mm.tMinimapMarkerInfo.GroupMember
-	if not self.tSettings.bEnabled or tMarker == nil or eClassId == nil then
+	local tMarker = type(mm) == "table" and type(mm.tMinimapMarkerInfo) == "table" and mm.tMinimapMarkerInfo.GroupMember
+	if not self.tSettings.bEnabled or type(tMarker) ~= "table" or eClassId == nil then
 		return fn(...)
 	end
 
@@ -150,6 +206,9 @@ function BezGroupDots:WithDot(eClassId, fn, ...)
 	-- GetDefaultUnitInfo is looked up on the instance; shadow it for the duration of the call
 	local fnOldDefault = rawget(mm, "GetDefaultUnitInfo")
 	local fnClassDefault = mm.GetDefaultUnitInfo
+	if type(fnClassDefault) ~= "function" then
+		fnClassDefault = function() return nil end -- replacement minimaps may lack it
+	end
 
 	local crClass = HexToColor(self:GetHex(eClassId))
 	tMarker.strIcon = kstrDotSprite
@@ -224,24 +283,24 @@ function BezGroupDots:InstallHooks()
 	end
 
 	if not self.tHooked.DrawGroupMember and not self.tHooked.HandleUnitCreated then
-		self:Print("This MiniMap version has neither DrawGroupMember nor HandleUnitCreated; dots are not possible.")
+		self:Print("This minimap has neither DrawGroupMember nor HandleUnitCreated; dots are not possible.")
 	end
 end
 
 -- Redraws all group members, e.g. after a setting changed.
 function BezGroupDots:Refresh()
 	local mm = self.addonMiniMap
-	if mm == nil or mm.wndMiniMap == nil or not GroupLib.InGroup() then
+	if mm == nil or not GroupLib.InGroup() then
 		return
 	end
 	for idx = 2, GroupLib.GetMemberCount() do
 		local unitMember = GroupLib.GetUnitForGroupMember(idx)
 		if unitMember ~= nil and unitMember:IsValid() then
 			if mm.HandleUnitCreated then
-				mm:HandleUnitCreated(unitMember)
+				pcall(mm.HandleUnitCreated, mm, unitMember)
 			end
 		elseif mm.tGroupMembers and mm.tGroupMembers[idx] and mm.DrawGroupMember then
-			mm:DrawGroupMember(mm.tGroupMembers[idx])
+			pcall(mm.DrawGroupMember, mm, mm.tGroupMembers[idx])
 		end
 	end
 end
@@ -422,6 +481,15 @@ function BezGroupDots:OnSlashCommand(strCmd, strArg)
 		self:Print("size: " .. strOpt)
 	elseif strOpt == "refresh" then
 		self:Refresh()
+	elseif strOpt == "rehook" or string.match(strOpt, "^minimap%s") then
+		local strName = string.match(strArg or "", "^%s*[Mm][Ii][Nn][Ii][Mm][Aa][Pp]%s+(%S+)")
+		if strName then self.strUserMiniMap = strName end
+		self.nHookTries = 0
+		if self:TryHook() then
+			self:Print("hooked " .. tostring(self.strMiniMapName))
+		else
+			self:Print("no usable minimap found")
+		end
 	elseif strOpt == "" then
 		self:ToggleWindow()
 	elseif strOpt == "colors" then
@@ -450,10 +518,18 @@ function BezGroupDots:OnSlashCommand(strCmd, strArg)
 	else -- "status" or anything unknown
 		local tHooks = {}
 		for k in pairs(self.tHooked) do tHooks[#tHooks + 1] = k end
-		self:Print(string.format("%s, size %s, hooks: %s",
+		self:Print(string.format("%s, size %s, minimap: %s, hooks: %s",
 			self.tSettings.bEnabled and "on" or "off", self.tSettings.strSize,
+			self.strMiniMapName or "none found",
 			#tHooks > 0 and table.concat(tHooks, ", ") or "none"))
-		self:Print("/bezdots (window) | on | off | small | medium | normal | refresh | colors | color <class> <RRGGBB|reset> | status")
+		if self.addonMiniMap == nil then
+			if self.bMiniMapMissing then
+				self:Print("The standard MiniMap addon is not loaded (another addon replaces it).")
+			end
+			for _, strLine in ipairs(self.tMiniMapReport or {}) do self:Print("seen: " .. strLine) end
+			self:Print("If your minimap addon has another name: /bezdots minimap <AddonName>")
+		end
+		self:Print("/bezdots (window) | on | off | small | medium | normal | refresh | rehook | minimap <AddonName> | colors | color <class> <RRGGBB|reset> | status")
 	end
 end
 
