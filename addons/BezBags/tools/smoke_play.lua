@@ -38,14 +38,16 @@ CHECK(W:FindChild("Search").prompt == L.prompt, "search prompt set")
 CHECK(#B.tCells == 96, "96 cells: " .. #B.tCells)
 local cell5 = B.tCells[5]   -- Taschenplatz 4 = Augmented Chestplate (blau)
 CHECK(cell5:FindChild("EdgeT").shown and cell5:FindChild("EdgeT").bg == "ff2f8bff", "blue frame on slot 5: " .. tostring(cell5:FindChild("EdgeT").bg))
-CHECK(cell5:FindChild("EdgeT").ao[4] == 2, "frame 2 px")
+CHECK(cell5:FindChild("EdgeT").ao[4] == 3, "frame 3 px by default")
 CHECK(not B.tCells[20]:FindChild("EdgeT").shown, "empty slot has no frame")
-CHECK(cell5:FindChild("Tint").bg == "1a2f8bff" and cell5:FindChild("GlowT").bg == "662f8bff", "blue tint and glow on slot 5")
-CHECK(cell5:FindChild("GlowT").ao[2] == 2 and cell5:FindChild("GlowT").ao[4] == 4, "glow sits inside the frame")
-CHECK(B.tCells[20]:FindChild("Tint").bg == "00ffffff", "empty slot not tinted")
+local ov = W:FindChild("Overlay")
+CHECK(ov.parent == B.wndBag, "overlay is a child of the bag window (drawn above the icons)")
 local cols = B.wndBag.boxes
 local c = B.tCells[cols + 1]
-CHECK(c.ao[1] == 0 and c.ao[2] == 40, "second row starts at y=40")
+local nW = W:FindChild("GridPane"):GetWidth()
+CHECK(c.ao[1] == 0 and c.ao[2] == math.floor(nW / cols + 0.5), "second row starts one pitch down: " .. c.ao[2])
+local last = B.tCells[cols]
+CHECK(last.ao[3] == nW, "cells spread over the full grid width like the client: " .. last.ao[3] .. " / " .. nW)
 table.insert(tPanels, SNAPSHOT(W, 20))
 
 -- Suche wie BezVendorSearch: mehrere Woerter, alle muessen passen
@@ -127,7 +129,9 @@ B:OnOptionsClick(W:FindChild("BtnOptions"), W:FindChild("BtnOptions"))
 CHECK(opt:IsShown(), "options open")
 CHECK(opt:FindChild("OptCombo").text:find("Strg%+Alt") ~= nil, "combo option text: " .. opt:FindChild("OptCombo").text)
 B:OnOptionClick(opt:FindChild("OptBorder"), opt:FindChild("OptBorder"), 0)
-CHECK(B.tSettings.nBorder == 3 and cell5:FindChild("EdgeL").ao[3] == 3, "frame width 3")
+CHECK(B.tSettings.nBorder == 1 and cell5:FindChild("EdgeL").ao[3] == 1, "frame width cycles to 1")
+B:OnOptionClick(opt:FindChild("OptBorder"), opt:FindChild("OptBorder"), 1)
+CHECK(B.tSettings.nBorder == 3 and cell5:FindChild("EdgeL").ao[3] == 3, "frame width back to 3")
 B:OnOptionClick(opt:FindChild("OptSize"), opt:FindChild("OptSize"), 0)
 CHECK(B.tSettings.nSquare == 44 and B.wndBag.square == 44, "slot size 44")
 B:OnOptionClick(opt:FindChild("OptCombo"), opt:FindChild("OptCombo"), 1)
@@ -135,12 +139,8 @@ CHECK(B.tSettings.strCombo == "off", "combo cycles back to off")
 B:OnOptionClick(opt:FindChild("OptCombo"), opt:FindChild("OptCombo"), 0)
 B:OnOptionsClick(W:FindChild("BtnOptions"), W:FindChild("BtnOptions"))
 
--- Scrollen: Ebene folgt dem Raster
-B.wndBag.vscroll = 80
-TICK()
-CHECK(B.wndCells.ao[2] == -80, "overlay follows scroll")
-B.wndBag.vscroll = 0
-TICK()
+-- Scrollen: die Ebene haengt im Raster, Hoehe = alle Zeilen
+CHECK(B.wndCells.ao[2] == 0 and B.wndCells.ao[4] == B.nRowsHeight, "overlay spans all rows")
 
 -- Stapel teilen
 FIRE("GenericEvent_SplitItemStack", INVENTORY[9].itemInBag)
@@ -165,7 +165,7 @@ B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { nBorder = 9, strCombo = 
 CHECK(B.tSettings.nBorder == 3 and B.tSettings.strCombo == "ctrl+alt", "bad saved values ignored")
 
 -- Schliessen
-B.tSettings.nBorder, B.tSettings.nSquare = 2, 40
+B.tSettings.nBorder, B.tSettings.nSquare = 3, 40
 B:RefreshAll()
 FIRE("ToggleInventory")
 CHECK(not W:IsShown() and B.wndBag.seen, "closes and marks items seen")

@@ -65,6 +65,7 @@ function W:Close()
   local fn = self.def.events.WindowClosed
   if bWas and fn then self.handler[fn](self.handler, self, self) end
 end
+function W:ToFront() self.front = true end
 function W:GetVScrollPos() return self.vscroll or 0 end
 function W:SetStyle(s, b) assert(type(s) == "string" and type(b) == "boolean"); self.styles = self.styles or {}; self.styles[s] = b end
 function W:GetStyle(s) return self.styles and self.styles[s] end
@@ -221,17 +222,17 @@ local function bagHTML(w, l, t, r)
   else
     for _, s in ipairs(INVENTORY) do tItems[s.nBagSlot + 1] = s.itemInBag end
   end
-  local out, size, gap = {}, w.square or 40, 0
   local cols = w.boxes or 9
+  local out, size, gap = {}, (r - l) / cols, 0   -- wie im Client: Felder ueber die ganze Breite verteilt
   local shown = math.min(BAGSLOTS, cols * math.floor((select(4, w:Rect()) - t) / size))
   for i = 1, shown do
-    local x = l + ((i - 1) % cols) * (size + gap)
-    local y = t + math.floor((i - 1) / cols) * (size + gap)
+    local x = math.floor(l + ((i - 1) % cols) * size + 0.5)
+    local y = math.floor(t + math.floor((i - 1) / cols) * size + 0.5)
     local it = tItems[i]
     if it then
       local strCount = it.count > 1 and string.format('<span style="position:absolute;right:3px;bottom:1px;font-size:10px;text-shadow:0 0 2px #000">%d</span>', it.count) or ""
       table.insert(out, string.format('<div style="left:%dpx;top:%dpx;width:%dpx;height:%dpx;border:1px solid #%s;background:#0d1014"><div style="left:3px;top:3px;right:3px;bottom:3px;background:hsl(%d,28%%,34%%)"></div>%s</div>',
-        x + 2, y + 2, size - 4, size - 4, "3a4048", hue(it.name), strCount))
+        x + 2, y + 2, size - 4, size - 4, QCOL[it.q] .. "66", hue(it.name), strCount))
     else
       table.insert(out, string.format('<div style="left:%dpx;top:%dpx;width:%dpx;height:%dpx;border:1px solid #1f262e;background:#0d1014"></div>', x + 2, y + 2, size - 4, size - 4))
     end
@@ -245,7 +246,11 @@ local function draw(out, w, clip)
   if clip and w.name == "BBCell" and (t < clip[2] or b > clip[4]) then return end
   if w.name == "Overlay" then clip = { l, t, r, b } end
   local style = string.format("left:%dpx;top:%dpx;width:%dpx;height:%dpx;", l, t, r - l, b - t)
-  if w.cls == "BagWindow" then table.insert(out, bagHTML(w, l, t, r)); return end
+  if w.cls == "BagWindow" then
+    table.insert(out, bagHTML(w, l, t, r))
+    for _, c in ipairs(w.children) do draw(out, c, clip) end
+    return
+  end
   local bg = (w.def.cls ~= "EditBox") and rgba(w.bg) or nil
   if bg and w.bg ~= "white" and w.bg:sub(1, 2) ~= "00" and (w.name ~= "BtnClose") then
     if w.def.font ~= "" and w.text == "" and (w.cls == "Window") and w.def.bg == "white" then bg = nil end

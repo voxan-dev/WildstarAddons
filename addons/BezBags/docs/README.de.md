@@ -20,7 +20,7 @@ Im Spiel stehen dort die echten Symbole und Client-Schriften.*
 
 - **Das eingebaute Raster** (`BagWindow`): Ziehen, Rechtsklick (benutzen/anlegen/verkaufen),
   Shift-Klick (teilen), Tooltips und die Neu-Markierung funktionieren wie gewohnt. Taschenplätze unter dem Raster.
-- **Deutliche Qualitätsrahmen**: Rahmen in Qualitätsfarbe um jeden Gegenstand, 1–3 px (Optionen).
+- **Deutliche Qualitätsrahmen**: Rahmen in Qualitätsfarbe um jeden Gegenstand, 1–3 px, Standard 3 (Optionen), über den Symbolen gezeichnet.
 - **Suche** wie BezVendorSearch: Name, Kategorie oder Typ; mehrere Wörter müssen alle passen;
   Esc oder × leert. Treffer rücken nach vorn, der Rest wird abgedunkelt.
 - **Sortierung** (nur Anzeige): Taschen, Name, Qualität, Kategorie, Wert. Klick = nächste, Rechtsklick = vorherige.
@@ -55,8 +55,8 @@ alten Taschen BezBags in der Addon-Liste abschalten.
   geschützte Bestätigungsknopf des Clients (`ActionConfirmButton`, Typ `DeleteItem`) nach einem
   echten Mausklick.
 - **Die Rahmen-Ebene ist gerechnet.** BezBags setzt Feldgröße und Felder pro Zeile am Raster und
-  legt eigene Rahmen darüber, die mit der Scrollleiste mitwandern. Hat der Client Abstände zwischen
-  den Feldern oder eine andere Scrollleisten-Breite, sitzen die Rahmen leicht daneben. Dieselbe
+  legt eigene Rahmen als Kind-Ebene ins Raster, damit sie über den Symbolen liegen und mitscrollen. Der Client verteilt die Felder
+  gleichmäßig über die ganze Breite (im Spiel gemessen), deshalb rechnet BezBags mit Breite ÷ Felder pro Zeile. Dieselbe
   Ebene fängt den Zerstören-Klick ab, aber nur solange die Tastenkombi gedrückt ist.
 - Mit "Inventory" fallen auch Carbines Fenster "Alles verwerten" und die Gegenstandsvorschau weg,
   die zu diesem Addon gehören.

@@ -5,9 +5,9 @@
 --   * Raster: das eingebaute Taschenraster des Clients (Fensterklasse BagWindow). Ziehen,
 --     Rechtsklick (benutzen/anlegen/verkaufen), Shift-Klick (teilen), Tooltip und Neu-Markierung
 --     macht der Client selbst.
---   * Darueber eine eigene Ebene ("Overlay") mit einem Feld je Taschenplatz:
---       - dicke Qualitaetsrahmen (1-3 px einstellbar), dazu Toenung und innerer Schein in
---         Qualitaetsfarbe (Look "Qualitaets-Leuchten"),
+--   * Im Raster eine eigene Ebene ("Overlay", Kind des BagWindow, damit sie ueber den Symbolen
+--     gezeichnet wird und mitscrollt) mit einem Feld je Taschenplatz:
+--       - kraeftige Qualitaetsrahmen (1-3 px einstellbar, Standard 3),
 --       - Abdunkeln aller Felder, die nicht zur Suche passen,
 --       - Klickfang fuer die Loesch-Kombi (z. B. Strg+Alt+Rechtsklick). Der Klickfang ist nur
 --         aktiv, solange die Tasten gedrueckt sind; sonst gehen alle Klicks ans Raster.
@@ -21,8 +21,7 @@
 --   * Lua kann nichts selbst loeschen. Das darf nur der geschuetzte Knopf ActionConfirmButton
 --     (Typ DeleteItem) nach einem echten Mausklick. Die Loesch-Kombi legt diesen Knopf deshalb
 --     direkt unter die Maus; der zweite Klick an derselben Stelle loescht.
---   * Die Lage der Felder rechnet BezBags aus Feldgroesse, Felder pro Zeile und Scrollposition
---     nach. Dass sie im Spiel genau auf den Feldern des Rasters liegt, ist noch ungeprueft.
+--   * Die Lage der Felder rechnet BezBags aus Feldgroesse und Felder pro Zeile nach. Dass sie im Spiel genau auf den Feldern des Rasters liegt, ist noch ungeprueft.
 -----------------------------------------------------------------------------------------------
 
 require "Window"
@@ -33,16 +32,12 @@ require "Unit"
 
 local BezBags = {}
 
-local kstrVersion = "0.1.0"
+local kstrVersion = "0.1.1"
 local knSaveVersion = 1
 local knJunkCategory = 94        -- Item-Kategorie "Junk"; dieselbe Pruefung macht Bezgelor in Vendor.sell_junk
 local knMinWidth, knMinHeight = 300, 320
 local knRefreshDelay = 0.25      -- Sekunden: mehrere UpdateInventory-Ereignisse zu einem Neuaufbau buendeln
 local knTick = 0.1               -- Sekunden: Scrollposition und Tasten der Loesch-Kombi abfragen
-local knScrollbar = 14
-local knGlow = 2                 -- Pixel: innerer Schein unter dem Qualitaetsrahmen
-local kstrTintAlpha = "1a"       -- ca. 10 % Deckkraft: Feld in Qualitaetsfarbe getoent
-local kstrGlowAlpha = "66"       -- ca. 40 % Deckkraft: Schein           -- Breite der Scrollleiste des Rasters (geschaetzt, im Spiel pruefen)
 
 -- Qualitaet 1..7 (Item.CodeEnumItemQuality: Inferior .. Artifact). Kraeftiger als die Client-Rahmen.
 local ktQualityColor = {
@@ -233,12 +228,11 @@ function BezBags:new(o)
 	o = o or {}
 	setmetatable(o, self)
 	self.__index = self
-	o.tSettings = { strSort = "slot", strCombo = "ctrl+alt", nBorder = 2, bDim = true, nSquare = 40, tOffsets = nil }
+	o.tSettings = { strSort = "slot", strCombo = "ctrl+alt", nBorder = 3, bDim = true, nSquare = 40, tOffsets = nil }
 	o.tWords = {}
 	o.bVendorOpen = false
 	o.tCells = {}
-	o.nScroll = 0
-	o.bComboHeld = false
+		o.bComboHeld = false
 	return o
 end
 
@@ -507,7 +501,7 @@ function BezBags:IsSorted()
 end
 
 function BezBags:ApplySort()
-	self.wndMain:FindChild("BtnSort"):SetText(self.L.sort[self.tSettings.strSort] .. "  ▾")
+	self.wndMain:FindChild("BtnSort"):SetText(self.L.sort[self.tSettings.strSort])
 	-- "Taschen" ohne Suche = Originalreihenfolge; sonst sortiert der Client mit unserer Funktion.
 	if self:IsSorted() then
 		self.wndBag:SetItemSortComparer(function(l, r) return self:Compare(l, r) end)
@@ -628,12 +622,14 @@ function BezBags:LayoutCells(nTotal, tItems)
 	local wndPane = self.wndMain:FindChild("GridPane")
 	local nWidth, nHeight = wndPane:GetWidth(), wndPane:GetHeight()
 	local nCols = math.max(1, math.floor(nWidth / nSquare))
-	if math.ceil(nTotal / nCols) * nSquare > nHeight then
-		nCols = math.max(1, math.floor((nWidth - knScrollbar) / nSquare))
-	end
 	Call(self.wndBag, "SetSquareSize", nSquare, nSquare)
 	Call(self.wndBag, "SetBoxesPerRow", nCols)
-	self.nCols, self.nRowsHeight = nCols, math.ceil(nTotal / nCols) * nSquare
+	-- Der Client verteilt die Felder gleichmaessig ueber die ganze Breite des Rasters (Ingame-Messung
+	-- 2026-12-16: 9 Felder je 40 px in 374 px Breite -> Abstand 41,6 px, waagrecht und senkrecht gleich).
+	-- Deshalb Abstand = Breite / Felder pro Zeile, nicht die Feldgroesse.
+	local nPitch = nWidth / nCols
+	self.nCols, self.nPitch = nCols, nPitch
+	self.nRowsHeight = math.floor(math.ceil(nTotal / nCols) * nPitch + 0.5)
 
 	-- Felder anlegen (Pool, nie mehr als noetig)
 	while #self.tCells < nTotal do
@@ -646,9 +642,10 @@ function BezBags:LayoutCells(nTotal, tItems)
 		if i > nTotal then
 			wndCell:Show(false)
 		else
-			local nX = ((i - 1) % nCols) * nSquare
-			local nY = math.floor((i - 1) / nCols) * nSquare
-			wndCell:SetAnchorOffsets(nX, nY, nX + nSquare, nY + nSquare)
+			local nCol, nRow = (i - 1) % nCols, math.floor((i - 1) / nCols)
+			local nX, nY = math.floor(nCol * nPitch + 0.5), math.floor(nRow * nPitch + 0.5)
+			local nX2, nY2 = math.floor((nCol + 1) * nPitch + 0.5), math.floor((nRow + 1) * nPitch + 0.5)
+			wndCell:SetAnchorOffsets(nX, nY, nX2, nY2)
 			wndCell:Show(true)
 			local item = tMap[i]
 			self:PaintCell(wndCell, item, nBorder, bDim and (item == nil or not self:Matches(item)))
@@ -669,32 +666,21 @@ function BezBags:PaintCell(wndCell, item, nBorder, bDimmed)
 	wndCell:FindChild("EdgeB"):SetAnchorOffsets(0, -nBorder, 0, 0)
 	wndCell:FindChild("EdgeL"):SetAnchorOffsets(0, 0, nBorder, 0)
 	wndCell:FindChild("EdgeR"):SetAnchorOffsets(-nBorder, 0, 0, 0)
-	-- Toenung (ca. 10 %) und innerer Schein (2 px, ca. 40 %) in Qualitaetsfarbe, direkt innerhalb des Rahmens
-	local nG = knGlow
-	wndCell:FindChild("Tint"):SetBGColor(strColor and (kstrTintAlpha .. strColor) or "00ffffff")
-	wndCell:FindChild("Tint"):SetAnchorOffsets(nBorder, nBorder, -nBorder, -nBorder)
-	for strGlow, tOff in pairs({
-		GlowT = { nBorder, nBorder, -nBorder, nBorder + nG },
-		GlowB = { nBorder, -nBorder - nG, -nBorder, -nBorder },
-		GlowL = { nBorder, nBorder + nG, nBorder + nG, -nBorder - nG },
-		GlowR = { -nBorder - nG, nBorder + nG, -nBorder, -nBorder - nG },
-	}) do
-		local wndGlow = wndCell:FindChild(strGlow)
-		wndGlow:SetAnchorOffsets(tOff[1], tOff[2], tOff[3], tOff[4])
-		wndGlow:SetBGColor(strColor and (kstrGlowAlpha .. strColor) or "00ffffff")
-	end
 	wndCell:FindChild("Dim"):Show(bDimmed)
 	local wndHit = wndCell:FindChild("Hit")
 	wndHit:SetData(item)
 	wndHit:SetStyle("IgnoreMouse", not (self.bComboHeld and item ~= nil))
 end
 
--- Die Ebene mit dem Raster mitscrollen.
+-- Die Ebene ist ein Kind des Rasters und scrollt mit ihm; hier nur die Hoehe setzen und nach vorn holen.
 function BezBags:SyncScroll(bForce)
-	local nScroll = Call(self.wndBag, "GetVScrollPos") or 0
-	if nScroll == self.nScroll and not bForce then return end
-	self.nScroll = nScroll
-	self.wndCells:SetAnchorOffsets(0, -nScroll, 0, (self.nRowsHeight or 0) - nScroll)
+	if not bForce then return end
+	-- Ebene so hoch wie alle Zeilen, sonst schneidet sie beim Scrollen die unteren Felder ab.
+	local wndOverlay = self.wndMain:FindChild("Overlay")
+	wndOverlay:SetAnchorPoints(0, 0, 1, 0)
+	wndOverlay:SetAnchorOffsets(0, 0, 0, self.nRowsHeight or 0)
+	self.wndCells:SetAnchorOffsets(0, 0, 0, self.nRowsHeight or 0)
+	Call(wndOverlay, "ToFront")
 end
 
 -- Schneller Takt, solange das Fenster offen ist: Scrollen und Loesch-Kombi.
@@ -703,7 +689,6 @@ function BezBags:OnTick()
 		self.timerTick:Stop()
 		return
 	end
-	self:SyncScroll(false)
 	self:SetComboHeld(ComboHeld(self.tSettings.strCombo))
 end
 
