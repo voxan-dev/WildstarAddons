@@ -6,7 +6,8 @@
 --     Rechtsklick (benutzen/anlegen/verkaufen), Shift-Klick (teilen), Tooltip und Neu-Markierung
 --     macht der Client selbst.
 --   * Darueber eine eigene Ebene ("Overlay") mit einem Feld je Taschenplatz:
---       - dicke Qualitaetsrahmen (1-3 px einstellbar),
+--       - dicke Qualitaetsrahmen (1-3 px einstellbar), dazu Toenung und innerer Schein in
+--         Qualitaetsfarbe (Look "Qualitaets-Leuchten"),
 --       - Abdunkeln aller Felder, die nicht zur Suche passen,
 --       - Klickfang fuer die Loesch-Kombi (z. B. Strg+Alt+Rechtsklick). Der Klickfang ist nur
 --         aktiv, solange die Tasten gedrueckt sind; sonst gehen alle Klicks ans Raster.
@@ -38,7 +39,10 @@ local knJunkCategory = 94        -- Item-Kategorie "Junk"; dieselbe Pruefung mac
 local knMinWidth, knMinHeight = 300, 320
 local knRefreshDelay = 0.25      -- Sekunden: mehrere UpdateInventory-Ereignisse zu einem Neuaufbau buendeln
 local knTick = 0.1               -- Sekunden: Scrollposition und Tasten der Loesch-Kombi abfragen
-local knScrollbar = 14           -- Breite der Scrollleiste des Rasters (geschaetzt, im Spiel pruefen)
+local knScrollbar = 14
+local knGlow = 2                 -- Pixel: innerer Schein unter dem Qualitaetsrahmen
+local kstrTintAlpha = "1a"       -- ca. 10 % Deckkraft: Feld in Qualitaetsfarbe getoent
+local kstrGlowAlpha = "66"       -- ca. 40 % Deckkraft: Schein           -- Breite der Scrollleiste des Rasters (geschaetzt, im Spiel pruefen)
 
 -- Qualitaet 1..7 (Item.CodeEnumItemQuality: Inferior .. Artifact). Kraeftiger als die Client-Rahmen.
 local ktQualityColor = {
@@ -599,8 +603,8 @@ function BezBags:RefreshAll()
 	wndJunk:SetTooltip(table.concat(tJunkNames, "\n"))
 	local bCanSell = self.bVendorOpen and nJunk > 0
 	local wndSell = self.wndMain:FindChild("BtnSellJunk")
-	wndSell:SetBGColor(bCanSell and "ff5a2a2a" or "ff2a2020")
-	wndSell:SetTextColor(bCanSell and "ffffc2b8" or "ff7a5a55")
+	wndSell:SetBGColor(bCanSell and "ffff6b5a" or "ff2a2020")
+	wndSell:SetTextColor(bCanSell and "ff2a0905" or "ff7a5a55")
 
 	-- Suchinfo
 	local wndInfo = self.wndMain:FindChild("SearchInfo")
@@ -665,6 +669,20 @@ function BezBags:PaintCell(wndCell, item, nBorder, bDimmed)
 	wndCell:FindChild("EdgeB"):SetAnchorOffsets(0, -nBorder, 0, 0)
 	wndCell:FindChild("EdgeL"):SetAnchorOffsets(0, 0, nBorder, 0)
 	wndCell:FindChild("EdgeR"):SetAnchorOffsets(-nBorder, 0, 0, 0)
+	-- Toenung (ca. 10 %) und innerer Schein (2 px, ca. 40 %) in Qualitaetsfarbe, direkt innerhalb des Rahmens
+	local nG = knGlow
+	wndCell:FindChild("Tint"):SetBGColor(strColor and (kstrTintAlpha .. strColor) or "00ffffff")
+	wndCell:FindChild("Tint"):SetAnchorOffsets(nBorder, nBorder, -nBorder, -nBorder)
+	for strGlow, tOff in pairs({
+		GlowT = { nBorder, nBorder, -nBorder, nBorder + nG },
+		GlowB = { nBorder, -nBorder - nG, -nBorder, -nBorder },
+		GlowL = { nBorder, nBorder + nG, nBorder + nG, -nBorder - nG },
+		GlowR = { -nBorder - nG, nBorder + nG, -nBorder, -nBorder - nG },
+	}) do
+		local wndGlow = wndCell:FindChild(strGlow)
+		wndGlow:SetAnchorOffsets(tOff[1], tOff[2], tOff[3], tOff[4])
+		wndGlow:SetBGColor(strColor and (kstrGlowAlpha .. strColor) or "00ffffff")
+	end
 	wndCell:FindChild("Dim"):Show(bDimmed)
 	local wndHit = wndCell:FindChild("Hit")
 	wndHit:SetData(item)

@@ -40,6 +40,9 @@ local cell5 = B.tCells[5]   -- Taschenplatz 4 = Augmented Chestplate (blau)
 CHECK(cell5:FindChild("EdgeT").shown and cell5:FindChild("EdgeT").bg == "ff2f8bff", "blue frame on slot 5: " .. tostring(cell5:FindChild("EdgeT").bg))
 CHECK(cell5:FindChild("EdgeT").ao[4] == 2, "frame 2 px")
 CHECK(not B.tCells[20]:FindChild("EdgeT").shown, "empty slot has no frame")
+CHECK(cell5:FindChild("Tint").bg == "1a2f8bff" and cell5:FindChild("GlowT").bg == "662f8bff", "blue tint and glow on slot 5")
+CHECK(cell5:FindChild("GlowT").ao[2] == 2 and cell5:FindChild("GlowT").ao[4] == 4, "glow sits inside the frame")
+CHECK(B.tCells[20]:FindChild("Tint").bg == "00ffffff", "empty slot not tinted")
 local cols = B.wndBag.boxes
 local c = B.tCells[cols + 1]
 CHECK(c.ao[1] == 0 and c.ao[2] == 40, "second row starts at y=40")
@@ -74,7 +77,7 @@ CHECK(SOLDJUNK == 0 and PRINTED[#PRINTED] == L.needVendor, "no sale without vend
 FIRE("InvokeVendorWindow")
 B:OnSellJunkClick(wndSell, wndSell)
 CHECK(SOLDJUNK == 1, "SellJunkToVendor called at vendor")
-CHECK(wndSell.bg == "ff5a2a2a", "sell button active at vendor")
+CHECK(wndSell.bg == "ffff6b5a", "sell button active at vendor")
 FIRE("CloseVendorWindow")
 CHECK(wndSell.bg == "ff2a2020", "sell button dim after vendor closes")
 
