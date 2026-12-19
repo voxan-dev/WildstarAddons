@@ -161,7 +161,7 @@ CHECK(e.wnd:FindChild("Name").text == "Mind Stab" and e.wnd:FindChild("Icon").sp
 -- 2 outgoing crit
 FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 1, splCallingSpell = SPELL, nDamageAmount = 2496 })
 e = newest(2)
-CHECK(txt(e) == "2496!", "crit marked with !")
+CHECK(txt(e) == "2496", "crit has no ! (color, size and flash mark it)")
 CHECK(col(e) == hex(c2.crit), "crit in crit color")
 CHECK(e.wnd:FindChild("Flash").shown and e.wnd:FindChild("RailL").shown and e.wnd:FindChild("RailR").shown, "crit flash and rails")
 CHECK(e.wnd:FindChild("Text").font == "CRB_Interface16_B", "crit font two steps larger (got " .. tostring(e.wnd:FindChild("Text").font) .. ")")
@@ -210,7 +210,7 @@ CHECK(newest(2) == petLine and newest(1) == inLine, "other units, zero hits and 
 -- 7 heals
 FIRE("CombatLogHeal", { unitCaster = PLAYER, unitTarget = PLAYER, eCombatResult = 1, nHealAmount = 536, eEffectType = 10, splCallingSpell = SPELL })
 e = newest(1)
-CHECK(txt(e) == "+536!" and col(e) == hex(c1.heal) and e.flash, "crit self-heal incoming, heal color, flash")
+CHECK(txt(e) == "+536" and col(e) == hex(c1.heal) and e.flash, "crit self-heal incoming, heal color, flash")
 FIRE("CombatLogHeal", { unitCaster = PLAYER, unitTarget = OTHER, eCombatResult = 2, nHealAmount = 200, eEffectType = 118 })
 e = newest(2)
 CHECK(txt(e) == "+200" and col(e) == hex(c2.shield), "shield heal in shield color")

@@ -8,7 +8,7 @@
 
 Schaden am eigenen Charakter erscheint mit Minuszeichen, Heilung mit Pluszeichen. Selbstheilung erscheint nur eingehend. Eigene Begleiter zählen als ausgehende Quelle.
 
-**Kritische Treffer** tragen ein Ausrufezeichen, stehen in eigener Farbe und größerer Schrift (Krit-Größe: Normal, Groß, Riesig, Mega), blitzen kurz auf, zittern einen Moment und haben seitliche Leisten. Sie bleiben 30 % länger stehen. Kritische Heilungen behalten die Heilfarbe, blitzen aber ebenso.
+**Kritische Treffer** stehen ohne Ausrufezeichen in eigener Farbe und größerer Schrift (Krit-Größe: Normal, Groß, Riesig, Mega), blitzen kurz auf, zittern einen Moment und haben seitliche Leisten. Sie bleiben 30 % länger stehen. Kritische Heilungen behalten die Heilfarbe, blitzen aber ebenso.
 
 **Schild und Absorption:** Die große Zahl ist der ganze Treffer. Dahinter zeigen farbige Chips, wie viel davon der Schild (Schildfarbe) und eine Absorption (Absorptionsfarbe) abgefangen haben. Hat der Schild oder die Absorption den Treffer ganz geschluckt, steht die Zahl selbst in dieser Farbe. Schildheilungen erscheinen mit Pluszeichen in der Schildfarbe, neu gesetzte Absorptionsschilde mit Pluszeichen in der Absorptionsfarbe.
 

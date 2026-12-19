@@ -478,7 +478,7 @@ function SCT:Add(i, hit)
         color = shield > 0 and c.shield or c.absorb
     end
     local sign = (kind == "damage") and (i == 1 and "-" or "") or "+"
-    local text = sign .. hit.amount .. (hit.crit and "!" or "")
+    local text = sign .. hit.amount
 
     -- Chips: how much of the hit the shield and an absorb took, and the Multi-Hit mark.
     local chips = {}
