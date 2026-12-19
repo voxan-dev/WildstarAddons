@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="Bezgelor" APIVersion="16" Name="BezUnitFrames" Version="1.1.0" Description="Classic WildStar player and target unit frames">
+  <Script Name="BezUnitFrames.lua"/>
+  <Form Name="BezUnitFrames.xml"/>
+  <ReplaceAddon Name="TargetFrame"/>
+</Addon>
