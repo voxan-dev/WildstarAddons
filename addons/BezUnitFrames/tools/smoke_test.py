@@ -80,6 +80,9 @@ function Wnd:GetAnchorOffsets() return unpack(self.anchors) end
 function Wnd:SetScale(v) assert(type(v) == "number"); self.scale = v end
 function Wnd:SetMinMax(a, b, c) self.min, self.maxv, self.tick = a, b, c end
 function Wnd:SetValue(v) self.value = v end
+function Wnd:SetFont(f) assert(type(f) == "string", "SetFont needs a string"); self.font = f end
+function Wnd:DestroyChildren() self.children = {} end
+function Wnd:ArrangeChildrenVert() self.arranged = true end
 function Wnd:SetUnit(u)
   assert(self.cls == "BuffContainerWindow", "SetUnit on " .. self.cls)
   self.unit = u; self.setUnitCalls = (self.setUnitCalls or 0) + 1
@@ -89,10 +92,16 @@ Apollo = {
   RegisterAddon = function(a) ADDON = a end,
   RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
   RegisterEventHandler = function(e, f, o) handlers[e] = { f, o } end,
+  GetGameFonts = function()
+    return { { index = 0, name = "CRB_Pixel", face = "Pixel", size = 12 }, { index = 1, name = "CRB_HeaderGigantic", face = "Header", size = 48 },
+             { index = 2, name = "CRB_Pixel", face = "Pixel", size = 12 }, { index = 3, name = "Nameplates", face = "Interface", size = 14 } }
+  end,
   LoadForm = function(doc, name, parent, owner)
     local def = FORMS[name]
     if not def then return nil end -- the client returns nil for an unknown form
-    return build(def, nil, owner)
+    local w = build(def, nil, owner)
+    if type(parent) == "table" and parent.children then w.parent = parent; parent.children[#parent.children + 1] = w end
+    return w
   end,
 }
 XmlDoc = { CreateFromFile = function()
@@ -251,8 +260,36 @@ SLASH("bezuf", "scale 500")
 CHECK(A.tSettings.nScale == 2.0, "scale clamped to 200 %")
 SLASH("bezuf", "scale 80")
 CHECK(A.tSettings.nScale == 0.8 and A.wndToT.scale == 0.8, "slash command scale")
+-- fonts: picker lists all client fonts once (sorted, no duplicates) plus Default
+CHECK(A.wndPlayer:FindChild("Name").font == "CRB_InterfaceMedium_B", "original name font applied")
+local nb = A.wndOptions:FindChild("NameFontButton")
+A:OnOpenFontPicker(nb, nb)
+local fp = A.wndFontPicker
+CHECK(fp.shown and fp:FindChild("Title").text == "Name font", "font picker opens for names")
+local rows = fp:FindChild("List").children
+CHECK(#rows == 4, "Default + 3 unique fonts, got " .. #rows)
+CHECK(rows[1].data == false and rows[2].data == "CRB_HeaderGigantic" and rows[4].data == "Nameplates", "fonts sorted by name")
+CHECK(rows[2].font == "CRB_HeaderGigantic" and rows[2].anchors[4] == 66, "row previews its font, taller for big fonts")
+CHECK(rows[1].text:find(">") ~= nil, "current choice (Default) marked")
+A:OnFontRowPicked(rows[3], rows[3])
+CHECK(A.tSettings.strNameFont == "CRB_Pixel", "picked font saved")
+CHECK(A.wndPlayer:FindChild("Name").font == "CRB_Pixel" and A.wndTargetCast:FindChild("SpellName").font == "CRB_Pixel", "name font applied to names and spell names")
+CHECK(A.wndPlayer:FindChild("HealthText").font == "CRB_InterfaceSmall_B", "number font untouched")
+CHECK(nb.text == "Name font: CRB_Pixel", "button shows chosen font")
+A:OnFontSearchChanged(fp:FindChild("Search"), fp:FindChild("Search"), "plate")
+CHECK(#fp:FindChild("List").children == 1, "search filters fonts")
+local numb = A.wndOptions:FindChild("NumberFontButton")
+A:OnOpenFontPicker(numb, numb)
+A:OnFontRowPicked(fp:FindChild("List").children[2], fp:FindChild("List").children[2])
+CHECK(A.wndResource:FindChild("Text").font == "CRB_HeaderGigantic" and A.wndToT:FindChild("ShieldText").font == "CRB_HeaderGigantic", "number font applied")
+A:OnFontRowPicked(fp:FindChild("List").children[1], fp:FindChild("List").children[1])
+CHECK(A.tSettings.strNumberFont == nil and A.wndToT:FindChild("HealthText").font == "CRB_InterfaceTiny_B", "Default restores original fonts")
+SLASH("bezuf", "fonts reset")
+CHECK(A.tSettings.strNameFont == nil and A.wndPlayer:FindChild("Name").font == "CRB_InterfaceMedium_B", "fonts reset")
+A.tSettings.strNameFont = "Nameplates"
 local saved = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
 CHECK(saved.nScale == 0.8, "scale saved")
+CHECK(saved.strNameFont == "Nameplates", "font saved")
 CHECK(saved.nVersion == 2 and saved.tAnchors.PlayerBuffs ~= nil and saved.tAnchors.TargetDebuffs ~= nil, "aura row positions saved")
 CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Character) == nil, "nothing saved per character")
 '''

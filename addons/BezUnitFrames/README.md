@@ -23,6 +23,10 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
 - **Scale** from 50 % to 200 % for all frames, cast bars and aura rows together: slider in the
   options window or `/bezuf scale 120`. Each frame grows from its top-left corner, so you may
   want to move them afterwards (`/bezuf unlock`).
+- **Fonts**: pick any font of the client for names (unit names, spell names) and for numbers
+  (health, shield, cast time, resource). The picker lists every font from `Apollo.GetGameFonts()`,
+  each row drawn in its own font, with a search field. "Default" goes back to the original fonts.
+  Addons cannot load their own font files, so only client fonts are possible.
 - Options window (`/bezuf` or the interface menu): switch each frame, cast bar and aura row on or off.
 
 ## Commands
@@ -33,6 +37,8 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
 | `/bezuf unlock` / `/bezuf lock` | Move frames / fix them |
 | `/bezuf reset` | Default positions |
 | `/bezuf scale 120` | Scale in percent (50–200) |
+| `/bezuf fonts` / `/bezuf fonts numbers` | Font picker for names / numbers |
+| `/bezuf fonts reset` | Original fonts |
 
 Updating from 1.1.0 moves the cast bars and the target-of-target frame to their new default
 places once (they changed size and position); the player, target and resource frames keep theirs.

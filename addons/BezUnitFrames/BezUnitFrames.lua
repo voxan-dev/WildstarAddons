@@ -27,6 +27,29 @@ local ktCastLook = {
 	done = { "FF7CE8A0", "FF0B1A12" },        -- short afterglow when a cast ends
 }
 local knMinScale, knMaxScale = 0.5, 2.0
+
+-- Text fields that follow the two font choices, with their original fonts from the XML.
+local ktFontFields = {
+	Name = {
+		{ "Player", "Name", "CRB_InterfaceMedium_B" }, { "Target", "Name", "CRB_InterfaceMedium_B" },
+		{ "ToT", "Name", "CRB_InterfaceSmall_B" },
+		{ "PlayerCast", "SpellName", "CRB_InterfaceMedium_BO" }, { "TargetCast", "SpellName", "CRB_InterfaceMedium_BO" },
+	},
+	Number = {
+		{ "Player", "HealthText", "CRB_InterfaceSmall_B" }, { "Target", "HealthText", "CRB_InterfaceSmall_B" },
+		{ "ToT", "HealthText", "CRB_InterfaceTiny_B" },
+		{ "Player", "ShieldText", "CRB_InterfaceSmall" }, { "Target", "ShieldText", "CRB_InterfaceSmall" },
+		{ "ToT", "ShieldText", "CRB_InterfaceTiny" },
+		{ "PlayerCast", "Time", "CRB_InterfaceSmall_BO" }, { "TargetCast", "Time", "CRB_InterfaceSmall_BO" },
+		{ "Resource", "Text", "CRB_InterfaceSmall_B" }, { "Resource", "PsiText", "CRB_InterfaceTiny_B" },
+	},
+}
+-- Used only if the client does not answer Apollo.GetGameFonts().
+local ktFallbackFonts = { "CRB_InterfaceTiny", "CRB_InterfaceTiny_BB", "CRB_InterfaceSmall", "CRB_InterfaceSmall_B",
+	"CRB_InterfaceSmall_BO", "CRB_InterfaceMedium", "CRB_InterfaceMedium_B", "CRB_InterfaceMedium_BO",
+	"CRB_InterfaceLarge", "CRB_InterfaceLarge_B", "CRB_HeaderTiny", "CRB_HeaderSmall", "CRB_HeaderMedium",
+	"CRB_HeaderLarge", "CRB_HeaderHuge", "CRB_HeaderGigantic", "CRB_Pixel", "CRB_FloaterSmall", "CRB_FloaterLarge",
+	"CRB_Button", "CRB_Dialog", "Nameplates", "Subtitle", "Thick" }
 local knAfterglowTicks = 5 -- 0.5 s at the 0.1 s update rate
 local ktFrameNames = { "Player", "Target", "ToT", "PlayerCast", "TargetCast", "Resource",
 	"PlayerBuffs", "PlayerDebuffs", "TargetBuffs", "TargetDebuffs" }
@@ -44,6 +67,7 @@ local ktDefaults = {
 	bPlayerCast = true, bTargetCast = true, bResource = true,
 	bPlayerAuras = true, bTargetAuras = true,
 	nScale = 1.0,
+	strNameFont = nil, strNumberFont = nil, -- nil = the original font of each field
 	tAnchors = {},
 }
 
@@ -80,6 +104,8 @@ function BezUnitFrames:OnDocLoaded()
 	self.tCast = { PlayerCast = {}, TargetCast = {} }
 	self.wndOptions = Apollo.LoadForm(self.xmlDoc, "BezUF_Options", nil, self)
 	self.wndOptions:Show(false, true)
+	self.wndFontPicker = Apollo.LoadForm(self.xmlDoc, "BezUF_FontPicker", nil, self)
+	if self.wndFontPicker then self.wndFontPicker:Show(false, true) end
 
 	self.wndPlayer:FindChild("Health"):SetBarColor(kstrPlayerColor)
 	self.wndTarget:FindChild("Health"):SetBarColor(kstrTargetColor)
@@ -93,6 +119,7 @@ function BezUnitFrames:OnDocLoaded()
 		pip:SetBarColor(kstrPsiColor)
 	end
 	self:ApplySettings()
+	self:ApplyFonts()
 	self:RestoreAnchors()
 
 	Apollo.RegisterEventHandler("CharacterCreated", "OnUpdate", self)
@@ -353,6 +380,7 @@ function BezUnitFrames:UpdateOptions()
 		slider:SetValue(math.floor(self.tSettings.nScale * 100 + 0.5))
 	end
 	self:UpdateScaleLabel()
+	self:UpdateFontButtons()
 	if w:FindChild("PlayerAurasCheck") then w:FindChild("PlayerAurasCheck"):SetCheck(self.tSettings.bPlayerAuras) end
 	if w:FindChild("TargetAurasCheck") then w:FindChild("TargetAurasCheck"):SetCheck(self.tSettings.bTargetAuras) end
 	w:FindChild("PlayerCastCheck"):SetCheck(self.tSettings.bPlayerCast)
@@ -420,6 +448,105 @@ function BezUnitFrames:OnScaleChanged(wndHandler, wndControl, fNewValue)
 	self:SetScale((tonumber(fNewValue) or 100) / 100)
 end
 
+-----------------------------------------------------------------------------------------------
+-- Fonts: every font of the client can be picked for names and for numbers.
+-----------------------------------------------------------------------------------------------
+function BezUnitFrames:ApplyFonts()
+	for strGroup, tFields in pairs(ktFontFields) do
+		local strChosen = self.tSettings["str" .. strGroup .. "Font"]
+		for _, row in ipairs(tFields) do
+			local frame = self["wnd" .. row[1]]
+			local wnd = frame and frame:FindChild(row[2])
+			if wnd then wnd:SetFont(strChosen or row[3]) end
+		end
+	end
+end
+
+function BezUnitFrames:UpdateFontButtons()
+	local w = self.wndOptions
+	if not w then return end
+	for _, strGroup in ipairs({ "Name", "Number" }) do
+		local btn = w:FindChild(strGroup .. "FontButton")
+		if btn then btn:SetText(strGroup .. " font: " .. (self.tSettings["str" .. strGroup .. "Font"] or "Default")) end
+	end
+end
+
+-- All client fonts as { strName, nSize }, sorted by name, without duplicates.
+function BezUnitFrames:GetFontList()
+	if self.tFontList then return self.tFontList end
+	local list, seen = {}, {}
+	local ok, fonts = pcall(function() return Apollo.GetGameFonts() end)
+	if ok and type(fonts) == "table" then
+		for _, font in pairs(fonts) do
+			local name = type(font) == "table" and font.name or nil
+			if type(name) == "string" and name ~= "" and not seen[name] then
+				seen[name] = true
+				list[#list + 1] = { name, tonumber(font.size) or 0 }
+			end
+		end
+	end
+	if #list == 0 then
+		for _, name in ipairs(ktFallbackFonts) do list[#list + 1] = { name, 0 } end
+	end
+	table.sort(list, function(a, b) return a[1]:lower() < b[1]:lower() end)
+	self.tFontList = list
+	return list
+end
+
+function BezUnitFrames:OnOpenFontPicker(wndHandler, wndControl)
+	if not self.wndFontPicker then return end
+	self.strFontGroup = (wndControl:GetName() == "NumberFontButton") and "Number" or "Name"
+	self.wndFontPicker:FindChild("Title"):SetText(self.strFontGroup == "Number" and "Number font" or "Name font")
+	self.wndFontPicker:FindChild("Search"):SetText("")
+	self:FillFontList("")
+	self.wndFontPicker:Invoke()
+end
+
+function BezUnitFrames:FillFontList(strFilter)
+	local list = self.wndFontPicker:FindChild("List")
+	list:DestroyChildren()
+	strFilter = (strFilter or ""):lower()
+	local strSample = self.strFontGroup == "Number" and "12,345 / 20,000" or "Wrathbone - 50"
+	local strCurrent = self.tSettings["str" .. self.strFontGroup .. "Font"]
+	local nShown = 0
+	local function AddRow(strFont, strLabel, nSize)
+		local row = Apollo.LoadForm(self.xmlDoc, "BezUF_FontRow", list, self)
+		if not row then return end
+		row:SetData(strFont or false)
+		local bCurrent = (strFont or false) == (strCurrent or false)
+		row:SetText((bCurrent and " >  " or "    ") .. strLabel)
+		if strFont then row:SetFont(strFont) end
+		-- Big fonts get taller rows so the preview fits.
+		local nHeight = math.max(34, math.min(96, (nSize or 0) + 18))
+		row:SetAnchorOffsets(0, 0, 0, nHeight)
+		nShown = nShown + 1
+	end
+	if strFilter == "" then AddRow(nil, "Default (original fonts)", 0) end
+	for _, font in ipairs(self:GetFontList()) do
+		if strFilter == "" or font[1]:lower():find(strFilter, 1, true) then
+			AddRow(font[1], font[1] .. "   " .. strSample, font[2])
+		end
+	end
+	list:ArrangeChildrenVert(0)
+	self.wndFontPicker:FindChild("Count"):SetText(string.format("%d fonts", #self:GetFontList()))
+end
+
+function BezUnitFrames:OnFontSearchChanged(wndHandler, wndControl, strText)
+	self:FillFontList(strText or wndControl:GetText())
+end
+
+function BezUnitFrames:OnFontRowPicked(wndHandler, wndControl)
+	local font = wndControl:GetData()
+	self.tSettings["str" .. (self.strFontGroup or "Name") .. "Font"] = font or nil
+	self:ApplyFonts()
+	self:UpdateFontButtons()
+	self:FillFontList(self.wndFontPicker:FindChild("Search"):GetText())
+end
+
+function BezUnitFrames:OnCloseFontPicker()
+	if self.wndFontPicker then self.wndFontPicker:Close() end
+end
+
 function BezUnitFrames:OnLockToggle()
 	self.tSettings.bLocked = not self.tSettings.bLocked
 	self:ApplySettings()
@@ -429,6 +556,7 @@ end
 
 function BezUnitFrames:OnCloseOptions()
 	self.wndOptions:Close()
+	self:OnCloseFontPicker()
 end
 
 function BezUnitFrames:OnSlashCommand(_, arg)
@@ -445,6 +573,12 @@ function BezUnitFrames:OnSlashCommand(_, arg)
 		else
 			self:Print("Usage: /bezuf scale 50-200 (percent)")
 		end
+	elseif command == "fonts" or command == "fonts numbers" then
+		self:UpdateOptions(); self.wndOptions:Invoke()
+		self:OnOpenFontPicker(nil, self.wndOptions:FindChild(command == "fonts" and "NameFontButton" or "NumberFontButton"))
+	elseif command == "fonts reset" then
+		self.tSettings.strNameFont, self.tSettings.strNumberFont = nil, nil
+		self:ApplyFonts(); self:UpdateFontButtons(); self:Print("Fonts reset to the originals.")
 	elseif command == "reset" then
 		self.tSettings.tAnchors = {}; self:ResetPositions(); self:Print("Frame positions reset.")
 	else self:ToggleOptions() end
