@@ -1,9 +1,12 @@
 -----------------------------------------------------------------------------------------------
 -- BezUnitFrames: classic, configurable unit frames for WildStar.
+-- Player, target and target-of-target frames, cast bars with spell names, every buff and
+-- debuff on player and target, and the class resource bar.
 -----------------------------------------------------------------------------------------------
 require "Window"
 require "GameLib"
 require "ChatSystemLib"
+require "Unit"
 
 local BezUnitFrames = {}
 local kstrPlayerColor = "FF72B83F"
@@ -11,6 +14,21 @@ local kstrTargetColor = "FFB94A43"
 local kstrResourceColor = "FF45A9CE"
 local kstrPsiColor = "FFB66AFF"
 local kstrCastColor = "FFD5A64A"
+local kstrTargetCastColor = "FFFF9A3C"
+
+-- Cast bar colours by what the cast means for you.
+local ktCastLook = {
+	player = { "FFD5A64A", "FFFFFFFF" },      -- your own cast
+	normal = { "FFFF9A3C", "FFFFFFFF" },      -- enemy cast, can be interrupted
+	backlash = { "FFFF4F5E", "FFFFFFFF" },    -- interrupt telegraph: break its armor
+	evade = { "FF3FA9FF", "FFFFFFFF" },       -- evade telegraph: dodge it
+	locked = { "FF6F7C88", "FFD3DDE6" },      -- infinite interrupt armor
+	vulnerable = { "FFE040FF", "FFFFFFFF" },  -- target is vulnerable (Moment of Opportunity)
+	done = { "FF7CE8A0", "FF0B1A12" },        -- short afterglow when a cast ends
+}
+local knAfterglowTicks = 5 -- 0.5 s at the 0.1 s update rate
+local ktFrameNames = { "Player", "Target", "ToT", "PlayerCast", "TargetCast", "Resource",
+	"PlayerBuffs", "PlayerDebuffs", "TargetBuffs", "TargetDebuffs" }
 local ktClassResource = {
 	[GameLib.CodeEnumClass.Warrior] = { 1, "KINETIC ENERGY", "FFFFA23A" },
 	[GameLib.CodeEnumClass.Engineer] = { 1, "VOLATILITY", "FFED6B47" },
@@ -23,6 +41,7 @@ local ktClassResource = {
 local ktDefaults = {
 	bLocked = true, bPlayer = true, bTarget = true, bTargetOfTarget = true,
 	bPlayerCast = true, bTargetCast = true, bResource = true,
+	bPlayerAuras = true, bTargetAuras = true,
 	tAnchors = {},
 }
 
@@ -52,6 +71,11 @@ function BezUnitFrames:OnDocLoaded()
 	self.wndPlayerCast = Apollo.LoadForm(self.xmlDoc, "BezUF_PlayerCast", "InWorldHudStratum", self)
 	self.wndTargetCast = Apollo.LoadForm(self.xmlDoc, "BezUF_TargetCast", "InWorldHudStratum", self)
 	self.wndResource = Apollo.LoadForm(self.xmlDoc, "BezUF_Resource", "InWorldHudStratum", self)
+	self.wndPlayerBuffs = Apollo.LoadForm(self.xmlDoc, "BezUF_PlayerBuffs", "InWorldHudStratum", self)
+	self.wndPlayerDebuffs = Apollo.LoadForm(self.xmlDoc, "BezUF_PlayerDebuffs", "InWorldHudStratum", self)
+	self.wndTargetBuffs = Apollo.LoadForm(self.xmlDoc, "BezUF_TargetBuffs", "InWorldHudStratum", self)
+	self.wndTargetDebuffs = Apollo.LoadForm(self.xmlDoc, "BezUF_TargetDebuffs", "InWorldHudStratum", self)
+	self.tCast = { PlayerCast = {}, TargetCast = {} }
 	self.wndOptions = Apollo.LoadForm(self.xmlDoc, "BezUF_Options", nil, self)
 	self.wndOptions:Show(false, true)
 
@@ -59,7 +83,7 @@ function BezUnitFrames:OnDocLoaded()
 	self.wndTarget:FindChild("Health"):SetBarColor(kstrTargetColor)
 	self.wndToT:FindChild("Health"):SetBarColor(kstrTargetColor)
 	self.wndPlayerCast:FindChild("Progress"):SetBarColor(kstrCastColor)
-	self.wndTargetCast:FindChild("Progress"):SetBarColor(kstrCastColor)
+	self.wndTargetCast:FindChild("Progress"):SetBarColor(kstrTargetCastColor)
 	self.wndResource:FindChild("Progress"):SetBarColor(kstrResourceColor)
 	for i = 1, 5 do
 		local pip = self.wndResource:FindChild("PsiSegments"):FindChild("PSI" .. i):FindChild("PipFill")
@@ -103,16 +127,114 @@ local function UpdateUnitFrame(frame, unit)
 	frame:Show(true, true)
 end
 
-local function UpdateCastFrame(frame, unit)
-	if not frame then return end
-	if not ValidUnit(unit) or not unit.GetCastDuration then frame:Show(false, true); return end
-	local duration = unit:GetCastDuration() or 0
+-- Reads what a unit is casting right now. Returns nil when nothing is shown, otherwise a table
+-- with the spell name, elapsed and total time in milliseconds and a look from ktCastLook.
+local function ReadCast(unit, bEnemyView)
+	if not ValidUnit(unit) or not unit.GetCastDuration then return nil end
+	if bEnemyView and unit.GetCCStateTimeRemaining and Unit and Unit.CodeEnumCCState then
+		local vulnerable = unit:GetCCStateTimeRemaining(Unit.CodeEnumCCState.Vulnerability) or 0
+		if vulnerable > 0 then
+			-- Like the original target frame: the bar drains while the window lasts.
+			local total = math.max(4000, vulnerable * 1000)
+			return { strName = "VULNERABLE", nElapsed = total - vulnerable * 1000, nDuration = total, nRemaining = vulnerable * 1000, strLook = "vulnerable", bDrain = true }
+		end
+	end
+	local duration = unit:GetCastDuration() or 0 -- milliseconds
 	local elapsed = unit:GetCastElapsed() or 0
-	if duration <= 0 or elapsed >= duration then frame:Show(false, true); return end
-	frame:FindChild("Progress"):SetMax(duration)
-	frame:FindChild("Progress"):SetProgress(elapsed)
-	frame:FindChild("Text"):SetText(string.format("Casting  %.1f / %.1f", elapsed, duration))
-	frame:Show(true, true)
+	local active = duration > 0 and elapsed < duration
+	local shown = unit.ShouldShowCastBar and unit:ShouldShowCastBar() or false
+	if not active and not shown then return nil end
+	if duration <= 0 then return nil end
+	local look = bEnemyView and "normal" or "player"
+	if bEnemyView then
+		local eType = unit.GetCastBarType and unit:GetCastBarType() or nil
+		local tTypes = Unit and Unit.CodeEnumCastBarType
+		if tTypes and eType == tTypes.Telegraph_Backlash then look = "backlash"
+		elseif tTypes and eType == tTypes.Telegraph_Evade then look = "evade" end
+		if unit.GetInterruptArmorMax and unit:GetInterruptArmorMax() == -1 then look = "locked" end
+	end
+	local name = unit.GetCastName and unit:GetCastName() or ""
+	if name == "" then name = "Casting" end
+	return { strName = name, nElapsed = math.min(elapsed, duration), nDuration = duration,
+		nRemaining = math.max(0, duration - elapsed), strLook = look }
+end
+
+local function FormatSeconds(ms)
+	return string.format("%.1fs", ms / 1000)
+end
+
+-- Interrupt armor badge on the enemy cast bar: how many interrupts are still needed.
+local function UpdateBadge(badge, unit, bEnemyView)
+	if not badge then return end
+	if not bEnemyView or not unit.GetInterruptArmorMax then badge:Show(false, true); return end
+	local maximum = unit:GetInterruptArmorMax() or 0
+	local value = unit.GetInterruptArmorValue and unit:GetInterruptArmorValue() or 0
+	if maximum == -1 then
+		badge:SetText("LOCKED"); badge:SetBGColor("FF3A434C")
+	elseif maximum > 0 and value > 0 then
+		badge:SetText("IA " .. tostring(value)); badge:SetBGColor("FF1B4F6B")
+	elseif maximum > 0 then
+		badge:SetText("BREAK"); badge:SetBGColor("FF1F7A45")
+	else
+		badge:Show(false, true); return
+	end
+	badge:Show(true, true)
+end
+
+-- tState remembers the last cast so a finished cast stays readable for half a second.
+local function UpdateCastFrame(frame, unit, tState, bEnemyView)
+	if not frame then return end
+	local progress = frame:FindChild("Progress")
+	local cast = ReadCast(unit, bEnemyView)
+	if cast then
+		local look = ktCastLook[cast.strLook] or ktCastLook.normal
+		tState.strName = cast.strName
+		tState.nAfterglow = cast.bDrain and 0 or knAfterglowTicks
+		progress:SetBarColor(look[1])
+		progress:SetMax(cast.nDuration)
+		progress:SetProgress(cast.bDrain and cast.nRemaining or cast.nElapsed)
+		frame:FindChild("SpellName"):SetTextColor(look[2])
+		frame:FindChild("SpellName"):SetText(cast.strName)
+		frame:FindChild("Time"):SetText(FormatSeconds(cast.nRemaining))
+		UpdateBadge(frame:FindChild("Badge"), unit, bEnemyView and not cast.bDrain)
+		frame:Show(true, true)
+		return
+	end
+	if tState.nAfterglow and tState.nAfterglow > 0 and tState.strName then
+		-- The cast just ended: keep the name on a full bar for a moment.
+		tState.nAfterglow = tState.nAfterglow - 1
+		local look = ktCastLook.done
+		progress:SetBarColor(look[1])
+		progress:SetMax(1)
+		progress:SetProgress(1)
+		frame:FindChild("SpellName"):SetTextColor(look[2])
+		frame:FindChild("SpellName"):SetText(tState.strName)
+		frame:FindChild("Time"):SetText("")
+		frame:FindChild("Badge"):Show(false, true)
+		frame:Show(true, true)
+		return
+	end
+	tState.strName = nil
+	frame:Show(false, true)
+end
+
+-- Buff and debuff rows. The client's BuffContainerWindow draws every aura of the unit with
+-- icon, stack count, time left and tooltip; we only hand it the unit.
+local function UpdateAuraFrame(frame, unit, bUnlocked)
+	if not frame then return end
+	local auras = frame:FindChild("Auras")
+	if ValidUnit(unit) then
+		-- Hand the unit over only when it changes; the container then keeps itself up to date.
+		local id = unit.GetId and unit:GetId() or unit
+		if frame:GetData() ~= id then
+			auras:SetUnit(unit)
+			frame:SetData(id)
+		end
+		frame:Show(true, true)
+	else
+		frame:SetData(nil)
+		frame:Show(bUnlocked, true)
+	end
 end
 
 function BezUnitFrames:OnUpdate()
@@ -123,8 +245,22 @@ function BezUnitFrames:OnUpdate()
 	if self.tSettings.bPlayer then UpdateUnitFrame(self.wndPlayer, player) else self.wndPlayer:Show(false, true) end
 	if self.tSettings.bTarget then UpdateUnitFrame(self.wndTarget, target) else self.wndTarget:Show(false, true) end
 	if self.tSettings.bTargetOfTarget then UpdateUnitFrame(self.wndToT, targetTarget) else self.wndToT:Show(false, true) end
-	if self.tSettings.bPlayerCast then UpdateCastFrame(self.wndPlayerCast, player) else self.wndPlayerCast:Show(false, true) end
-	if self.tSettings.bTargetCast then UpdateCastFrame(self.wndTargetCast, target) else self.wndTargetCast:Show(false, true) end
+	if self.tSettings.bPlayerCast then UpdateCastFrame(self.wndPlayerCast, player, self.tCast.PlayerCast, false) else self.wndPlayerCast:Show(false, true) end
+	local bEnemyView = ValidUnit(target) and target ~= player
+	if self.tSettings.bTargetCast then UpdateCastFrame(self.wndTargetCast, target, self.tCast.TargetCast, bEnemyView) else self.wndTargetCast:Show(false, true) end
+	local bUnlocked = not self.tSettings.bLocked
+	if self.tSettings.bPlayerAuras then
+		UpdateAuraFrame(self.wndPlayerBuffs, player, bUnlocked)
+		UpdateAuraFrame(self.wndPlayerDebuffs, player, bUnlocked)
+	else
+		self.wndPlayerBuffs:Show(false, true); self.wndPlayerDebuffs:Show(false, true)
+	end
+	if self.tSettings.bTargetAuras then
+		UpdateAuraFrame(self.wndTargetBuffs, target, bUnlocked)
+		UpdateAuraFrame(self.wndTargetDebuffs, target, bUnlocked)
+	else
+		self.wndTargetBuffs:Show(false, true); self.wndTargetDebuffs:Show(false, true)
+	end
 	local resource = self.wndResource
 	local classId = player.GetClassId and player:GetClassId() or nil
 	local classResource = ktClassResource[classId]
@@ -167,7 +303,15 @@ function BezUnitFrames:OnUpdate()
 end
 
 function BezUnitFrames:OnTargetChanged()
+	if self.tCast then self.tCast.TargetCast = {} end
+	if self.wndTargetBuffs then self.wndTargetBuffs:SetData(nil); self.wndTargetDebuffs:SetData(nil) end
 	self:OnUpdate()
+end
+
+-- Tooltip for a buff or debuff icon, built by the client's Tooltip helper like the original frames.
+function BezUnitFrames:OnGenerateBuffTooltip(wndHandler, wndControl, tType, splBuff)
+	if wndHandler == wndControl or Tooltip == nil or splBuff == nil then return end
+	Tooltip.GetBuffTooltipForm(self, wndControl, splBuff, { bFutureSpell = false })
 end
 
 function BezUnitFrames:OnInterfaceMenuListHasLoaded()
@@ -183,6 +327,8 @@ function BezUnitFrames:UpdateOptions()
 	w:FindChild("PlayerCheck"):SetCheck(self.tSettings.bPlayer)
 	w:FindChild("TargetCheck"):SetCheck(self.tSettings.bTarget)
 	w:FindChild("ToTCheck"):SetCheck(self.tSettings.bTargetOfTarget)
+	w:FindChild("PlayerAurasCheck"):SetCheck(self.tSettings.bPlayerAuras)
+	w:FindChild("TargetAurasCheck"):SetCheck(self.tSettings.bTargetAuras)
 	w:FindChild("PlayerCastCheck"):SetCheck(self.tSettings.bPlayerCast)
 	w:FindChild("TargetCastCheck"):SetCheck(self.tSettings.bTargetCast)
 	w:FindChild("ResourceCheck"):SetCheck(self.tSettings.bResource)
@@ -196,13 +342,24 @@ function BezUnitFrames:ApplySettings()
 		local wnd = self["wnd" .. name]
 		if wnd and not enabled then wnd:Show(false, true) end
 	end
-	local frames = { self.wndPlayer, self.wndTarget, self.wndToT, self.wndPlayerCast, self.wndTargetCast, self.wndResource }
-	for _, frame in ipairs(frames) do
+	for _, name in ipairs(ktFrameNames) do
+		local frame = self["wnd" .. name]
 		if frame then
 			frame:SetStyle("Moveable", not self.tSettings.bLocked)
 			frame:SetStyle("RequireMetaKeyToMove", self.tSettings.bLocked)
 		end
 	end
+	-- Aura rows are invisible until they hold an icon, so show where they are while unlocked.
+	for _, name in ipairs({ "PlayerBuffs", "PlayerDebuffs", "TargetBuffs", "TargetDebuffs" }) do
+		local frame = self["wnd" .. name]
+		if frame then
+			for _, child in ipairs({ "Backdrop", "Stripe", "Label" }) do
+				frame:FindChild(child):Show(not self.tSettings.bLocked, true)
+			end
+			frame:SetStyle("IgnoreMouse", self.tSettings.bLocked)
+		end
+	end
+	if self.wndPlayer then self:OnUpdate() end
 end
 
 function BezUnitFrames:OnOptionChanged(wndHandler, wndControl)
@@ -210,6 +367,7 @@ function BezUnitFrames:OnOptionChanged(wndHandler, wndControl)
 	local keys = {
 		PlayerCheck = "bPlayer", TargetCheck = "bTarget", ToTCheck = "bTargetOfTarget",
 		PlayerCastCheck = "bPlayerCast", TargetCastCheck = "bTargetCast", ResourceCheck = "bResource",
+		PlayerAurasCheck = "bPlayerAuras", TargetAurasCheck = "bTargetAuras",
 	}
 	local key = keys[wndControl:GetName()]
 	if key then self.tSettings[key] = wndControl:IsChecked(); self:OnUpdate() end
@@ -240,27 +398,29 @@ end
 function BezUnitFrames:ResetPositions()
 	local defaults = {
 		{ self.wndPlayer, 38, -174, 358, -94 }, { self.wndTarget, -358, -174, -38, -94 },
-		{ self.wndToT, -358, -245, -38, -198 }, { self.wndPlayerCast, 38, -198, 358, -176 },
-		{ self.wndTargetCast, -358, -198, -38, -176 }, { self.wndResource, 38, -98, 358, -54 },
+		{ self.wndToT, -584, -174, -366, -127 }, { self.wndPlayerCast, 38, -206, 358, -178 },
+		{ self.wndTargetCast, -358, -206, -38, -178 }, { self.wndResource, 38, -98, 358, -54 },
+		{ self.wndPlayerDebuffs, 38, -274, 358, -210 }, { self.wndPlayerBuffs, 38, -342, 358, -278 },
+		{ self.wndTargetDebuffs, -358, -274, -38, -210 }, { self.wndTargetBuffs, -358, -342, -38, -278 },
 	}
 	for _, row in ipairs(defaults) do row[1]:SetAnchorOffsets(row[2], row[3], row[4], row[5]) end
 end
 
 function BezUnitFrames:RestoreAnchors()
-	local frames = { "Player", "Target", "ToT", "PlayerCast", "TargetCast", "Resource" }
-	for _, name in ipairs(frames) do
+	for _, name in ipairs(ktFrameNames) do
 		local offsets = self.tSettings.tAnchors[name]
-		if offsets then self["wnd" .. name]:SetAnchorOffsets(unpack(offsets)) end
+		if offsets and self["wnd" .. name] then self["wnd" .. name]:SetAnchorOffsets(unpack(offsets)) end
 	end
 end
 
 function BezUnitFrames:OnSave(level)
 	if level ~= GameLib.CodeEnumAddonSaveLevel.Account then return nil end
 	if self.wndPlayer then
-		local frames = { "Player", "Target", "ToT", "PlayerCast", "TargetCast", "Resource" }
-		for _, name in ipairs(frames) do self.tSettings.tAnchors[name] = { self["wnd" .. name]:GetAnchorOffsets() } end
+		for _, name in ipairs(ktFrameNames) do
+			if self["wnd" .. name] then self.tSettings.tAnchors[name] = { self["wnd" .. name]:GetAnchorOffsets() } end
+		end
 	end
-	self.tSettings.nVersion = 1
+	self.tSettings.nVersion = 2
 	return self.tSettings
 end
 
@@ -270,6 +430,11 @@ function BezUnitFrames:OnRestore(level, data)
 		self.tSettings = data
 		for key, value in pairs(ktDefaults) do
 			if self.tSettings[key] == nil then self.tSettings[key] = value end
+		end
+		if (tonumber(data.nVersion) or 1) < 2 and type(self.tSettings.tAnchors) == "table" then
+			-- 1.2.0 moved the cast bars (taller, with spell names) and the target of target frame
+			-- (next to the target, the old place now holds the aura rows).
+			for _, name in ipairs({ "ToT", "PlayerCast", "TargetCast" }) do self.tSettings.tAnchors[name] = nil end
 		end
 	end
 end

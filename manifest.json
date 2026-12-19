@@ -128,6 +128,24 @@
       "tested16042": false
     },
     {
+      "name": "BezUnitFrames",
+      "folders": [
+        "BezUnitFrames"
+      ],
+      "author": "voxan-dev",
+      "version": "1.2.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezUnitFrames": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Player and target frames: every buff and debuff, cast bars with spell names, interrupt armor",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
+    },
+    {
       "name": "BezWho",
       "folders": [
         "BezWho"

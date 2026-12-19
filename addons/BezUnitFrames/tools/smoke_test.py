@@ -1,0 +1,247 @@
+# Smoke test without the game:  python3 tools/smoke_test.py [addon-folder]
+# Needs: pip install lupa   (runs the addon in Lua 5.1 like the client)
+# Loads BezUnitFrames against mocked Apollo/window APIs, feeds it a player and a target that
+# cast spells, and checks cast bar names and times, the aura rows, options, lock and saving.
+import os, sys, xml.etree.ElementTree as ET
+import lupa.lua51 as lupa51
+
+root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..')
+lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
+
+
+def conv(el):
+    return {'name': el.get('Name', ''), 'cls': el.get('Class', ''), 'text': el.get('Text', ''),
+            'visible': el.get('Visible', '1') != '0',
+            'events': {e.get('Name'): e.get('Function') for e in el if e.tag == 'Event'},
+            'children': [conv(c) for c in el if c.tag == 'Control']}
+
+
+def tolua(v):
+    if isinstance(v, dict):
+        t = lua.table()
+        for k, x in v.items():
+            t[k] = tolua(x)
+        return t
+    if isinstance(v, list):
+        t = lua.table()
+        for i, x in enumerate(v):
+            t[i + 1] = tolua(x)
+        return t
+    return v
+
+
+forms = {f.get('Name'): conv(f) for f in ET.parse(os.path.join(root, 'BezUnitFrames.xml')).getroot()}
+lua.globals().FORMS = tolua(forms)
+
+MOCK = r'''
+CHECKS, ERRORS = 0, 0
+local function check(ok, what)
+  CHECKS = CHECKS + 1
+  if not ok then ERRORS = ERRORS + 1; print("FAIL: " .. what) end
+end
+CHECK = check
+function require() end
+local handlers, slash, timers, chat = {}, {}, {}, {}
+CHAT = chat
+
+-- window mock ---------------------------------------------------------------------------
+local Wnd = {}; Wnd.__index = Wnd
+local function build(def, parent, owner)
+  local w = setmetatable({ def = def, name = def.name, cls = def.cls, text = def.text, shown = def.visible,
+    parent = parent, owner = owner, children = {}, style = {}, anchors = { 0, 0, 0, 0 } }, Wnd)
+  for i = 1, #def.children do w.children[#w.children + 1] = build(def.children[i], w, owner) end
+  return w
+end
+function Wnd:FindChild(n)
+  for _, c in ipairs(self.children) do
+    if c.name == n then return c end
+    local f = c:FindChild(n); if f then return f end
+  end
+end
+function Wnd:GetName() return self.name end
+function Wnd:SetText(t) assert(type(t) == "string", "SetText needs a string in " .. self.name); self.text = t end
+function Wnd:GetText() return self.text end
+function Wnd:Show(b) self.shown = b and true or false end
+function Wnd:IsShown() return self.shown end
+function Wnd:Close() self.shown = false end
+function Wnd:Invoke() self.shown = true end
+function Wnd:SetBarColor(c) self.barColor = c end
+function Wnd:SetTextColor(c) self.textColor = c end
+function Wnd:SetBGColor(c) self.bg = c end
+function Wnd:SetMax(v) assert(type(v) == "number"); self.max = v end
+function Wnd:SetProgress(v) assert(type(v) == "number"); self.progress = v end
+function Wnd:SetStyle(k, v) self.style[k] = v end
+function Wnd:SetCheck(b) self.checked = b and true or false end
+function Wnd:IsChecked() return self.checked end
+function Wnd:SetData(d) self.data = d end
+function Wnd:GetData() return self.data end
+function Wnd:SetAnchorOffsets(l, t, r, b) self.anchors = { l, t, r, b } end
+function Wnd:GetAnchorOffsets() return unpack(self.anchors) end
+function Wnd:SetUnit(u)
+  assert(self.cls == "BuffContainerWindow", "SetUnit on " .. self.cls)
+  self.unit = u; self.setUnitCalls = (self.setUnitCalls or 0) + 1
+end
+
+Apollo = {
+  RegisterAddon = function(a) ADDON = a end,
+  RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
+  RegisterEventHandler = function(e, f, o) handlers[e] = { f, o } end,
+  LoadForm = function(doc, name, parent, owner)
+    local def = FORMS[name]; assert(def, "no form " .. tostring(name))
+    return build(def, nil, owner)
+  end,
+}
+XmlDoc = { CreateFromFile = function()
+  local d = {}
+  function d:RegisterCallback(f, o) self.cb = { f, o } end
+  function d:IsLoaded() return true end
+  DOC = d; return d end }
+ApolloTimer = { Create = function(n, r, f, o) timers[#timers + 1] = { f, o }; return {} end }
+Event_FireGenericEvent = function() end
+ChatSystemLib = { ChatChannel_System = 1, PostOnChannel = function(_, m) chat[#chat + 1] = m end }
+Unit = { CodeEnumCCState = { Vulnerability = 9 },
+  CodeEnumCastBarType = { None = 0, Normal = 1, Telegraph_Backlash = 2, Telegraph_Evade = 3 } }
+TOOLTIPS = 0
+Tooltip = { GetBuffTooltipForm = function(owner, wnd, spl, opt) TOOLTIPS = TOOLTIPS + 1 end }
+
+-- units ---------------------------------------------------------------------------------
+local function mkunit(id, name)
+  local u = { id = id, name = name, hp = 800, maxhp = 1000, cast = nil, vuln = 0, ia = 0, iamax = 0, castType = 1 }
+  function u:IsValid() return true end
+  function u:GetId() return self.id end
+  function u:GetName() return self.name end
+  function u:GetLevel() return 50 end
+  function u:GetHealth() return self.hp end
+  function u:GetMaxHealth() return self.maxhp end
+  function u:GetShieldCapacity() return 100 end
+  function u:GetShieldCapacityMax() return 200 end
+  function u:GetTarget() return self.target end
+  function u:GetClassId() return 2 end
+  function u:GetResource() return 3 end
+  function u:GetMaxResource() return 5 end
+  function u:GetCastDuration() return self.cast and self.cast[2] or 0 end
+  function u:GetCastElapsed() return self.cast and self.cast[3] or 0 end
+  function u:GetCastName() return self.cast and self.cast[1] or "" end
+  function u:ShouldShowCastBar() return self.cast ~= nil end
+  function u:GetCastBarType() return self.cast and self.castType or 0 end
+  function u:GetCCStateTimeRemaining() return self.vuln end
+  function u:GetInterruptArmorValue() return self.ia end
+  function u:GetInterruptArmorMax() return self.iamax end
+  return u
+end
+PLAYER = mkunit(1, "Hero")
+TARGET = mkunit(2, "Wrathbone")
+CURTARGET = nil
+GameLib = {
+  CodeEnumClass = { Warrior = 1, Engineer = 2, Esper = 3, Medic = 4, Stalker = 5, Spellslinger = 7 },
+  CodeEnumAddonSaveLevel = { Account = 3, Character = 2 },
+  GetPlayerUnit = function() return PLAYER end,
+  GetTargetUnit = function() return CURTARGET end,
+}
+function FIRE(ev, ...) local h = handlers[ev]; assert(h, "no handler " .. ev); h[2][h[1]](h[2], ...) end
+function TICK() for _, t in ipairs(timers) do t[2][t[1]](t[2]) end end
+function SLASH(c, a) local h = slash[c]; h[2][h[1]](h[2], c, a) end
+'''
+
+PLAY = r'''
+local A = ADDON
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { bLocked = true, nVersion = 1,
+  tAnchors = { Player = { 1, 2, 3, 4 }, ToT = { 9, 9, 9, 9 }, PlayerCast = { 8, 8, 8, 8 } } })
+CHECK(A.tSettings.tAnchors.ToT == nil and A.tSettings.tAnchors.PlayerCast == nil, "old ToT/cast anchors dropped on upgrade")
+CHECK(A.tSettings.tAnchors.Player ~= nil, "player anchor kept on upgrade")
+CHECK(A.tSettings.bPlayerAuras == true and A.tSettings.bTargetAuras == true, "aura defaults filled in")
+A:OnLoad()
+DOC.cb[2][DOC.cb[1]](DOC.cb[2])
+CHECK(A.wndPlayer.anchors[1] == 1, "player anchor restored")
+
+-- player aura rows get the player once, target rows stay hidden without a target
+TICK(); TICK()
+local pb, pd = A.wndPlayerBuffs:FindChild("Auras"), A.wndPlayerDebuffs:FindChild("Auras")
+CHECK(pb.unit == PLAYER and pd.unit == PLAYER, "player buff and debuff rows show the player")
+CHECK(pb.setUnitCalls == 1, "SetUnit only once for the same unit, not every tick")
+CHECK(A.wndPlayerBuffs.shown and A.wndPlayerDebuffs.shown, "player aura rows visible")
+CHECK(not A.wndTargetBuffs.shown and not A.wndTargetDebuffs.shown, "target aura rows hidden without target")
+CHECK(not A.wndPlayerBuffs:FindChild("Label").shown, "aura labels hidden while locked")
+
+-- player casts a spell: bar shows the name and seconds left (durations are milliseconds)
+PLAYER.cast = { "Shred", 2000, 500 }
+TICK()
+local pc = A.wndPlayerCast
+CHECK(pc.shown, "player cast bar shown while casting")
+CHECK(pc:FindChild("SpellName").text == "Shred", "player cast bar shows the spell name")
+CHECK(pc:FindChild("Time").text == "1.5s", "player cast bar shows seconds left, got " .. pc:FindChild("Time").text)
+CHECK(pc:FindChild("Progress").max == 2000 and pc:FindChild("Progress").progress == 500, "player cast progress in ms")
+CHECK(not pc:FindChild("Badge").shown, "no interrupt badge on own cast bar")
+
+-- cast ends: name stays for the afterglow, then the bar hides
+PLAYER.cast = nil
+TICK()
+CHECK(pc.shown and pc:FindChild("SpellName").text == "Shred", "finished cast stays readable")
+for i = 1, 6 do TICK() end
+CHECK(not pc.shown, "cast bar hides after the afterglow")
+
+-- target with interrupt armor casts a telegraph
+TARGET.cast = { "Magma Shard", 3000, 1000 }; TARGET.ia = 2; TARGET.iamax = 2; TARGET.castType = 2
+CURTARGET = TARGET; PLAYER.target = TARGET; TARGET.target = PLAYER
+FIRE("TargetUnitChanged")
+local tc = A.wndTargetCast
+CHECK(tc.shown and tc:FindChild("SpellName").text == "Magma Shard", "target cast bar shows the spell name")
+CHECK(tc:FindChild("Time").text == "2.0s", "target cast time left")
+CHECK(tc:FindChild("Badge").shown and tc:FindChild("Badge").text == "IA 2", "interrupt armor badge")
+CHECK(tc:FindChild("Progress").barColor == "FFFF4F5E", "backlash telegraph colour")
+CHECK(A.wndTargetBuffs:FindChild("Auras").unit == TARGET and A.wndTargetDebuffs:FindChild("Auras").unit == TARGET, "target aura rows show the target")
+CHECK(A.wndTargetBuffs.shown, "target aura rows visible with a target")
+CHECK(A.wndToT.shown and A.wndToT:FindChild("Name").text:find("Hero"), "target of target shows the player")
+TARGET.ia = 0; TICK()
+CHECK(tc:FindChild("Badge").text == "BREAK", "badge says BREAK when armor is gone")
+TARGET.iamax = -1; TICK()
+CHECK(tc:FindChild("Badge").text == "LOCKED" and tc:FindChild("Progress").barColor == "FF6F7C88", "infinite armor looks locked")
+
+-- vulnerable target: drain bar in magenta, no badge
+TARGET.cast = nil; TARGET.vuln = 2.5; TICK()
+CHECK(tc.shown and tc:FindChild("SpellName").text == "VULNERABLE", "vulnerable window shown")
+CHECK(tc:FindChild("Time").text == "2.5s" and tc:FindChild("Progress").progress == 2500, "vulnerable drains")
+CHECK(not tc:FindChild("Badge").shown, "no badge while vulnerable")
+TARGET.vuln = 0; TICK()
+CHECK(not tc.shown, "vulnerable bar gone, no afterglow")
+
+-- new target with the same container: SetUnit again
+local other = TARGET; CURTARGET = nil; FIRE("TargetUnitChanged")
+CHECK(not A.wndTargetBuffs.shown, "aura rows hide when target is cleared")
+CURTARGET = other; FIRE("TargetUnitChanged")
+CHECK(A.wndTargetBuffs:FindChild("Auras").setUnitCalls == 2, "target re-selected: rows get the unit again")
+
+-- tooltip handler
+A:OnGenerateBuffTooltip({}, {}, 1, { spell = true })
+CHECK(TOOLTIPS == 1, "buff tooltip built")
+local w = {}; A:OnGenerateBuffTooltip(w, w, 1, {})
+CHECK(TOOLTIPS == 1, "tooltip ignored for the container itself")
+
+-- options: switch target auras off
+SLASH("bezuf", "")
+CHECK(A.wndOptions.shown, "options open")
+CHECK(A.wndOptions:FindChild("TargetAurasCheck").checked == true, "target aura check reflects setting")
+local cb = A.wndOptions:FindChild("TargetAurasCheck"); cb.checked = false
+A:OnOptionChanged(cb, cb)
+CHECK(A.tSettings.bTargetAuras == false and not A.wndTargetBuffs.shown, "target auras can be switched off")
+
+-- unlock: aura rows show where they are even without units
+SLASH("bezuf", "unlock")
+CHECK(A.wndPlayerBuffs:FindChild("Label").shown and A.wndPlayerBuffs:FindChild("Backdrop").shown, "labels shown while unlocked")
+CHECK(A.wndPlayerBuffs.style.Moveable == true and A.wndPlayerBuffs.style.IgnoreMouse == false, "aura rows draggable while unlocked")
+SLASH("bezuf", "lock")
+CHECK(A.wndPlayerBuffs.style.IgnoreMouse == true, "aura rows let clicks through while locked")
+SLASH("bezuf", "reset")
+CHECK(A.wndToT.anchors[1] == -584 and A.wndTargetBuffs.anchors[2] == -342, "reset puts frames back")
+
+local saved = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
+CHECK(saved.nVersion == 2 and saved.tAnchors.PlayerBuffs ~= nil and saved.tAnchors.TargetDebuffs ~= nil, "aura row positions saved")
+CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Character) == nil, "nothing saved per character")
+'''
+
+lua.execute(MOCK)
+lua.execute(open(os.path.join(root, 'BezUnitFrames.lua'), encoding='utf-8').read())
+lua.execute(PLAY)
+errors = lua.globals().ERRORS
+print('checks:', lua.globals().CHECKS, 'errors:', errors)
+sys.exit(1 if errors else 0)

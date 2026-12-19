@@ -1,0 +1,41 @@
+# BezUnitFrames – unit frames for WildStar
+
+Player, target and target-of-target frames for the WildStar client **build 16042** (API 16) on
+the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Name="TargetFrame"/>`).
+
+> **Not tested in game yet.** Everything below runs in the smoke test against a mocked client.
+
+## Features
+
+- **Every buff and debuff** on the player and on the target, in four rows (player buffs,
+  player debuffs, target buffs, target debuffs). The rows use the client's own buff container,
+  so icons, stack counts, time left, the dispellable border and the tooltips work like in the
+  original frames. Right-click one of your own buffs to cancel it, where the game allows it.
+- **Cast bars with the spell name** for you and your target, with the seconds left on the right.
+  The name stays on a green bar for half a second after the cast ends, so short casts can be read.
+- The target cast bar is coloured by what the cast means: orange = normal cast, red = interrupt
+  telegraph, blue = evade telegraph, grey = cannot be interrupted. A badge shows the
+  **interrupt armor** (`IA 2`, `BREAK` when it is gone, `LOCKED` for infinite armor). When the
+  target is **vulnerable** the bar turns magenta and drains.
+- Health and shield, target of target (now next to the target frame), class resource bar.
+- Every frame and every aura row can be moved: `/bezuf unlock`, drag, `/bezuf lock`. While
+  unlocked the aura rows show a coloured backdrop and their name, so you can find them while empty.
+- Options window (`/bezuf` or the interface menu): switch each frame, cast bar and aura row on or off.
+
+## Commands
+
+| Command | Effect |
+|---|---|
+| `/bezuf` | Options window |
+| `/bezuf unlock` / `/bezuf lock` | Move frames / fix them |
+| `/bezuf reset` | Default positions |
+
+Updating from 1.1.0 moves the cast bars and the target-of-target frame to their new default
+places once (they changed size and position); the player, target and resource frames keep theirs.
+
+## Smoke test
+
+```
+pip install lupa
+python3 tools/smoke_test.py
+```

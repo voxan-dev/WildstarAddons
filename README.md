@@ -20,6 +20,7 @@ Only addons whose license permits redistribution are included.
 | BezMeter | voxan-dev | 1.1.0 | MIT | ☐ | Damage, healing and threat meter: flat class-colored bars, race against the boss, threat rope |
 | BezSuite | voxan-dev | 0.1.0 | MIT | ☐ | Several tools as one addon: modules on/off in one options window, one interface menu entry, groups other entries there |
 | BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Adds a search field to the vendor window |
+| BezUnitFrames | voxan-dev | 1.2.0 | MIT | ☐ | Player and target frames: every buff and debuff, cast bars with spell names, interrupt armor |
 | BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterable list of online players: level, class, guild, status, location |
 | EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Items, abilities, creatures, maps and lore of Nexus |
 | Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ | Save and switch your custom LAS |
