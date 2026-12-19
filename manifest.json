@@ -97,14 +97,14 @@
         "BezSCT"
       ],
       "author": "voxan-dev",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
         "BezSCT": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
-      "description": "Scrolling combat text: crits flash and stand out, shield and absorb parts of each hit as colored chips",
+      "description": "Scrolling combat text in the style of MikScrollingBattleText: three areas, arcs and other animations, sticky Pow crits, merged hits, alerts, shield and absorb chips",
       "category": "",
       "recommended": false,
       "tested16042": false
