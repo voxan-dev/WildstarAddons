@@ -92,6 +92,7 @@ Apollo = {
   RegisterAddon = function(a) ADDON = a end,
   RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
   RegisterEventHandler = function(e, f, o) handlers[e] = { f, o } end,
+  IsControlKeyDown = function() return CTRL end,
   GetGameFonts = function()
     return { { index = 0, name = "CRB_Pixel", face = "Pixel", size = 12 }, { index = 1, name = "CRB_HeaderGigantic", face = "Header", size = 48 },
              { index = 2, name = "CRB_Pixel", face = "Pixel", size = 12 }, { index = 3, name = "Nameplates", face = "Interface", size = 14 } }
@@ -111,6 +112,7 @@ XmlDoc = { CreateFromFile = function()
   DOC = d; return d end }
 ApolloTimer = { Create = function(n, r, f, o) timers[#timers + 1] = { f, o }; return {} end }
 Event_FireGenericEvent = function() end
+CTRL = false
 ChatSystemLib = { ChatChannel_System = 1, PostOnChannel = function(_, m) chat[#chat + 1] = m end }
 Unit = { CodeEnumCCState = { Vulnerability = 9 },
   CodeEnumCastBarType = { None = 0, Normal = 1, Telegraph_Backlash = 2, Telegraph_Evade = 3 } }
@@ -239,10 +241,33 @@ A:OnOptionChanged(cb, cb)
 CHECK(A.tSettings.bTargetAuras == false and not A.wndTargetBuffs.shown, "target auras can be switched off")
 
 -- unlock: aura rows show where they are even without units
+CURTARGET = nil; PLAYER.target = nil
+SLASH("bezuf", "unlock")
+CHECK(A.wndPlayerCast.shown and A.wndPlayerCast:FindChild("SpellName").text:find("PLAYER CAST BAR"), "player cast bar placeholder while unlocked")
+CHECK(A.wndTargetCast.shown and A.wndTargetCast:FindChild("SpellName").text:find("TARGET CAST BAR"), "target cast bar placeholder while unlocked")
+CHECK(A.wndTarget.shown and A.wndTarget:FindChild("Name").text:find("TARGET"), "target frame placeholder without target")
+CHECK(A.wndToT.shown, "target of target placeholder")
+PLAYER.cast = { "Shred", 2000, 500 }; TICK()
+CHECK(A.wndPlayerCast:FindChild("SpellName").text == "Shred", "real cast replaces placeholder")
+PLAYER.cast = nil
+-- Ctrl + mouse wheel: only that frame
+CTRL = false
+CHECK(A:OnFrameMouseWheel(A.wndPlayerCast, A.wndPlayerCast, 0, 0, 1) == false, "wheel without Ctrl does nothing")
+CTRL = true
+A:OnFrameMouseWheel(A.wndPlayerCast, A.wndPlayerCast, 0, 0, 1)
+A:OnFrameMouseWheel(A.wndPlayerCast, A.wndPlayerCast, 0, 0, 1)
+CHECK(math.abs(A.wndPlayerCast.scale - A.tSettings.nScale * 1.1) < 1e-6, "Ctrl+wheel up twice = +10 % on that frame")
+CHECK(A.wndTargetCast.scale == nil or A.wndTargetCast.scale == A.tSettings.nScale, "other frames keep their size")
+for i = 1, 40 do A:OnFrameMouseWheel(A.wndToT, A.wndToT, 0, 0, -1) end
+CHECK(A.tSettings.tScales.ToT == 0.5, "single frame size clamped at 50 %")
+CHECK(A.tSettings.tScales.PlayerCast == 1.1, "single frame size kept in settings")
+CTRL = false
 SLASH("bezuf", "unlock")
 CHECK(A.wndPlayerBuffs:FindChild("Label").shown and A.wndPlayerBuffs:FindChild("Backdrop").shown, "labels shown while unlocked")
 CHECK(A.wndPlayerBuffs.style.Moveable == true and A.wndPlayerBuffs.style.IgnoreMouse == false, "aura rows draggable while unlocked")
 SLASH("bezuf", "lock")
+for i = 1, 6 do TICK() end
+CHECK(not A.wndPlayerCast.shown and not A.wndTarget.shown, "placeholders gone when locked")
 CHECK(A.wndPlayerBuffs.style.IgnoreMouse == true, "aura rows let clicks through while locked")
 SLASH("bezuf", "reset")
 CHECK(A.wndToT.anchors[1] == -584 and A.wndTargetBuffs.anchors[2] == -342, "reset puts frames back")
@@ -289,6 +314,10 @@ CHECK(A.tSettings.strNameFont == nil and A.wndPlayer:FindChild("Name").font == "
 A.tSettings.strNameFont = "Nameplates"
 local saved = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
 CHECK(saved.nScale == 0.8, "scale saved")
+A.tSettings.tScales.PlayerCast = 1.1
+CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account).tScales.PlayerCast == 1.1, "single frame size saved")
+SLASH("bezuf", "scale reset")
+CHECK(next(A.tSettings.tScales) == nil and A.wndPlayerCast.scale == A.tSettings.nScale, "scale reset clears single sizes")
 CHECK(saved.strNameFont == "Nameplates", "font saved")
 CHECK(saved.nVersion == 2 and saved.tAnchors.PlayerBuffs ~= nil and saved.tAnchors.TargetDebuffs ~= nil, "aura row positions saved")
 CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Character) == nil, "nothing saved per character")

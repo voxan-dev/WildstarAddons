@@ -27,6 +27,12 @@ local ktCastLook = {
 	done = { "FF7CE8A0", "FF0B1A12" },        -- short afterglow when a cast ends
 }
 local knMinScale, knMaxScale = 0.5, 2.0
+local knWheelStep = 0.05
+-- Shown in a frame while the frames are unlocked and it has nothing to show, so it can be placed.
+local ktPlaceholder = {
+	Target = "TARGET", ToT = "TARGET OF TARGET",
+	PlayerCast = "PLAYER CAST BAR", TargetCast = "TARGET CAST BAR",
+}
 
 -- Text fields that follow the two font choices, with their original fonts from the XML.
 local ktFontFields = {
@@ -66,7 +72,8 @@ local ktDefaults = {
 	bLocked = true, bPlayer = true, bTarget = true, bTargetOfTarget = true,
 	bPlayerCast = true, bTargetCast = true, bResource = true,
 	bPlayerAuras = true, bTargetAuras = true,
-	nScale = 1.0,
+	nScale = 1.0,     -- all frames together (slider)
+	tScales = {},     -- per frame, Ctrl + mouse wheel; multiplies nScale
 	strNameFont = nil, strNumberFont = nil, -- nil = the original font of each field
 	tAnchors = {},
 }
@@ -133,9 +140,21 @@ local function ValidUnit(unit)
 	return unit ~= nil and (not unit.IsValid or unit:IsValid())
 end
 
-local function UpdateUnitFrame(frame, unit)
+local function ShowUnitPlaceholder(frame, strLabel)
+	frame:FindChild("Name"):SetText(strLabel .. "  -  drag me")
+	frame:FindChild("Health"):SetMax(1)
+	frame:FindChild("Health"):SetProgress(1)
+	frame:FindChild("HealthText"):SetText("Ctrl + mouse wheel: size")
+	frame:FindChild("ShieldText"):SetText("")
+	frame:Show(true, true)
+end
+
+local function UpdateUnitFrame(frame, unit, strPlaceholder)
 	if not frame then return end
-	if not ValidUnit(unit) then frame:Show(false, true); return end
+	if not ValidUnit(unit) then
+		if strPlaceholder then ShowUnitPlaceholder(frame, strPlaceholder) else frame:Show(false, true) end
+		return
+	end
 	local maximum = unit:GetMaxHealth() or 0
 	if maximum <= 0 then frame:Show(false, true); return end
 	local health = unit:GetHealth() or 0
@@ -230,7 +249,7 @@ local function ShowCastText(frame, name, time, color)
 end
 
 -- tState remembers the last cast so a finished cast stays readable for half a second.
-local function UpdateCastFrame(frame, unit, tState, bEnemyView)
+local function UpdateCastFrame(frame, unit, tState, bEnemyView, strPlaceholder)
 	if not frame then return end
 	local progress = frame:FindChild("Progress")
 	if not progress then frame:Show(false, true); return end
@@ -261,6 +280,16 @@ local function UpdateCastFrame(frame, unit, tState, bEnemyView)
 		return
 	end
 	tState.strName = nil
+	if strPlaceholder then
+		-- Unlocked and not casting: a sample bar to drag around.
+		progress:SetBarColor("884EBCCF")
+		progress:SetMax(1)
+		progress:SetProgress(0.65)
+		ShowCastText(frame, strPlaceholder .. "  -  drag me", "Ctrl+wheel", "FFF1FBFF")
+		if badge then badge:Show(false, true) end
+		frame:Show(true, true)
+		return
+	end
 	frame:Show(false, true)
 end
 
@@ -289,13 +318,14 @@ function BezUnitFrames:OnUpdate()
 	if not ValidUnit(player) then return end
 	local target = GameLib.GetTargetUnit()
 	local targetTarget = ValidUnit(target) and target:GetTarget() or nil
-	if self.tSettings.bPlayer then UpdateUnitFrame(self.wndPlayer, player) else self.wndPlayer:Show(false, true) end
-	if self.tSettings.bTarget then UpdateUnitFrame(self.wndTarget, target) else self.wndTarget:Show(false, true) end
-	if self.tSettings.bTargetOfTarget then UpdateUnitFrame(self.wndToT, targetTarget) else self.wndToT:Show(false, true) end
-	if self.tSettings.bPlayerCast then UpdateCastFrame(self.wndPlayerCast, player, self.tCast.PlayerCast, false) else self.wndPlayerCast:Show(false, true) end
-	local bEnemyView = ValidUnit(target) and target ~= player
-	if self.tSettings.bTargetCast then UpdateCastFrame(self.wndTargetCast, target, self.tCast.TargetCast, bEnemyView) else self.wndTargetCast:Show(false, true) end
 	local bUnlocked = not self.tSettings.bLocked
+	local function Placeholder(name) return bUnlocked and ktPlaceholder[name] or nil end
+	if self.tSettings.bPlayer then UpdateUnitFrame(self.wndPlayer, player) else self.wndPlayer:Show(false, true) end
+	if self.tSettings.bTarget then UpdateUnitFrame(self.wndTarget, target, Placeholder("Target")) else self.wndTarget:Show(false, true) end
+	if self.tSettings.bTargetOfTarget then UpdateUnitFrame(self.wndToT, targetTarget, Placeholder("ToT")) else self.wndToT:Show(false, true) end
+	if self.tSettings.bPlayerCast then UpdateCastFrame(self.wndPlayerCast, player, self.tCast.PlayerCast, false, Placeholder("PlayerCast")) else self.wndPlayerCast:Show(false, true) end
+	local bEnemyView = ValidUnit(target) and target ~= player
+	if self.tSettings.bTargetCast then UpdateCastFrame(self.wndTargetCast, target, self.tCast.TargetCast, bEnemyView, Placeholder("TargetCast")) else self.wndTargetCast:Show(false, true) end
 	if self.tSettings.bPlayerAuras then
 		UpdateAuraFrame(self.wndPlayerBuffs, player, bUnlocked)
 		UpdateAuraFrame(self.wndPlayerDebuffs, player, bUnlocked)
@@ -401,7 +431,7 @@ function BezUnitFrames:ApplySettings()
 		if frame then
 			frame:SetStyle("Moveable", not self.tSettings.bLocked)
 			frame:SetStyle("RequireMetaKeyToMove", self.tSettings.bLocked)
-			if frame.SetScale then frame:SetScale(self.tSettings.nScale) end
+			if frame.SetScale then frame:SetScale(self:GetFrameScale(name)) end
 		end
 	end
 	-- Aura rows are invisible until they hold an icon, so show where they are while unlocked.
@@ -436,6 +466,29 @@ function BezUnitFrames:SetScale(nScale)
 	self.tSettings.nScale = math.floor(nScale * 100 + 0.5) / 100
 	self:ApplySettings()
 	self:UpdateScaleLabel()
+end
+
+function BezUnitFrames:GetFrameScale(name)
+	local own = type(self.tSettings.tScales) == "table" and tonumber(self.tSettings.tScales[name]) or 1
+	return self.tSettings.nScale * own
+end
+
+-- Ctrl + mouse wheel over a frame changes the size of that frame only.
+function BezUnitFrames:OnFrameMouseWheel(wndHandler, wndControl, nX, nY, fScrollAmount)
+	if not (Apollo.IsControlKeyDown and Apollo.IsControlKeyDown()) then return false end
+	local strName
+	for _, name in ipairs(ktFrameNames) do
+		if self["wnd" .. name] == wndHandler then strName = name; break end
+	end
+	if not strName then return false end
+	if type(self.tSettings.tScales) ~= "table" then self.tSettings.tScales = {} end
+	local own = tonumber(self.tSettings.tScales[strName]) or 1
+	local step = (tonumber(fScrollAmount) or 0) > 0 and knWheelStep or -knWheelStep
+	own = math.max(knMinScale, math.min(knMaxScale, own + step))
+	own = math.floor(own * 100 + 0.5) / 100
+	self.tSettings.tScales[strName] = (own ~= 1) and own or nil
+	wndHandler:SetScale(self:GetFrameScale(strName))
+	return true
 end
 
 function BezUnitFrames:UpdateScaleLabel()
@@ -565,6 +618,8 @@ function BezUnitFrames:OnSlashCommand(_, arg)
 		self.tSettings.bLocked = true; self:ApplySettings(); self:Print("Frames locked.")
 	elseif command == "unlock" then
 		self.tSettings.bLocked = false; self:ApplySettings(); self:Print("Frames unlocked. Drag the frames to reposition them.")
+	elseif command == "scale reset" then
+		self.tSettings.tScales = {}; self:ApplySettings(); self:Print("Sizes of single frames reset.")
 	elseif command:match("^scale") then
 		local value = tonumber(command:match("^scale%s+(%d+)"))
 		if value then
@@ -580,7 +635,8 @@ function BezUnitFrames:OnSlashCommand(_, arg)
 		self.tSettings.strNameFont, self.tSettings.strNumberFont = nil, nil
 		self:ApplyFonts(); self:UpdateFontButtons(); self:Print("Fonts reset to the originals.")
 	elseif command == "reset" then
-		self.tSettings.tAnchors = {}; self:ResetPositions(); self:Print("Frame positions reset.")
+		self.tSettings.tAnchors = {}; self.tSettings.tScales = {}
+		self:ResetPositions(); self:ApplySettings(); self:Print("Frame positions and sizes reset.")
 	else self:ToggleOptions() end
 end
 

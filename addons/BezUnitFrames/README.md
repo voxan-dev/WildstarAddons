@@ -19,9 +19,11 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
   target is **vulnerable** the bar turns magenta and drains.
 - Health and shield, target of target (now next to the target frame), class resource bar.
 - Every frame and every aura row can be moved: `/bezuf unlock`, drag, `/bezuf lock`. While
-  unlocked the aura rows show a coloured backdrop and their name, so you can find them while empty.
+  unlocked the aura rows show a coloured backdrop and their name, and the cast bars, target and
+  target-of-target frames show a sample, so you can place them while nothing is cast or targeted.
 - **Scale** from 50 % to 200 % for all frames, cast bars and aura rows together: slider in the
-  options window or `/bezuf scale 120`. Each frame grows from its top-left corner, so you may
+  options window or `/bezuf scale 120`. **Single frames**: hold Ctrl and turn the mouse wheel over
+  a frame (5 % per step, on top of the overall scale). Each frame grows from its top-left corner, so you may
   want to move them afterwards (`/bezuf unlock`).
 - **Fonts**: pick any font of the client for names (unit names, spell names) and for numbers
   (health, shield, cast time, resource). The picker lists every font from `Apollo.GetGameFonts()`,
@@ -35,7 +37,8 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
 |---|---|
 | `/bezuf` | Options window |
 | `/bezuf unlock` / `/bezuf lock` | Move frames / fix them |
-| `/bezuf reset` | Default positions |
+| `/bezuf reset` | Default positions and sizes |
+| `/bezuf scale reset` | Sizes of single frames back to 100 % |
 | `/bezuf scale 120` | Scale in percent (50–200) |
 | `/bezuf fonts` / `/bezuf fonts numbers` | Font picker for names / numbers |
 | `/bezuf fonts reset` | Original fonts |
