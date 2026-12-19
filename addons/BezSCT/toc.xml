@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="BezSCT" APIVersion="16" Version="1.3.0" Description="Scrolling Combat Text (/bezsct) · DE / EN / FR">
+<Addon Name="BezSCT" APIVersion="16" Version="1.4.0" Description="Scrolling Combat Text (/bezsct) · DE / EN / FR">
   <Script Name="BezSCT.lua"/>
   <Form Name="BezSCT.xml"/>
 </Addon>

@@ -10,6 +10,8 @@ local translations = {
         width = "Width", height = "Height", direction = "Scroll direction", duration = "Duration",
         font = "Font", size = "Font size", damage = "Damage", heal = "Healing",
         name = "Ability name", icon = "Icon",
+        crit = "Critical hits", critSize = "Crit size", shield = "Shield", absorb = "Absorb",
+        critSizes = {"Normal", "Big", "Huge", "Mega"}, multi = "MULTI",
         directions = {"Up", "Down"}, toggle = {"Off", "On"},
         fonts = {"Regular", "Bold", "Italic", "Header"},
         colors = {"Coral", "Gold", "Mint", "Ice blue", "White", "Violet", "Orange", "Pink", "Turquoise"},
@@ -21,6 +23,8 @@ local translations = {
         width = "Breite", height = "Höhe", direction = "Scrollrichtung", duration = "Dauer",
         font = "Schriftart", size = "Schriftgröße", damage = "Schaden", heal = "Heilung",
         name = "Fähigkeitsname", icon = "Symbol",
+        crit = "Kritische Treffer", critSize = "Krit-Größe", shield = "Schild", absorb = "Absorption",
+        critSizes = {"Normal", "Groß", "Riesig", "Mega"}, multi = "MULTI",
         directions = {"Nach oben", "Nach unten"}, toggle = {"Aus", "An"},
         fonts = {"Normal", "Fett", "Kursiv", "Titel"},
         colors = {"Koralle", "Gold", "Mint", "Eisblau", "Weiß", "Violett", "Orange", "Rosa", "Türkis"},
@@ -32,6 +36,8 @@ local translations = {
         width = "Largeur", height = "Hauteur", direction = "Défilement", duration = "Durée",
         font = "Police", size = "Taille du texte", damage = "Dégâts", heal = "Soins",
         name = "Nom du sort", icon = "Icône",
+        crit = "Coups critiques", critSize = "Taille critique", shield = "Bouclier", absorb = "Absorption",
+        critSizes = {"Normal", "Grand", "Énorme", "Méga"}, multi = "MULTI",
         directions = {"Vers le haut", "Vers le bas"}, toggle = {"Non", "Oui"},
         fonts = {"Normal", "Gras", "Italique", "Titre"},
         colors = {"Corail", "Or", "Menthe", "Bleu glacier", "Blanc", "Violet", "Orange", "Rose", "Turquoise"},
@@ -50,6 +56,7 @@ end
 
 local L, fields
 local sizes = {9, 10, 11, 12, 14, 16}
+local swatches = {damage = true, heal = true, crit = true, shield = true, absorb = true}
 local colors = {"FF746D", "FFD468", "67F5A5", "76DEFF", "FFFFFF", "C39AFF", "FF9C53", "FF94CB", "42F0DF"}
 
 local function localizedFields()
@@ -63,6 +70,10 @@ local function localizedFields()
         {"size", L.size, 1, #sizes, 1, sizes},
         {"damage", L.damage, 1, #colors, 1},
         {"heal", L.heal, 1, #colors, 1},
+        {"crit", L.crit, 1, #colors, 1},
+        {"critsize", L.critSize, 1, #L.critSizes, 1, L.critSizes},
+        {"shield", L.shield, 1, #colors, 1},
+        {"absorb", L.absorb, 1, #colors, 1},
         {"name", L.name, 1, 2, 1, L.toggle},
         {"icon", L.icon, 1, 2, 1, L.toggle},
     }
@@ -73,6 +84,7 @@ local function defaults(i)
         x = i == 1 and -560 or 220, y = -140, width = 340, height = 260,
         direction = 1, duration = 20, font = 2, size = 5,
         damage = i, heal = 3, name = 2, icon = 2,
+        crit = 7, critsize = 2, shield = 4, absorb = 6,
     }
 end
 
@@ -122,7 +134,13 @@ function SCT:OnReady()
     Apollo.RegisterSlashCommand("bezsct", "OnConfigure", self)
     Apollo.RegisterSlashCommand("sct", "OnConfigure", self)
     Apollo.RegisterEventHandler("CombatLogDamage", "OnDamage", self)
+    Apollo.RegisterEventHandler("CombatLogDamageShields", "OnDamage", self)
+    Apollo.RegisterEventHandler("CombatLogMultiHit", "OnMultiHit", self)
+    Apollo.RegisterEventHandler("CombatLogMultiHitShields", "OnMultiHit", self)
+    Apollo.RegisterEventHandler("CombatLogTransference", "OnTransference", self)
     Apollo.RegisterEventHandler("CombatLogHeal", "OnHeal", self)
+    Apollo.RegisterEventHandler("CombatLogMultiHeal", "OnMultiHeal", self)
+    Apollo.RegisterEventHandler("CombatLogAbsorption", "OnAbsorption", self)
     Apollo.RegisterEventHandler("BezSCT_Toggle", "OnConfigure", self)
     Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "RegisterMenu", self)
     Apollo.RegisterEventHandler("CharacterCreated", "SuppressNumbers", self)
@@ -200,7 +218,7 @@ function SCT:BuildRows()
         local wnd = Apollo.LoadForm(self.doc, "Setting", self.options, self)
         wnd:SetAnchorOffsets(22, y, 442, y + 32)
         wnd:FindChild("Label"):SetText(f[2])
-        if f[6] or f[1] == "damage" or f[1] == "heal" then
+        if f[6] or swatches[f[1]] then
             local step = 288 / f[4]
             for j = 1, f[4] do
                 local btn = Apollo.LoadForm(self.doc, "Choice", wnd, self)
@@ -316,6 +334,33 @@ local function recycle(lane, index)
     table.insert(lane.pool, entry.wnd)
 end
 
+-- Crit sizes: 1 same font, 2 two steps larger, 3 and 4 the client's big header fonts
+-- (font name, line height in px).
+local bigFonts = {[3] = {"CRB_HeaderLarge_O", 40}, [4] = {"CRB_HeaderGigantic_O", 60}}
+
+local function lineHeight(c, size)
+    return sizes[size or c.size] * 2 + 8
+end
+
+local function critFont(c)
+    if c.critsize == 2 then
+        local bigger = math.min(c.size + 2, #sizes)
+        return fontName({font = c.font, size = bigger}), lineHeight(c, bigger)
+    end
+    local big = bigFonts[c.critsize]
+    if big then return big[1], big[2] end
+    return fontName(c), lineHeight(c)
+end
+
+local function chipFont(c)
+    local size = sizes[math.max(1, c.size - 2)]
+    return "CRB_Interface" .. size .. "_B", size * 2 + 4
+end
+
+local function withAlpha(alpha, index)
+    return ApolloColor.new(string.format("%02X%s", math.max(0, math.min(255, math.floor(alpha))), colors[index]))
+end
+
 function SCT:Preview(side)
     local spell = GameLib.GetCurrentClassInnateAbilitySpell()
     for i = 1, 2 do
@@ -324,63 +369,201 @@ function SCT:Preview(side)
             for j = #lane.active, 1, -1 do
                 if lane.active[j].preview then recycle(lane, j) end
             end
-            self:Add(i, "damage", 1248, true, spell, true)
-            self:Add(i, "heal", 536, false, spell, true)
+            self:Add(i, {kind = "absorb", amount = 800, spell = spell, preview = true})
+            self:Add(i, {kind = "heal", amount = 536, crit = true, spell = spell, preview = true})
+            self:Add(i, {kind = "damage", amount = 1248, shield = 300, absorb = 120, spell = spell, preview = true})
+            self:Add(i, {kind = "damage", amount = 312, multi = true, spell = spell, preview = true})
+            self:Add(i, {kind = "damage", amount = 2496, crit = true, spell = spell, preview = true})
         end
     end
 end
 
-function SCT:OnDamage(e)
-    self:Combat(e, "damage", (e.nDamageAmount or 0) + (e.nShield or 0))
+-- Combat log -------------------------------------------------------------------------------
+-- The amounts of one hit: nDamageAmount is what reached health, nShield what the shield took,
+-- nAbsorption (spelled nAbsorbtion in some docs) what an absorb took. The hit is their sum.
+
+local function amount(v)
+    return type(v) == "number" and math.abs(v) or 0
 end
 
-function SCT:OnHeal(e)
-    self:Combat(e, "heal", e.nHealAmount or 0)
+local function critical(e)
+    local results = GameLib.CodeEnumCombatResult
+    return results ~= nil and e.eCombatResult == results.Critical
 end
 
-function SCT:Combat(e, kind, amount)
+local function effect(name)
+    local types = Spell and Spell.CodeEnumSpellEffectType
+    return types and types[name]
+end
+
+-- 1 = incoming (the player is the target), 2 = outgoing (the player or a pet is the caster).
+local function side(caster, casterOwner, target)
     local player = GameLib.GetPlayerUnit()
-    if not player or amount <= 0 then return end
-    local i
-    if e.unitTarget == player then
-        i = 1
-    elseif e.unitCaster == player or e.unitCasterOwner == player then
-        i = 2
-    else
-        return
-    end
-    self:Add(i, kind, amount, e.eCombatResult == GameLib.CodeEnumCombatResult.Critical, e.splCallingSpell)
+    if not player then return end
+    if target == player then return 1 end
+    if caster == player or casterOwner == player then return 2 end
 end
 
-function SCT:Add(i, kind, amount, crit, spell, preview)
+function SCT:OnDamage(e, multi)
+    if type(e) ~= "table" then return end
+    local i = side(e.unitCaster, e.unitCasterOwner, e.unitTarget)
+    if not i then return end
+    local health, shield, absorb = amount(e.nDamageAmount), amount(e.nShield), amount(e.nAbsorption or e.nAbsorbtion)
+    local total = health + shield + absorb
+    if total <= 0 then return end
+    self:Add(i, {
+        kind = "damage", amount = total, crit = critical(e), spell = e.splCallingSpell,
+        shield = shield, absorb = absorb, blocked = health == 0, multi = multi,
+    })
+end
+
+function SCT:OnMultiHit(e)
+    self:OnDamage(e, true)
+end
+
+function SCT:OnHeal(e, multi)
+    if type(e) ~= "table" then return end
+    local i, value = side(e.unitCaster, e.unitCasterOwner, e.unitTarget), amount(e.nHealAmount)
+    if not i or value <= 0 then return end
+    local shields = e.eEffectType ~= nil and e.eEffectType == effect("HealShields")
+    self:Add(i, {
+        kind = shields and "shieldheal" or "heal", amount = value, crit = critical(e),
+        spell = e.splCallingSpell, multi = multi,
+    })
+end
+
+function SCT:OnMultiHeal(e)
+    self:OnHeal(e, true)
+end
+
+-- Damage to the target and heals for the caster (Stalker Nano Dart and others).
+function SCT:OnTransference(e)
+    if type(e) ~= "table" then return end
+    self:OnDamage(e)
+    local vitals = GameLib.CodeEnumVital or {}
+    for _, heal in ipairs(type(e.tHealData) == "table" and e.tHealData or {}) do
+        local value = amount(heal.nHealAmount)
+        local i = side(e.unitCaster, e.unitCasterOwner, heal.unitHealed or e.unitCaster)
+        local kind = (heal.eVitalType == nil or heal.eVitalType == vitals.Health) and "heal"
+            or heal.eVitalType == vitals.ShieldCapacity and "shieldheal"
+        if i and kind and value > 0 then
+            self:Add(i, {kind = kind, amount = value, crit = critical(e), spell = e.splCallingSpell})
+        end
+    end
+end
+
+-- An absorb shield placed on a unit.
+function SCT:OnAbsorption(e)
+    if type(e) ~= "table" then return end
+    local i, value = side(e.unitCaster, e.unitCasterOwner, e.unitTarget), amount(e.nAmount)
+    if i and value > 0 then
+        self:Add(i, {kind = "absorb", amount = value, spell = e.splCallingSpell})
+    end
+end
+
+-- Display -----------------------------------------------------------------------------------
+
+function SCT:Add(i, hit)
     local c, lane = self.config[i], self.lanes[i]
-    local font = fontName(c)
-    local h = sizes[c.size] * 2 + 8
-    local text = (kind == "heal" and "+" or i == 1 and "-" or "") .. amount .. (crit and "!" or "")
-    local icon = c.icon == 2 and spell and spell:GetIcon()
-    local name = c.name == 2 and spell and spell:GetName()
-    if preview and not spell then
+    local baseFont, h = fontName(c), lineHeight(c)
+    local font = baseFont
+    if hit.crit then font, h = critFont(c) end
+    h = math.max(h, lineHeight(c))
+    local kind = hit.kind
+    local color = c[({damage = "damage", heal = "heal", shieldheal = "shield", absorb = "absorb"})[kind]]
+    local shield, absorb = hit.shield or 0, hit.absorb or 0
+    if kind == "damage" and hit.crit then
+        color = c.crit
+    elseif kind == "damage" and hit.blocked then
+        color = shield > 0 and c.shield or c.absorb
+    end
+    local sign = (kind == "damage") and (i == 1 and "-" or "") or "+"
+    local text = sign .. hit.amount .. (hit.crit and "!" or "")
+
+    -- Chips: how much of the hit the shield and an absorb took, and the Multi-Hit mark.
+    local chips = {}
+    if kind == "damage" and not (hit.blocked and (shield == 0 or absorb == 0)) then
+        if shield > 0 then chips[#chips + 1] = {tostring(shield), c.shield} end
+        if absorb > 0 then chips[#chips + 1] = {tostring(absorb), c.absorb} end
+    end
+    if hit.multi then chips[#chips + 1] = {L.multi, color} end
+
+    local icon = c.icon == 2 and hit.spell and hit.spell:GetIcon()
+    local name = c.name == 2 and hit.spell and hit.spell:GetName()
+    if hit.preview and not hit.spell then
         if c.name == 2 then name = L.sample end
         if c.icon == 2 then icon = "BasicSprites:WhiteFill" end
     end
-    if name then text = text .. "  " .. name end
-    local pad = icon and icon ~= "" and h or 0
-    local width = math.min(c.width, Apollo.GetTextWidth(font, text) + pad + 6)
-    local x = math.floor((c.width - width) / 2)
+    if name == "" then name = nil end
+
+    local cFont, cHeight = chipFont(c)
+    cHeight = math.min(cHeight, h - 4)
+    local rail = hit.crit and 8 or 0
+    local pad = icon and icon ~= "" and lineHeight(c) or 0
+    local textWidth = Apollo.GetTextWidth(font, text) + 2
+    local need = rail * 2 + pad + textWidth
+    for _, chip in ipairs(chips) do
+        chip.width = Apollo.GetTextWidth(cFont, chip[1]) + 10
+        need = need + 4 + chip.width
+    end
+    if name then need = need + 10 + Apollo.GetTextWidth(baseFont, name) end
+    local width = math.min(c.width, need + 6)
+
     local wnd = table.remove(lane.pool) or Apollo.LoadForm(self.doc, "Entry", lane.wnd, self)
-    local image, label = wnd:FindChild("Icon"), wnd:FindChild("Text")
+    local flash, left, right = wnd:FindChild("Flash"), wnd:FindChild("RailL"), wnd:FindChild("RailR")
+    flash:Show(hit.crit and true or false)
+    left:Show(hit.crit and true or false)
+    right:Show(hit.crit and true or false)
+    if hit.crit then
+        flash:SetAnchorOffsets(0, 0, width, h)
+        flash:SetBGColor(withAlpha(190, color))
+        left:SetAnchorOffsets(0, 2, 3, h - 2)
+        right:SetAnchorOffsets(width - 3, 2, width, h - 2)
+        left:SetBGColor(tint(color))
+        right:SetBGColor(tint(color))
+    end
+
+    local x = rail
+    local image = wnd:FindChild("Icon")
     image:Show(pad > 0)
     if pad > 0 then
         image:SetSprite(icon)
-        image:SetAnchorOffsets(0, 3, h - 6, h - 3)
+        local top = math.floor((h - pad) / 2)
+        image:SetAnchorOffsets(x, top + 3, x + pad - 6, top + pad - 3)
+        x = x + pad
     end
-    label:SetAnchorOffsets(pad, 0, width, h)
+    local label = wnd:FindChild("Text")
+    label:SetAnchorOffsets(x, 0, math.min(width - rail, x + textWidth), h)
     label:SetFont(font)
-    label:SetTextColor(tint(c[kind]))
+    label:SetTextColor(tint(color))
     label:SetText(text)
+    x = x + textWidth
+    for n = 1, 3 do
+        local chip, box = chips[n], wnd:FindChild("Chip" .. n)
+        box:Show(chip ~= nil and x + 4 < width - rail)
+        if chip and x + 4 < width - rail then
+            local top = math.floor((h - cHeight) / 2)
+            box:SetAnchorOffsets(x + 4, top, math.min(width - rail, x + 4 + chip.width), top + cHeight)
+            box:SetBGColor(withAlpha(235, chip[2]))
+            local caption = box:FindChild("Caption")
+            caption:SetFont(cFont)
+            caption:SetText(chip[1])
+            x = x + 4 + chip.width
+        end
+    end
+    local title = wnd:FindChild("Name")
+    title:Show(name ~= nil)
+    if name then
+        title:SetAnchorOffsets(x + 10, 0, math.max(x + 10, width - rail), h)
+        title:SetFont(baseFont)
+        title:SetTextColor(tint(color))
+        title:SetText(name)
+    end
+
     table.insert(lane.active, 1, {
-        wnd = wnd, start = GameLib.GetGameTime(), duration = c.duration / 10,
-        h = h, x = x, width = width, preview = preview,
+        wnd = wnd, flash = hit.crit and flash, color = color,
+        start = GameLib.GetGameTime(), duration = c.duration / 10 * (hit.crit and 1.3 or 1),
+        h = h, x = math.floor((c.width - width) / 2), width = width, preview = hit.preview,
     })
     wnd:Show(true)
     self:OnTick()
@@ -407,7 +590,14 @@ function SCT:OnTick()
                 entry.distance = distance
                 edge = distance + entry.h
                 local y = c.direction == 1 and c.height - edge or distance
-                entry.wnd:SetAnchorOffsets(entry.x, y, entry.x + entry.width, y + entry.h)
+                local x = entry.x
+                if entry.flash then
+                    -- Crit: a bright flash that fades in under half a second and a short shake.
+                    local t = now - entry.start
+                    entry.flash:SetBGColor(withAlpha(190 * math.max(0, 1 - t / 0.45) + 40, entry.color))
+                    if t < 0.3 then x = x + math.floor(math.sin(t * 70) * 7 * (1 - t / 0.3) + 0.5) end
+                end
+                entry.wnd:SetAnchorOffsets(x, y, x + entry.width, y + entry.h)
                 entry.wnd:SetOpacity(math.min(1, (1 - age) * 4))
                 index = index + 1
                 busy = true

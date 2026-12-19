@@ -92,6 +92,24 @@
       "tested16042": false
     },
     {
+      "name": "BezSCT",
+      "folders": [
+        "BezSCT"
+      ],
+      "author": "voxan-dev",
+      "version": "1.4.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezSCT": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Scrolling combat text: crits flash and stand out, shield and absorb parts of each hit as colored chips",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
+    },
+    {
       "name": "BezSuite",
       "folders": [
         "BezSuite"
