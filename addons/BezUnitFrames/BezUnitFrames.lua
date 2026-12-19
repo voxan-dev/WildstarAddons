@@ -181,10 +181,31 @@ local function UpdateBadge(badge, unit, bEnemyView)
 	badge:Show(true, true)
 end
 
+-- Sets text (and colour) on a child window if it exists. Older layouts (1.1.0 XML) have no
+-- SpellName/Time/Badge children, so every lookup is guarded.
+local function SetChildText(frame, name, text, color)
+	local wnd = frame:FindChild(name)
+	if not wnd then return false end
+	if color then wnd:SetTextColor(color) end
+	wnd:SetText(text)
+	return true
+end
+
+local function ShowCastText(frame, name, time, color)
+	if not SetChildText(frame, "SpellName", name, color) then
+		-- Old layout: one centred text field.
+		SetChildText(frame, "Text", time ~= "" and (name .. "  " .. time) or name, color)
+		return
+	end
+	SetChildText(frame, "Time", time)
+end
+
 -- tState remembers the last cast so a finished cast stays readable for half a second.
 local function UpdateCastFrame(frame, unit, tState, bEnemyView)
 	if not frame then return end
 	local progress = frame:FindChild("Progress")
+	if not progress then frame:Show(false, true); return end
+	local badge = frame:FindChild("Badge")
 	local cast = ReadCast(unit, bEnemyView)
 	if cast then
 		local look = ktCastLook[cast.strLook] or ktCastLook.normal
@@ -193,10 +214,8 @@ local function UpdateCastFrame(frame, unit, tState, bEnemyView)
 		progress:SetBarColor(look[1])
 		progress:SetMax(cast.nDuration)
 		progress:SetProgress(cast.bDrain and cast.nRemaining or cast.nElapsed)
-		frame:FindChild("SpellName"):SetTextColor(look[2])
-		frame:FindChild("SpellName"):SetText(cast.strName)
-		frame:FindChild("Time"):SetText(FormatSeconds(cast.nRemaining))
-		UpdateBadge(frame:FindChild("Badge"), unit, bEnemyView and not cast.bDrain)
+		ShowCastText(frame, cast.strName, FormatSeconds(cast.nRemaining), look[2])
+		UpdateBadge(badge, unit, bEnemyView and not cast.bDrain)
 		frame:Show(true, true)
 		return
 	end
@@ -207,10 +226,8 @@ local function UpdateCastFrame(frame, unit, tState, bEnemyView)
 		progress:SetBarColor(look[1])
 		progress:SetMax(1)
 		progress:SetProgress(1)
-		frame:FindChild("SpellName"):SetTextColor(look[2])
-		frame:FindChild("SpellName"):SetText(tState.strName)
-		frame:FindChild("Time"):SetText("")
-		frame:FindChild("Badge"):Show(false, true)
+		ShowCastText(frame, tState.strName, "", look[2])
+		if badge then badge:Show(false, true) end
 		frame:Show(true, true)
 		return
 	end
@@ -223,6 +240,7 @@ end
 local function UpdateAuraFrame(frame, unit, bUnlocked)
 	if not frame then return end
 	local auras = frame:FindChild("Auras")
+	if not auras then frame:Show(false, true); return end
 	if ValidUnit(unit) then
 		-- Hand the unit over only when it changes; the container then keeps itself up to date.
 		local id = unit.GetId and unit:GetId() or unit
@@ -327,8 +345,8 @@ function BezUnitFrames:UpdateOptions()
 	w:FindChild("PlayerCheck"):SetCheck(self.tSettings.bPlayer)
 	w:FindChild("TargetCheck"):SetCheck(self.tSettings.bTarget)
 	w:FindChild("ToTCheck"):SetCheck(self.tSettings.bTargetOfTarget)
-	w:FindChild("PlayerAurasCheck"):SetCheck(self.tSettings.bPlayerAuras)
-	w:FindChild("TargetAurasCheck"):SetCheck(self.tSettings.bTargetAuras)
+	if w:FindChild("PlayerAurasCheck") then w:FindChild("PlayerAurasCheck"):SetCheck(self.tSettings.bPlayerAuras) end
+	if w:FindChild("TargetAurasCheck") then w:FindChild("TargetAurasCheck"):SetCheck(self.tSettings.bTargetAuras) end
 	w:FindChild("PlayerCastCheck"):SetCheck(self.tSettings.bPlayerCast)
 	w:FindChild("TargetCastCheck"):SetCheck(self.tSettings.bTargetCast)
 	w:FindChild("ResourceCheck"):SetCheck(self.tSettings.bResource)
@@ -354,7 +372,8 @@ function BezUnitFrames:ApplySettings()
 		local frame = self["wnd" .. name]
 		if frame then
 			for _, child in ipairs({ "Backdrop", "Stripe", "Label" }) do
-				frame:FindChild(child):Show(not self.tSettings.bLocked, true)
+				local wnd = frame:FindChild(child)
+				if wnd then wnd:Show(not self.tSettings.bLocked, true) end
 			end
 			frame:SetStyle("IgnoreMouse", self.tSettings.bLocked)
 		end

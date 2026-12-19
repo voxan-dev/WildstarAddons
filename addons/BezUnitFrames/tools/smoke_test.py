@@ -87,7 +87,8 @@ Apollo = {
   RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
   RegisterEventHandler = function(e, f, o) handlers[e] = { f, o } end,
   LoadForm = function(doc, name, parent, owner)
-    local def = FORMS[name]; assert(def, "no form " .. tostring(name))
+    local def = FORMS[name]
+    if not def then return nil end -- the client returns nil for an unknown form
     return build(def, nil, owner)
   end,
 }
@@ -239,9 +240,34 @@ CHECK(saved.nVersion == 2 and saved.tAnchors.PlayerBuffs ~= nil and saved.tAncho
 CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Character) == nil, "nothing saved per character")
 '''
 
-lua.execute(MOCK)
-lua.execute(open(os.path.join(root, 'BezUnitFrames.lua'), encoding='utf-8').read())
-lua.execute(PLAY)
-errors = lua.globals().ERRORS
-print('checks:', lua.globals().CHECKS, 'errors:', errors)
-sys.exit(1 if errors else 0)
+# Older forms layout (1.1.0 XML next to the new Lua, e.g. only the .lua was copied): must not crash.
+OLD_PLAY = r'''
+local A = ADDON
+A:OnLoad()
+DOC.cb[2][DOC.cb[1]](DOC.cb[2])
+PLAYER.cast = { "Shred", 2000, 500 }
+CURTARGET = TARGET; TARGET.cast = { "Magma Shard", 3000, 1000 }; TARGET.iamax = 2; TARGET.ia = 1
+TICK()
+CHECK(A.wndPlayerCast:FindChild("Text").text == "Shred  1.5s", "old layout: name and time in the one text field")
+PLAYER.cast = nil; TARGET.cast = nil; TICK()
+SLASH("bezuf", ""); SLASH("bezuf", "unlock"); SLASH("bezuf", "lock")
+CHECK(true, "old layout: options and lock run")
+'''
+
+
+def run(xml_forms, play):
+    global lua
+    lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
+    lua.globals().FORMS = tolua(xml_forms)
+    lua.execute(MOCK)
+    lua.execute(open(os.path.join(root, 'BezUnitFrames.lua'), encoding='utf-8').read())
+    lua.execute(play)
+    return lua.globals().CHECKS, lua.globals().ERRORS
+
+
+checks, errors = run(forms, PLAY)
+OLD_FORMS = os.path.join(os.path.dirname(__file__), 'old_layout_1.1.0.xml')
+old = {f.get('Name'): conv(f) for f in ET.parse(OLD_FORMS).getroot()}
+c2, e2 = run(old, OLD_PLAY)
+print('checks:', checks + c2, 'errors:', errors + e2)
+sys.exit(1 if errors + e2 else 0)
