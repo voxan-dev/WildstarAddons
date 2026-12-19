@@ -20,6 +20,9 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
 - Health and shield, target of target (now next to the target frame), class resource bar.
 - Every frame and every aura row can be moved: `/bezuf unlock`, drag, `/bezuf lock`. While
   unlocked the aura rows show a coloured backdrop and their name, so you can find them while empty.
+- **Scale** from 50 % to 200 % for all frames, cast bars and aura rows together: slider in the
+  options window or `/bezuf scale 120`. Each frame grows from its top-left corner, so you may
+  want to move them afterwards (`/bezuf unlock`).
 - Options window (`/bezuf` or the interface menu): switch each frame, cast bar and aura row on or off.
 
 ## Commands
@@ -29,6 +32,7 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
 | `/bezuf` | Options window |
 | `/bezuf unlock` / `/bezuf lock` | Move frames / fix them |
 | `/bezuf reset` | Default positions |
+| `/bezuf scale 120` | Scale in percent (50–200) |
 
 Updating from 1.1.0 moves the cast bars and the target-of-target frame to their new default
 places once (they changed size and position); the player, target and resource frames keep theirs.

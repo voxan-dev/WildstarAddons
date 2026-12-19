@@ -26,6 +26,7 @@ local ktCastLook = {
 	vulnerable = { "FFE040FF", "FFFFFFFF" },  -- target is vulnerable (Moment of Opportunity)
 	done = { "FF7CE8A0", "FF0B1A12" },        -- short afterglow when a cast ends
 }
+local knMinScale, knMaxScale = 0.5, 2.0
 local knAfterglowTicks = 5 -- 0.5 s at the 0.1 s update rate
 local ktFrameNames = { "Player", "Target", "ToT", "PlayerCast", "TargetCast", "Resource",
 	"PlayerBuffs", "PlayerDebuffs", "TargetBuffs", "TargetDebuffs" }
@@ -42,6 +43,7 @@ local ktDefaults = {
 	bLocked = true, bPlayer = true, bTarget = true, bTargetOfTarget = true,
 	bPlayerCast = true, bTargetCast = true, bResource = true,
 	bPlayerAuras = true, bTargetAuras = true,
+	nScale = 1.0,
 	tAnchors = {},
 }
 
@@ -345,6 +347,12 @@ function BezUnitFrames:UpdateOptions()
 	w:FindChild("PlayerCheck"):SetCheck(self.tSettings.bPlayer)
 	w:FindChild("TargetCheck"):SetCheck(self.tSettings.bTarget)
 	w:FindChild("ToTCheck"):SetCheck(self.tSettings.bTargetOfTarget)
+	local slider = w:FindChild("ScaleSlider")
+	if slider then
+		slider:SetMinMax(knMinScale * 100, knMaxScale * 100, 5)
+		slider:SetValue(math.floor(self.tSettings.nScale * 100 + 0.5))
+	end
+	self:UpdateScaleLabel()
 	if w:FindChild("PlayerAurasCheck") then w:FindChild("PlayerAurasCheck"):SetCheck(self.tSettings.bPlayerAuras) end
 	if w:FindChild("TargetAurasCheck") then w:FindChild("TargetAurasCheck"):SetCheck(self.tSettings.bTargetAuras) end
 	w:FindChild("PlayerCastCheck"):SetCheck(self.tSettings.bPlayerCast)
@@ -365,6 +373,7 @@ function BezUnitFrames:ApplySettings()
 		if frame then
 			frame:SetStyle("Moveable", not self.tSettings.bLocked)
 			frame:SetStyle("RequireMetaKeyToMove", self.tSettings.bLocked)
+			if frame.SetScale then frame:SetScale(self.tSettings.nScale) end
 		end
 	end
 	-- Aura rows are invisible until they hold an icon, so show where they are while unlocked.
@@ -392,6 +401,25 @@ function BezUnitFrames:OnOptionChanged(wndHandler, wndControl)
 	if key then self.tSettings[key] = wndControl:IsChecked(); self:OnUpdate() end
 end
 
+-- Scale of all frames, cast bars and aura rows together (50 % to 200 %).
+function BezUnitFrames:SetScale(nScale)
+	nScale = tonumber(nScale) or 1
+	nScale = math.max(knMinScale, math.min(knMaxScale, nScale))
+	self.tSettings.nScale = math.floor(nScale * 100 + 0.5) / 100
+	self:ApplySettings()
+	self:UpdateScaleLabel()
+end
+
+function BezUnitFrames:UpdateScaleLabel()
+	local label = self.wndOptions and self.wndOptions:FindChild("ScaleLabel")
+	if label then label:SetText(string.format("Scale %d%%", math.floor(self.tSettings.nScale * 100 + 0.5))) end
+end
+
+function BezUnitFrames:OnScaleChanged(wndHandler, wndControl, fNewValue)
+	if wndHandler ~= wndControl then return end
+	self:SetScale((tonumber(fNewValue) or 100) / 100)
+end
+
 function BezUnitFrames:OnLockToggle()
 	self.tSettings.bLocked = not self.tSettings.bLocked
 	self:ApplySettings()
@@ -409,6 +437,14 @@ function BezUnitFrames:OnSlashCommand(_, arg)
 		self.tSettings.bLocked = true; self:ApplySettings(); self:Print("Frames locked.")
 	elseif command == "unlock" then
 		self.tSettings.bLocked = false; self:ApplySettings(); self:Print("Frames unlocked. Drag the frames to reposition them.")
+	elseif command:match("^scale") then
+		local value = tonumber(command:match("^scale%s+(%d+)"))
+		if value then
+			self:SetScale(value / 100)
+			self:Print(string.format("Scale %d%%.", math.floor(self.tSettings.nScale * 100 + 0.5)))
+		else
+			self:Print("Usage: /bezuf scale 50-200 (percent)")
+		end
 	elseif command == "reset" then
 		self.tSettings.tAnchors = {}; self:ResetPositions(); self:Print("Frame positions reset.")
 	else self:ToggleOptions() end

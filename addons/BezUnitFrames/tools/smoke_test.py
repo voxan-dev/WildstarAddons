@@ -77,6 +77,9 @@ function Wnd:SetData(d) self.data = d end
 function Wnd:GetData() return self.data end
 function Wnd:SetAnchorOffsets(l, t, r, b) self.anchors = { l, t, r, b } end
 function Wnd:GetAnchorOffsets() return unpack(self.anchors) end
+function Wnd:SetScale(v) assert(type(v) == "number"); self.scale = v end
+function Wnd:SetMinMax(a, b, c) self.min, self.maxv, self.tick = a, b, c end
+function Wnd:SetValue(v) self.value = v end
 function Wnd:SetUnit(u)
   assert(self.cls == "BuffContainerWindow", "SetUnit on " .. self.cls)
   self.unit = u; self.setUnitCalls = (self.setUnitCalls or 0) + 1
@@ -235,7 +238,21 @@ CHECK(A.wndPlayerBuffs.style.IgnoreMouse == true, "aura rows let clicks through 
 SLASH("bezuf", "reset")
 CHECK(A.wndToT.anchors[1] == -584 and A.wndTargetBuffs.anchors[2] == -342, "reset puts frames back")
 
+-- scale: slider, slash command, limits, every frame scaled, label
+SLASH("bezuf", "")
+CHECK(A.wndOptions:FindChild("ScaleSlider").value == 100, "scale slider starts at 100")
+local sl = A.wndOptions:FindChild("ScaleSlider")
+A:OnScaleChanged(sl, sl, 130, 100)
+CHECK(A.tSettings.nScale == 1.3, "slider sets scale 1.3")
+CHECK(A.wndPlayer.scale == 1.3 and A.wndTargetBuffs.scale == 1.3 and A.wndResource.scale == 1.3, "all frames scaled")
+CHECK(A.wndOptions:FindChild("ScaleLabel").text == "Scale 130%", "scale label")
+CHECK(A.wndOptions.scale == nil, "options window itself not scaled")
+SLASH("bezuf", "scale 500")
+CHECK(A.tSettings.nScale == 2.0, "scale clamped to 200 %")
+SLASH("bezuf", "scale 80")
+CHECK(A.tSettings.nScale == 0.8 and A.wndToT.scale == 0.8, "slash command scale")
 local saved = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
+CHECK(saved.nScale == 0.8, "scale saved")
 CHECK(saved.nVersion == 2 and saved.tAnchors.PlayerBuffs ~= nil and saved.tAnchors.TargetDebuffs ~= nil, "aura row positions saved")
 CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Character) == nil, "nothing saved per character")
 '''
