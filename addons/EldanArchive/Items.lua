@@ -2,14 +2,18 @@
 -- Eldan Archive – Gegenstands-Datenbank
 -- Läuft über das generische Explorer-Panel (Explorer.lua): Liste links, Suche, Detail mit
 -- 3D-Vorschau am eigenen Charakter, Tooltip beim Überfahren.
+-- Holen-Leiste: Anzahl wählen und den Gegenstand per GM-Befehl "/c item add <ID> <Anzahl>"
+-- holen (nur GM-Konten auf Bezgelor; der Server prüft die Rechte).
 -----------------------------------------------------------------------------------------------
 require "Item"
+require "ChatSystemLib"
 
 local EldanArchive = Apollo.GetAddon("Eldan Archive")
 local L = EldanArchiveLocale.L
 
 local knScanMax     = 100000   -- höchste Item-ID, die geprüft wird
 local knScanPerTick = 2000     -- IDs pro Timer-Tick
+local knMaxCount    = 999      -- mehr nimmt /c item add nicht an einem Stück
 
 -- Textfarben je Qualität (Farbnamen des Clients)
 local ktQualityColor = {}
@@ -66,6 +70,18 @@ function tItemProvider.OnLoad(self, tPanel)
 	tPanel.bScanDone = false
 	tPanel.bSheathed = true
 	self.strItemPanelId = tPanel.strId
+
+	-- Holen-Leiste unter die Vorschau legen, die Vorschau dafür kürzer machen
+	local wDetail = tPanel.wnd:FindChild("Detail")
+	tPanel.wGive = Apollo.LoadForm(self.xmlDoc, "EA_ItemGive", wDetail, self)
+	if tPanel.wGive then
+		EldanArchiveLocale.LocalizeWindow(tPanel.wGive)
+		tPanel.wGive:FindChild("BtnGive"):SetTooltip(L("Items_GiveTip"))
+		tPanel.wGive:FindChild("BtnMinus"):SetTooltip(L("Items_StepTip"))
+		tPanel.wGive:FindChild("BtnPlus"):SetTooltip(L("Items_StepTip"))
+		local nL, nT, nR = tPanel.wPreview:GetAnchorOffsets()
+		tPanel.wPreview:SetAnchorOffsets(nL, nT, nR, -124)
+	end
 end
 
 function tItemProvider.OnOpen(self, tPanel)
@@ -162,6 +178,7 @@ function tItemProvider.OnSelect(self, tPanel, tEntry)
 	end
 
 	tPanel.wPreview:SetItem(item)
+	tPanel.tSelected = tEntry
 	tPanel.wDetailTitle:SetText(tEntry.label)
 	if tEntry.color then tPanel.wDetailTitle:SetTextColor(tEntry.color) end
 	tPanel.wDetailIcon:SetSprite(tEntry.icon or tItemProvider.strDefaultIcon)
@@ -189,7 +206,47 @@ function tItemProvider.OnTool(self, tPanel, strAction)
 		self:Items_ResetPreview(tPanel)
 		tPanel.wDetailTitle:SetText("")
 		tPanel.wDetailIcon:SetSprite("")
+		tPanel.tSelected = nil
 	end
+end
+
+-----------------------------------------------------------------------------------------------
+-- Holen-Leiste
+-----------------------------------------------------------------------------------------------
+local function ItemPanel(self)
+	local tPanel = self:GetPanel(self.strItemPanelId, true)
+	if tPanel and tPanel.wGive then return tPanel end
+end
+
+local function ReadCount(tPanel)
+	local n = tonumber(tPanel.wGive:FindChild("Count"):GetText()) or 1
+	return math.max(1, math.min(math.floor(n), knMaxCount))
+end
+
+local function StepCount(self, nSign)
+	local tPanel = ItemPanel(self)
+	if not tPanel then return end
+	local nStep = Apollo.IsShiftKeyDown() and 10 or 1
+	local n = ReadCount(tPanel) + nSign * nStep
+	if nSign > 0 and nStep == 10 and ReadCount(tPanel) == 1 then n = 10 end
+	tPanel.wGive:FindChild("Count"):SetText(tostring(math.max(1, math.min(n, knMaxCount))))
+end
+
+function EldanArchive:Items_OnCountMinus() StepCount(self, -1) end
+function EldanArchive:Items_OnCountPlus()  StepCount(self, 1)  end
+
+function EldanArchive:Items_OnGive()
+	local tPanel = ItemPanel(self)
+	if not tPanel then return end
+	local tEntry = tPanel.tSelected
+	if not tEntry then
+		self:GLX_SetStatus(tPanel, L("Items_PickFirst"))
+		return
+	end
+	local nCount = ReadCount(tPanel)
+	tPanel.wGive:FindChild("Count"):SetText(tostring(nCount))
+	ChatSystemLib.Command("/c item add " .. tEntry.id .. (nCount > 1 and (" " .. nCount) or ""))
+	self:GLX_SetStatus(tPanel, L("Items_Given", tostring(tEntry.label), nCount))
 end
 
 -----------------------------------------------------------------------------------------------
