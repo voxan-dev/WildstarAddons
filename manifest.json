@@ -20,6 +20,24 @@
       "tested16042": false
     },
     {
+      "name": "BezAmps",
+      "folders": [
+        "BezAmps"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezAmps": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "AMP finder next to the AMP window: search names and tooltip text, filter, star, highlight in the wheel",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
       "name": "BezBags",
       "folders": [
         "BezBags"

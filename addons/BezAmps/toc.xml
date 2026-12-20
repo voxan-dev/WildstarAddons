@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="BezAmps" Version="1.0.0" APIVersion="16" Author="voxan-dev" Description="AMP-Finder: Suchleiste neben dem AMP-Fenster. Sucht in Namen und Tooltip-Text, filtert nach Kategorie und Zustand, markiert Treffer im AMP-Rad und merkt sich Favoriten.">
+    <Script Name="BezAmps.lua"/>
+    <Form Name="BezAmps.xml"/>
+</Addon>

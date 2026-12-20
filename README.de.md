@@ -14,6 +14,7 @@ Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
 | Addon | Autor | Version | Lizenz | Getestet (16042) | Beschreibung |
 |---|---|---|---|---|---|
 | BezGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Gruppen- und Raidmitglieder als Punkte in Klassenfarben auf der Minimap |
+| BezAmps | voxan-dev | 1.0.0 | MIT | ☐ | AMP-Finder neben dem AMP-Fenster: Suche in Namen und Tooltip-Text, Filter nach Kategorie und Zustand, Merkliste, Treffer im Rad markiert |
 | BezBags | voxan-dev | 0.1.1 | MIT | ☐ | Flaches Taschenfenster: Suche, deutliche Qualitätsrahmen, Zerstören per Tastenkombi, Müll verkaufen |
 | BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instanz-Journal: Beute aus Abenteuern, Dungeons und Raids, mit Wunschliste |
 | BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Serverweite Gruppensuche für Dungeons, Abenteuer und Raids |
