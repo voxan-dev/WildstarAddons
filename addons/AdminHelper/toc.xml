@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="AdminHelper" Version="1.2.0" APIVersion="16" Author="voxan-dev" Description="GM-Kommandobruecke fuer Bezgelor: God Mode, Ziel-Schaden 1/10/40/100 %, Teleport-Ziele, Locs zum Kopieren, Items holen, Gebiete/Instanzen. DE/EN/FR.">
+    <Script Name="Locale.lua"/>
+    <Script Name="AdminHelper.lua"/>
+    <Form Name="AdminHelper.xml"/>
+</Addon>

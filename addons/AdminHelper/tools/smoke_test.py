@@ -1,6 +1,6 @@
 # Smoke test without the game:  python3 tools/smoke_test.py [addon-folder]
 # Needs: pip install lupa   (runs the addon in Lua 5.1 like the client)
-# Loads BezAdmin against mocked Apollo/window APIs, clicks through every page and checks the
+# Loads AdminHelper against mocked Apollo/window APIs, clicks through every page and checks the
 # commands it sends (god mode, damage tiers, quick buttons, teleports, items), the loc formats,
 # the clipboard text, saving and restoring, and that every XML event has a handler.
 import os, sys, xml.etree.ElementTree as ET
@@ -31,7 +31,7 @@ def tolua(v):
     return v
 
 
-forms = {f.get('Name'): conv(f) for f in ET.parse(os.path.join(root, 'BezAdmin.xml')).getroot()}
+forms = {f.get('Name'): conv(f) for f in ET.parse(os.path.join(root, 'AdminHelper.xml')).getroot()}
 lua.globals().FORMS = tolua(forms)
 
 MOCK = r'''
@@ -88,6 +88,7 @@ end
 function CLICK(w) FIRE(w, "ButtonSignal") end
 
 Apollo = {
+  GetString = function(n) return "Abbrechen" end,
   RegisterAddon = function(a) ADDON = a end,
   RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
   RegisterEventHandler = function() end,
@@ -130,7 +131,8 @@ Item = { GetDataFromId = function(id)
            GetItemQuality = function() return 4 end } end }
 '''
 lua.execute(MOCK)
-src = open(os.path.join(root, 'BezAdmin.lua'), encoding='utf-8').read()
+locale_src = open(os.path.join(root, 'Locale.lua'), encoding='utf-8').read()
+src = locale_src + '\n' + open(os.path.join(root, 'AdminHelper.lua'), encoding='utf-8').read()
 lua.execute(src)
 
 TEST = r'''
@@ -138,7 +140,7 @@ local A = ADDON
 A:OnLoad(); A:OnDocLoaded()
 local W = A.wndMain
 CHECK(W ~= nil, "main window loads")
-CHECK(SLASH["bza"] and SLASH["bezadmin"], "slash commands")
+CHECK(SLASH["ah"] and SLASH["adminhelper"], "slash commands")
 
 -- every event handler named in the XML exists
 local function walk(def)
@@ -148,7 +150,7 @@ end
 for _, f in pairs(FORMS) do walk(f) end
 
 local function last() return SENT[#SENT] end
-A:OnSlash("bza", ""); CHECK(W:IsShown(), "/bza opens")
+A:OnSlash("ah", ""); CHECK(W:IsShown(), "/ah opens")
 
 -- tabs
 CLICK(W:FindChild("TabTele"):FindChild("Btn"))
@@ -216,7 +218,7 @@ CLICK(W:FindChild("TeleList").children[1]:FindChild("BtnDel")); CHECK(#A.tTele =
 -- locs
 POS = { x = 10, y = 20.5, z = -30.25 }
 CLICK(W:FindChild("AddCell"):FindChild("Btn"))
-A:OnSlash("bza", "loc")
+A:OnSlash("ah", "loc")
 CHECK(#A.tLocs == 2, "two locs")
 local ll = W:FindChild("LocList")
 CHECK(ll.children[1]:FindChild("Text"):GetText() == "10 20.5 -30.25", "loc format 1")
@@ -294,7 +296,7 @@ CHECK(#B.tTele == 4 and B.tTele[1].name == "Bank" and B.nLocFmt == A.nLocFmt, "r
 B:OnRestore(3, { nLocFmt = 99, nPage = "x" }); CHECK(B.nLocFmt == 1 and B.nPage == 1 and #B.tTele == 0, "restore junk")
 
 -- slash toggles
-A:OnSlash("bza", ""); CHECK(not W:IsShown(), "/bza closes")
+A:OnSlash("ah", ""); CHECK(not W:IsShown(), "/ah closes")
 '''
 lua.execute(TEST)
 g = lua.globals()

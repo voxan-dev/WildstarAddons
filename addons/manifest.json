@@ -20,19 +20,19 @@
       "tested16042": false
     },
     {
-      "name": "BezAdmin",
+      "name": "AdminHelper",
       "folders": [
-        "BezAdmin"
+        "AdminHelper"
       ],
       "author": "voxan-dev",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezAdmin": "MIT"
+        "AdminHelper": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
-      "description": "GM toolbox for Bezgelor: god mode, target damage 1/10/40/100 %, saved teleports, locs to copy, item add",
+      "description": "GM toolbox for Bezgelor: god mode, target damage 1/10/40/100 %, saved teleports, locs to copy, item add, zone/instance teleports. DE/EN/FR.",
       "category": "",
       "recommended": false,
       "tested16042": false
