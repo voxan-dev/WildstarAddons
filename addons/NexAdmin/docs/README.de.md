@@ -28,6 +28,7 @@ passiert nichts.
 | **Teleports** | Aktuelle Position merken (Name optional) oder eine Zeile einfügen (`/c teleport coordinates x y z [Welt]`, die Zeile `Teleport here:` aus `/c script where` oder einfach Zahlen). Direkt umbenennen, nach oben schieben, löschen, **Hin!** springt hin | `/c teleport coordinates x y z [Welt]` |
 | **Locs** | Position festhalten; vier Schreibweisen (`x y z`, `x, y, z`, `{x, y, z}`, `/c tp`-Zeile); **Kopieren** legt eine Zeile in die Zwischenablage, **Alle kopieren** alle; **→ TP** macht ein Teleport-Ziel daraus. Behält die letzten 50 | – |
 | **Items** | Item-ID + Anzahl + **Holen!** (zeigt beim Tippen Name und Icon), oder Datacube-Befehle einfügen, **Lesen**, dann einzeln oder alle holen (NexItemAdd eingebaut) | `/c item add <ID> [Anzahl]` |
+| **Befehle** | Beliebige Befehlsliste einfügen, eine Zeile pro Befehl (`#` kommentiert eine Zeile aus); **Lesen**, dann mit **Nächster ▶** einzeln durchklicken; **Zurück** geht einen Schritt zurück (zum Wiederholen), **Überspringen** rückt ohne Senden weiter, **Leeren** macht die Liste leer. Zeigt Zähler, nächsten und übernächsten Befehl | was in der Zeile steht |
 
 Teleports, Locs, Loc-Format und Befehlsweg werden je Konto gespeichert.
 
@@ -53,6 +54,10 @@ Ausloggen, nach einem Relog kann die Anzeige also falsch sein. **Status** fragt 
 pip install lupa
 python3 tools/smoke_test.py
 ```
+
+Lädt das Addon gegen einen nachgebauten Client, klickt alle sechs Seiten durch und prüft jeden
+gesendeten Befehl, die Loc-Formate, den Zwischenablage-Text, Speichern/Laden und dass jedes
+XML-Ereignis eine Funktion hat.
 
 ## Lizenz
 

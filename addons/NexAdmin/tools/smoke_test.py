@@ -1,8 +1,8 @@
 # Smoke test without the game:  python3 tools/smoke_test.py [addon-folder]
 # Needs: pip install lupa   (runs the addon in Lua 5.1 like the client)
 # Loads NexAdmin against mocked Apollo/window APIs, clicks through every page and checks the
-# commands it sends (god mode, damage tiers, quick buttons, teleports, items), the loc formats,
-# the clipboard text, saving and restoring, and that every XML event has a handler.
+# commands it sends (god mode, damage tiers, quick buttons, teleports, items, the command queue),
+# the loc formats, the clipboard text, saving and restoring, and that every XML event has a handler.
 import os, sys, xml.etree.ElementTree as ET
 import lupa.lua51 as lupa51
 
@@ -283,6 +283,43 @@ for _, inst in ipairs(A._INSTANCES) do
   seen[inst.world] = true
 end
 CHECK(#A._INSTANCES == 25, "25 instances in data")
+CLICK(W:FindChild("TabAdmin"):FindChild("Btn"))
+
+-- Befehle: mehrere Zeilen einfuegen, dann einzeln durchklicken
+CLICK(W:FindChild("TabCmds"):FindChild("Btn"))
+CHECK(W:FindChild("PageCmds"):IsShown() and not W:FindChild("PageZones"):IsShown(), "tab Befehle")
+local cp = W:FindChild("PageCmds")
+CHECK(cp:FindChild("CmdCount"):GetText() == "0 / 0", "cmd count empty")
+CHECK(not cp:FindChild("BtnCmdNext").enabled, "next disabled when empty")
+W:FindChild("CmdInput"):SetText("death revive\n# Kommentar\n\n!event advance 420 1731 9\nscript where")
+CLICK(W:FindChild("BtnCmdRead"))
+CHECK(#A.tCmds == 3, "three commands read, comment/blank skipped")
+CHECK(cp:FindChild("CmdCount"):GetText() == "0 / 3", "count after read")
+CHECK(cp:FindChild("CmdCurrent"):GetText() == "Als Nächstes:  death revive", "shows next command")
+CHECK(cp:FindChild("CmdNext"):GetText() == "Danach:  !event advance 420 1731 9", "shows the one after")
+CHECK(not cp:FindChild("BtnCmdBack").enabled, "back disabled at start")
+local cl = cp:FindChild("CmdList")
+CHECK(#cl.children == 3 and cl.children[1]:FindChild("Mark"):GetText() == "▶", "current row marked")
+CLICK(cp:FindChild("NextCell"):FindChild("BtnCmdNext"))
+CHECK(last() == "/c death revive", "cmd next sends: " .. tostring(last()))
+CHECK(cp:FindChild("CmdCount"):GetText() == "1 / 3", "count after one")
+CHECK(cp:FindChild("CmdList").children[1]:FindChild("Mark"):GetText() == "✓", "sent row checked")
+CLICK(cp:FindChild("BtnCmdSkip"))
+CHECK(last() == "/c death revive", "skip does not send")
+CHECK(cp:FindChild("CmdCount"):GetText() == "2 / 3", "count after skip")
+CLICK(cp:FindChild("BtnCmdBack"))
+CHECK(cp:FindChild("CmdCount"):GetText() == "1 / 3", "back moves pointer back")
+CHECK(cp:FindChild("CmdCurrent"):GetText() == "Als Nächstes:  !event advance 420 1731 9", "back shows skipped command again")
+CLICK(cp:FindChild("NextCell"):FindChild("BtnCmdNext"))
+CHECK(last() == "/c event advance 420 1731 9", "resend after back: " .. tostring(last()))
+CLICK(cp:FindChild("NextCell"):FindChild("BtnCmdNext"))
+CHECK(last() == "/c script where", "last command sent")
+CHECK(cp:FindChild("CmdCount"):GetText() == "3 / 3", "all sent")
+CHECK(cp:FindChild("CmdCurrent"):GetText() == "Alle Befehle gesendet.", "done message")
+CHECK(not cp:FindChild("BtnCmdNext").enabled, "next disabled when done")
+CLICK(cp:FindChild("BtnCmdClear"))
+CHECK(#A.tCmds == 0 and W:FindChild("CmdInput"):GetText() == "", "clear empties list and box")
+CHECK(cp:FindChild("Empty"):IsShown(), "empty hint shown")
 CLICK(W:FindChild("TabAdmin"):FindChild("Btn"))
 
 -- save / restore
