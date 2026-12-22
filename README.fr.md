@@ -13,12 +13,12 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 
 | Addon | Auteur | Version | Licence | Testé (16042) | Description |
 |---|---|---|---|---|---|
-| BezGroupDots | voxan-dev | 1.3.2 | MIT | ☐ | Membres du groupe et du raid en points aux couleurs de classe sur la minicarte |
-| BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Journal d'instances : butin des aventures, donjons et raids, avec liste de souhaits |
-| BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Recherche de groupe sur tout le serveur pour donjons, aventures et raids |
-| BezMeter | voxan-dev | 1.0.0 | MIT | ☐ | Compteur de dégâts, de soins et de menace avec des barres plates aux couleurs de classe |
-| BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Ajoute un champ de recherche à la fenêtre du marchand |
-| BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Liste filtrable des joueurs en ligne : niveau, classe, guilde, statut, lieu |
+| NexGroupDots | voxan-dev | 1.3.2 | MIT | ☐ | Membres du groupe et du raid en points aux couleurs de classe sur la minicarte |
+| NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Journal d'instances : butin des aventures, donjons et raids, avec liste de souhaits |
+| NexLFG | voxan-dev | 1.1.1 | MIT | ☐ | Recherche de groupe sur tout le serveur pour donjons, aventures et raids |
+| NexMeter | voxan-dev | 1.0.0 | MIT | ☐ | Compteur de dégâts, de soins et de menace avec des barres plates aux couleurs de classe |
+| NexVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Ajoute un champ de recherche à la fenêtre du marchand |
+| NexWho | voxan-dev | 1.0.1 | MIT | ☐ | Liste filtrable des joueurs en ligne : niveau, classe, guilde, statut, lieu |
 | EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Objets, capacités, créatures, cartes et lore de Nexus |
 | Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ | Enregistrer et changer vos LAS personnalisés |
 | CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ | Remplacement complet de l'interface : cadres d'unité, plaques de nom, minicarte, ressources et plus |

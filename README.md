@@ -13,12 +13,12 @@ Only addons whose license permits redistribution are included.
 
 | Addon | Author | Version | License | Tested (16042) | Description |
 |---|---|---|---|---|---|
-| BezGroupDots | voxan-dev | 1.3.2 | MIT | ☐ | Group and raid members as class-colored dots on the minimap |
-| BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instance journal: loot of adventures, dungeons and raids, with wishlist |
-| BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
-| BezMeter | voxan-dev | 1.0.0 | MIT | ☐ | Damage, healing and threat meter with flat class-colored bars |
-| BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Adds a search field to the vendor window |
-| BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterable list of online players: level, class, guild, status, location |
+| NexGroupDots | voxan-dev | 1.3.2 | MIT | ☐ | Group and raid members as class-colored dots on the minimap |
+| NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instance journal: loot of adventures, dungeons and raids, with wishlist |
+| NexLFG | voxan-dev | 1.1.1 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
+| NexMeter | voxan-dev | 1.0.0 | MIT | ☐ | Damage, healing and threat meter with flat class-colored bars |
+| NexVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Adds a search field to the vendor window |
+| NexWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterable list of online players: level, class, guild, status, location |
 | EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Items, abilities, creatures, maps and lore of Nexus |
 | Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ | Save and switch your custom LAS |
 | CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ | Complete UI replacement: unit frames, nameplates, minimap, resources and more |
