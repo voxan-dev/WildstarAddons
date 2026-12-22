@@ -7,6 +7,8 @@
 --   God Mode      /c death god on|off        (world.death_rules)
 --   Schaden       /c script damage <Prozent> (world.scripts)
 --   Teleport      /c teleport coordinates <x> <y> <z> [Welt] (characters.teleport)
+--   Gebiete       /c teleport transmat <Name>  (benanntes Transmat-Terminal, z. B. Thayd)
+--   Instanzen     /c instance enter <WeltID> [veteran]  (Expedition/Dungeon/Abenteuer/Raid)
 --   Items         /c item add <ID> [Anzahl]  (characters.modify_items)
 --
 -- Befehlsweg wie BezItemAdd: ChatSystemLib.Command("/c ...") verarbeitet die Zeile wie eine
@@ -22,7 +24,7 @@ require "Item"
 
 local BezAdmin = {}
 
-local VERSION = "1.0.0"
+local VERSION = "1.1.0"
 local TICK = 0.6          -- Sekunden zwischen zwei Befehlen bei "Alle holen"
 local MAX_ITEMS = 100     -- mehr nimmt "Lesen" nicht auf
 local MAX_TELE = 60
@@ -43,6 +45,7 @@ local PAGES = {
 	{ tab = "TabTele",  page = "PageTele" },
 	{ tab = "TabLoc",   page = "PageLoc" },
 	{ tab = "TabItem",  page = "PageItem" },
+	{ tab = "TabZones", page = "PageZones" },
 }
 
 -- Schnellbefehle (nur Befehle, die es in Bezgelor gibt; Text ohne "/c")
@@ -56,6 +59,50 @@ local QUICK = {
 	{ label = "Absitzen",            cmd = "mount dismount",      color = C.mag, tip = "/c mount dismount" },
 	{ label = "Instanz verlassen",   cmd = "instance leave",      color = C.cya, tip = "/c instance leave" },
 	{ label = "Todesregeln",         cmd = "death status",        color = C.grey, tip = "/c death status" },
+}
+
+-- Hauptstaedte/Gebiete: Schnellzugriff auf echte, im Spiel benannte Transmat-Terminals
+-- (BindPoint.tbl, 62 Zeilen; der Server sucht den Namen selbst, auch als Praefix/Teilstring).
+-- Thayd, Gallow und Skywatch stehen so in apps/bezgelor_world/test/services/bind_point_test.exs
+-- (voxan-dev/bezgelor); Illium (Dominion-Hauptstadt) ist nicht im Repo belegt, aber ein
+-- falscher Name schlaegt nur harmlos fehl ("No Transmat Terminal called ...").
+local ZONES = {
+	{ label = "Thayd (Exile)",      name = "Thayd",    tip = "Exile-Hauptstadt, Algoroc. Bestätigt im Server-Code." },
+	{ label = "Illium (Dominion)",  name = "Illium",   tip = "Dominion-Hauptstadt, Deradune. Name nicht im Repo belegt – schlägt notfalls nur fehl." },
+	{ label = "Gallow, Algoroc",    name = "Gallow",   tip = "Bestätigt im Server-Code." },
+	{ label = "Skywatch",           name = "Skywatch", tip = "Bestätigt im Server-Code." },
+}
+
+-- Instanzen: Expeditionen, Dungeons, Abenteuer, Raids mit ihrer Welt-ID, aus
+-- voxan-dev/bezgelor apps/bezgelor_data/priv/data/instances/*.json (world_id je Datei).
+-- Betreten wie ein Spieler: `/c instance enter <WeltID> [veteran]` setzt am Eingang ab
+-- (apps/bezgelor_world/lib/bezgelor_world/instances/commands.ex) – keine geratenen Koordinaten.
+local INSTANCES = {
+	{ kind = "Expedition", name = "Infestation",                       world = 1232 },
+	{ kind = "Expedition", name = "Outpost M-13",                      world = 1319 },
+	{ kind = "Expedition", name = "Rage Logic",                        world = 1627 },
+	{ kind = "Expedition", name = "Space Madness",                     world = 2149 },
+	{ kind = "Expedition", name = "The Gauntlet",                      world = 2183 },
+	{ kind = "Expedition", name = "Deep Space Exploration",             world = 2188 },
+	{ kind = "Expedition", name = "Protostar's SuperMall-in-the-Sky",  world = 3094 },
+	{ kind = "Expedition", name = "They Came from Fragment Zero!",     world = 3180 },
+	{ kind = "Expedition", name = "Evil from the Ether",               world = 3404 },
+	{ kind = "Dungeon", name = "Stormtalon's Lair",                    world = 382 },
+	{ kind = "Dungeon", name = "Sanctuary of the Swordmaiden",         world = 1271 },
+	{ kind = "Dungeon", name = "Skullcano",                            world = 1263 },
+	{ kind = "Dungeon", name = "Ruins of Kel Voreth",                  world = 1336 },
+	{ kind = "Dungeon", name = "Protogames Academy",                   world = 3173 },
+	{ kind = "Dungeon", name = "Ultimate Protogames",                  world = 2980 },
+	{ kind = "Abenteuer", name = "The Malgrave Trail",                 world = 1181 },
+	{ kind = "Abenteuer", name = "The Hycrest Insurrection",           world = 1149 },
+	{ kind = "Abenteuer", name = "Crimelords of Whitevale",            world = 1323 },
+	{ kind = "Abenteuer", name = "The Siege of Tempest Refuge",        world = 1233 },
+	{ kind = "Abenteuer", name = "War of the Wilds",                   world = 1393 },
+	{ kind = "Abenteuer", name = "Bay of Betrayal",                    world = 3176 },
+	{ kind = "Raid", name = "Genetic Archives",                        world = 1462 },
+	{ kind = "Raid", name = "Datascape",                               world = 1333 },
+	{ kind = "Raid", name = "Redmoon Terror",                          world = 3032 },
+	{ kind = "Raid", name = "Initialization Core Y-83",                world = 3040 },
 }
 
 -- Schreibweisen fuer Locs
@@ -182,6 +229,8 @@ function BezAdmin:OnDocLoaded()
 		self.wndMain:FindChild("Dmg" .. pct):FindChild("Btn"):SetData(pct)
 	end
 	self:BuildQuick()
+	self:BuildZoneQuick()
+	self:BuildInstances()
 
 	Apollo.RegisterSlashCommand("bezadmin", "OnSlash", self)
 	Apollo.RegisterSlashCommand("bza", "OnSlash", self)
@@ -473,6 +522,74 @@ function BezAdmin:OnTeleDelete(wndHandler)
 end
 
 -----------------------------------------------------------------------------------------------
+-- Seite Gebiete: Hauptstädte/Zonen (Transmat) und Instanzen (Expeditionen, Dungeons, Abenteuer, Raids)
+-----------------------------------------------------------------------------------------------
+function BezAdmin:BuildZoneQuick()
+	local grid = self.wndMain:FindChild("ZoneQuickGrid")
+	grid:DestroyChildren()
+	local nCols, nRowH, nGap = 4, 36, 6
+	for i, z in ipairs(ZONES) do
+		local wnd = Apollo.LoadForm(self.xmlDoc, "BAZoneQuick", grid, self)
+		local col = (i - 1) % nCols
+		local row = math.floor((i - 1) / nCols)
+		wnd:SetAnchorPoints(col / nCols, 0, (col + 1) / nCols, 0)
+		wnd:SetAnchorOffsets(col == 0 and 0 or nGap / 2, row * (nRowH + nGap),
+			col == nCols - 1 and 0 or -nGap / 2, row * (nRowH + nGap) + nRowH)
+		wnd:FindChild("Label"):SetText(z.label)
+		wnd:FindChild("Edge"):SetBGColor(C.vio)
+		wnd:FindChild("Swatch"):SetBGColor("33" .. string.sub(C.vio, 3))
+		local btn = wnd:FindChild("Btn")
+		btn:SetData(i)
+		btn:SetTooltip(z.tip .. "  (/c teleport transmat " .. z.name .. ")")
+	end
+end
+
+function BezAdmin:OnZoneQuick(wndHandler)
+	local z = ZONES[wndHandler:GetData()]
+	if z then self:Send("teleport transmat " .. z.name) end
+end
+
+function BezAdmin:OnZoneGo()
+	local name = Trim(self.wndMain:FindChild("ZoneName"):GetText())
+	if name == "" then
+		self:SetStatus("Erst einen Namen eintippen (oder „Hier auflisten“ drücken).", C.ora)
+		return
+	end
+	self:Send("teleport transmat " .. name)
+end
+
+function BezAdmin:OnZoneHere()
+	self:Send("teleport transmat")
+end
+
+function BezAdmin:BuildInstances()
+	local list = self.wndMain:FindChild("InstList")
+	if not list then return end
+	list:DestroyChildren()
+	for i, inst in ipairs(INSTANCES) do
+		local wnd = Apollo.LoadForm(self.xmlDoc, "BAInstRow", list, self)
+		wnd:FindChild("Name"):SetText(inst.name)
+		wnd:FindChild("Info"):SetText(inst.kind .. "  ·  Welt " .. inst.world)
+		local tip = "/c instance enter " .. inst.world
+		wnd:FindChild("BtnNormal"):SetData(i)
+		wnd:FindChild("BtnNormal"):SetTooltip(tip)
+		wnd:FindChild("BtnVet"):SetData(i)
+		wnd:FindChild("BtnVet"):SetTooltip(tip .. " veteran")
+	end
+	list:ArrangeChildrenVert(0)
+end
+
+function BezAdmin:OnInstEnter(wndHandler)
+	local inst = INSTANCES[wndHandler:GetData()]
+	if inst then self:Send("instance enter " .. inst.world) end
+end
+
+function BezAdmin:OnInstVeteran(wndHandler)
+	local inst = INSTANCES[wndHandler:GetData()]
+	if inst then self:Send("instance enter " .. inst.world .. " veteran") end
+end
+
+-----------------------------------------------------------------------------------------------
 -- Seite Locs
 -----------------------------------------------------------------------------------------------
 function BezAdmin:LocText(l)
@@ -676,6 +793,8 @@ BezAdmin._ParseSpot = ParseSpot
 BezAdmin._ParseItems = ParseItems
 BezAdmin._Num = Num
 BezAdmin._VERSION = VERSION
+BezAdmin._ZONES = ZONES
+BezAdmin._INSTANCES = INSTANCES
 
 local BezAdminInst = BezAdmin:new()
 BezAdminInst:Init()

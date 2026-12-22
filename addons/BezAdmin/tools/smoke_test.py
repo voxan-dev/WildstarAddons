@@ -258,6 +258,33 @@ A[t.f](A); CHECK(last() == "/c item add 77", "second tick")
 A[t.f](A); CHECK(not t.on, "queue done")
 CHECK(W:FindChild("ItemList").children[3]:FindChild("BtnGet"):GetText() == "Geholt", "row marked")
 
+-- Gebiete (Hauptstädte/Zonen + Instanzen)
+CLICK(W:FindChild("TabZones"):FindChild("Btn"))
+CHECK(W:FindChild("PageZones"):IsShown() and not W:FindChild("PageItem"):IsShown(), "tab Gebiete")
+local zgrid = W:FindChild("ZoneQuickGrid")
+CHECK(#zgrid.children == 4, "four zone quick buttons")
+CLICK(zgrid.children[1]:FindChild("Btn")); CHECK(last() == "/c teleport transmat Thayd", "zone quick Thayd: " .. tostring(last()))
+CLICK(zgrid.children[2]:FindChild("Btn")); CHECK(last() == "/c teleport transmat Illium", "zone quick Illium")
+W:FindChild("ZoneName"):SetText("  Skywatch  "); CLICK(W:FindChild("BtnZoneGo"))
+CHECK(last() == "/c teleport transmat Skywatch", "zone go: " .. tostring(last()))
+W:FindChild("ZoneName"):SetText(""); n = #SENT; CLICK(W:FindChild("BtnZoneGo")); CHECK(#SENT == n, "zone go needs a name")
+CLICK(W:FindChild("BtnZoneHere")); CHECK(last() == "/c teleport transmat", "zone here lists current world")
+
+local il2 = W:FindChild("InstList")
+CHECK(#il2.children == 25, "25 instance rows")
+CHECK(il2.children[1]:FindChild("Name"):GetText() == "Infestation", "first instance row")
+CHECK(il2.children[1]:FindChild("Info"):GetText() == "Expedition  ·  Welt 1232", "first instance info")
+CLICK(il2.children[1]:FindChild("BtnNormal")); CHECK(last() == "/c instance enter 1232", "instance enter: " .. tostring(last()))
+CLICK(il2.children[1]:FindChild("BtnVet")); CHECK(last() == "/c instance enter 1232 veteran", "instance enter veteran")
+-- jede Welt-ID kommt nur einmal vor, kein Tippfehler-Duplikat
+local seen = {}
+for _, inst in ipairs(A._INSTANCES) do
+  CHECK(not seen[inst.world], "world id " .. inst.world .. " not duplicated")
+  seen[inst.world] = true
+end
+CHECK(#A._INSTANCES == 25, "25 instances in data")
+CLICK(W:FindChild("TabAdmin"):FindChild("Btn"))
+
 -- save / restore
 local s = A:OnSave(3)
 CHECK(A:OnSave(1) == nil, "only account save")
