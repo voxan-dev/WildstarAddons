@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="voxan-dev" APIVersion="16" Name="BezUnitFrames" Version="1.2.0" Description="Player and target frames with every buff and debuff and named cast bars">
-  <Script Name="BezUnitFrames.lua"/>
-  <Form Name="BezUnitFrames.xml"/>
-  <ReplaceAddon Name="TargetFrame"/>
-</Addon>

@@ -1,0 +1,184 @@
+-- Scenarios for tools/smoke_test.py
+local L, tPanels = nil, {}
+
+-- Start wie im Client: OnLoad -> XML geladen -> OnDocLoaded
+ADDON:OnLoad()
+PENDING_DOC.obj[PENDING_DOC.fn](PENDING_DOC.obj)
+local B = ADDON
+L = B.L
+CHECK(L.title == "Taschen", "German strings picked")
+for _, ev in ipairs({ "ToggleInventory", "InterfaceMenu_ToggleInventory", "InvokeVendorWindow", "CloseVendorWindow", "UpdateInventory", "GenericEvent_SplitItemStack" }) do
+  CHECK(EVENTS[ev] ~= nil, "event registered: " .. ev)
+end
+CHECK(SLASH.nb ~= nil, "slash /nb")
+local bMenu = false
+for _, f in ipairs(FIRED) do if f[1] == "InterfaceMenuList_NewAddOn" and f[3][1] == "InterfaceMenu_ToggleInventory" then bMenu = true end end
+CHECK(bMenu, "interface menu entry uses InterfaceMenu_ToggleInventory")
+
+-- Hilfsfunktionen
+local T = getmetatable(B).__index._test or B._test
+CHECK(T.FormatMoney(0, L.coins) == "0 K", "money 0: " .. T.FormatMoney(0, L.coins))
+CHECK(T.FormatMoney(123456, L.coins) == "12 G 34 S 56 K", "money 123456: " .. T.FormatMoney(123456, L.coins))
+CHECK(T.FormatMoney(1020050, L.coins) == "1 P 02 G 00 S", "money 1020050: " .. T.FormatMoney(1020050, L.coins))
+CHECK(#T.Words("  Rostige   Schraube ") == 2, "words split")
+
+-- Oeffnen mit B
+FIRE("ToggleInventory")
+local W = B.wndMain
+CHECK(W:IsShown(), "window opens on ToggleInventory")
+CHECK(W:FindChild("FreeText").text == "Frei 82 / 96", "free slots text: " .. W:FindChild("FreeText").text)
+CHECK(W:FindChild("JunkText").text == "Müll: 5 · 2 S 14 K", "junk line: " .. W:FindChild("JunkText").text)
+CHECK(W:FindChild("Cash").amount == 12481203, "money shown")
+CHECK(W:FindChild("BagBtn1").text == "+16", "bag slot count")
+CHECK(B.wndBag.boxes and B.wndBag.boxes >= 7, "boxes per row set: " .. tostring(B.wndBag.boxes))
+CHECK(B.wndBag.sort == false, "no sort by default")
+CHECK(W:FindChild("Search").prompt == L.prompt, "search prompt set")
+
+-- Rahmen-Ebene: ein Feld je Platz, Rahmen in Qualitaetsfarbe auf dem richtigen Feld
+CHECK(#B.tCells == 96, "96 cells: " .. #B.tCells)
+local cell5 = B.tCells[5]   -- Taschenplatz 4 = Augmented Chestplate (blau)
+CHECK(cell5:FindChild("EdgeT").shown and cell5:FindChild("EdgeT").bg == "ff2f8bff", "blue frame on slot 5: " .. tostring(cell5:FindChild("EdgeT").bg))
+CHECK(cell5:FindChild("EdgeT").ao[4] == 3, "frame 3 px by default")
+CHECK(not B.tCells[20]:FindChild("EdgeT").shown, "empty slot has no frame")
+local ov = W:FindChild("Overlay")
+CHECK(ov.parent == B.wndBag, "overlay is a child of the bag window (drawn above the icons)")
+local cols = B.wndBag.boxes
+local c = B.tCells[cols + 1]
+local nW = W:FindChild("GridPane"):GetWidth()
+CHECK(c.ao[1] == 0 and c.ao[2] == math.floor(nW / cols + 0.5), "second row starts one pitch down: " .. c.ao[2])
+local last = B.tCells[cols]
+CHECK(last.ao[3] == nW, "cells spread over the full grid width like the client: " .. last.ao[3] .. " / " .. nW)
+table.insert(tPanels, SNAPSHOT(W, 20))
+
+-- Suche wie NexVendorSearch: mehrere Woerter, alle muessen passen
+B:SetSearch("rusty bolt")
+CHECK(B.wndBag.sort == true and B.wndBag.comparer ~= nil, "search turns on sort with comparer")
+CHECK(W:FindChild("SearchInfo").text == "2 Treffer", "hits: " .. W:FindChild("SearchInfo").text)
+CHECK(B.tCells[1]:FindChild("Dim").shown == false and B.tCells[2]:FindChild("Dim").shown == false, "hits first, not dimmed")
+CHECK(B.tCells[3]:FindChild("Dim").shown == true, "non-hit dimmed")
+CHECK(B.tCells[50]:FindChild("Dim").shown == true, "empty slot dimmed while searching")
+B:SetSearch("bolt cloth")
+CHECK(W:FindChild("SearchInfo").text == "Keine Treffer", "all words must match")
+B:SetSearch("junk")
+CHECK(W:FindChild("SearchInfo").text == "5 Treffer", "category matches: " .. W:FindChild("SearchInfo").text)
+table.insert(tPanels, SNAPSHOT(W, 430))
+B:OnSearchEscape()
+CHECK(#B.tWords == 0 and B.wndBag.sort == false, "Esc clears search")
+
+-- Sortierung: Qualitaet -> lila zuerst, Rahmen-Ebene folgt
+for _ = 1, 2 do B:OnSortClick(W:FindChild("BtnSort"), W:FindChild("BtnSort"), 0) end
+CHECK(B.tSettings.strSort == "quality", "sort cycles to quality")
+CHECK(B.tCells[1]:FindChild("EdgeT").bg == "ffb65cff", "purple first when sorting by quality")
+for _ = 1, 3 do B:OnSortClick(W:FindChild("BtnSort"), W:FindChild("BtnSort"), 0) end
+CHECK(B.tSettings.strSort == "slot" and B.wndBag.sort == false, "sort cycles back to bag order")
+
+-- Verkaufen: ohne Haendler nur Hinweis
+local wndSell = W:FindChild("BtnSellJunk")
+B:OnSellJunkClick(wndSell, wndSell)
+CHECK(SOLDJUNK == 0 and PRINTED[#PRINTED] == L.needVendor, "no sale without vendor")
+FIRE("InvokeVendorWindow")
+B:OnSellJunkClick(wndSell, wndSell)
+CHECK(SOLDJUNK == 1, "SellJunkToVendor called at vendor")
+CHECK(wndSell.bg == "ffff6b5a", "sell button active at vendor")
+FIRE("CloseVendorWindow")
+CHECK(wndSell.bg == "ff2a2020", "sell button dim after vendor closes")
+
+-- Loesch-Kombi: ohne Tasten fangen die Felder nichts ab
+local hit5 = cell5:FindChild("Hit")
+CHECK(hit5.styles.IgnoreMouse == true, "cells ignore mouse without combo")
+KEYS.ctrl, KEYS.alt = true, true
+TICK()
+CHECK(hit5.styles.IgnoreMouse == false, "cells catch clicks while Ctrl+Alt held")
+CHECK(B.tCells[20]:FindChild("Hit").styles.IgnoreMouse == true, "empty cells never catch clicks")
+CHECK(W:FindChild("SearchInfo").text == L.comboHint, "combo hint shown")
+B:OnCellClick(hit5, hit5, GameLib.CodeEnumInputMouse.Left)
+CHECK(not B.wndDelete:IsShown(), "left click does nothing")
+B:OnCellClick(hit5, hit5, GameLib.CodeEnumInputMouse.Right)
+local item5 = INVENTORY[5].itemInBag
+CHECK(B.wndDelete:IsShown(), "combo + right-click opens destroy button")
+local btn = B.wndDelete:FindChild("DeleteBtn")
+CHECK(btn.action[1] == 7 and btn.action[2] == item5.id, "destroy button armed with DeleteItem + inventory id")
+local dl, dt = B.wndDelete:Rect()
+local bl, bt, br, bb = btn:Rect()
+CHECK(math.abs((bl + br) / 2 - 600) <= 1 and math.abs((bt + bb) / 2 - 400) <= 1, string.format("destroy button under the mouse (%d,%d)", (bl + br) / 2, (bt + bb) / 2))
+B:OnDeleteCancel()
+KEYS.ctrl, KEYS.alt = false, false
+TICK()
+CHECK(hit5.styles.IgnoreMouse == true, "cells release mouse after keys up")
+-- andere Kombi
+B.tSettings.strCombo = "ctrl+shift"
+KEYS.ctrl, KEYS.alt = true, true
+TICK()
+CHECK(hit5.styles.IgnoreMouse == true, "Ctrl+Alt does nothing when combo is Ctrl+Shift")
+KEYS.alt, KEYS.shift = false, true
+TICK()
+CHECK(hit5.styles.IgnoreMouse == false, "Ctrl+Shift works when chosen")
+KEYS.ctrl, KEYS.shift = false, false
+TICK()
+B.tSettings.strCombo = "ctrl+alt"
+
+-- Ziehen in die Welt: Nachfrage wie bei Carbine
+B:OnBagDragDropCancel(nil, nil, "DDBagItem", 4, Apollo.DragDropCancelReason.ClickedOnWorld)
+CHECK(B.wndDelete:IsShown() and btn.action[2] == 4, "drag to world asks to destroy")
+B:OnDeleteConfirm()
+CHECK(not B.wndDelete:IsShown(), "dialog closes after destroy")
+
+-- Optionen
+local opt = B.wndOptions
+B:OnOptionsClick(W:FindChild("BtnOptions"), W:FindChild("BtnOptions"))
+CHECK(opt:IsShown(), "options open")
+CHECK(opt:FindChild("OptCombo").text:find("Strg%+Alt") ~= nil, "combo option text: " .. opt:FindChild("OptCombo").text)
+B:OnOptionClick(opt:FindChild("OptBorder"), opt:FindChild("OptBorder"), 0)
+CHECK(B.tSettings.nBorder == 1 and cell5:FindChild("EdgeL").ao[3] == 1, "frame width cycles to 1")
+B:OnOptionClick(opt:FindChild("OptBorder"), opt:FindChild("OptBorder"), 1)
+CHECK(B.tSettings.nBorder == 3 and cell5:FindChild("EdgeL").ao[3] == 3, "frame width back to 3")
+B:OnOptionClick(opt:FindChild("OptSize"), opt:FindChild("OptSize"), 0)
+CHECK(B.tSettings.nSquare == 44 and B.wndBag.square == 44, "slot size 44")
+B:OnOptionClick(opt:FindChild("OptCombo"), opt:FindChild("OptCombo"), 1)
+CHECK(B.tSettings.strCombo == "off", "combo cycles back to off")
+B:OnOptionClick(opt:FindChild("OptCombo"), opt:FindChild("OptCombo"), 0)
+B:OnOptionsClick(W:FindChild("BtnOptions"), W:FindChild("BtnOptions"))
+
+-- Scrollen: die Ebene haengt im Raster, Hoehe = alle Zeilen
+CHECK(B.wndCells.ao[2] == 0 and B.wndCells.ao[4] == B.nRowsHeight, "overlay spans all rows")
+
+-- Stapel teilen
+FIRE("GenericEvent_SplitItemStack", INVENTORY[9].itemInBag)
+local sv = B.wndSplit:FindChild("SplitValue")
+CHECK(B.wndSplit:IsShown() and sv.min == 1 and sv.max == 39 and sv.value == 20, "split dialog")
+B:OnSplitConfirm(B.wndSplit:FindChild("SplitOk"), B.wndSplit:FindChild("SplitOk"))
+CHECK(SPLIT and SPLIT[1] == INVENTORY[9].itemInBag and SPLIT[2] == 20, "StartSplitStack called")
+
+-- Inventar aendert sich: Neuaufbau ueber Timer
+table.insert(INVENTORY, { itemInBag = ITEM("Shiny Gem", { q = 6, fam = 4, catName = "Gem", price = 900 }), nBagSlot = 20 })
+FIRE("UpdateInventory")
+TICK()
+CHECK(B.tCells[21]:FindChild("EdgeT").bg == "ffff9a1f", "new orange item framed after update")
+
+-- Speichern / Laden
+local tSave = B:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
+CHECK(tSave.nBorder == 3 and tSave.nSquare == 44 and tSave.strCombo == "ctrl+alt", "settings saved")
+B.tSettings.nBorder = 1
+B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tSave)
+CHECK(B.tSettings.nBorder == 3, "settings restored")
+B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { nBorder = 9, strCombo = "evil" })
+CHECK(B.tSettings.nBorder == 3 and B.tSettings.strCombo == "ctrl+alt", "bad saved values ignored")
+
+-- Schliessen
+B.tSettings.nBorder, B.tSettings.nSquare = 3, 40
+B:RefreshAll()
+FIRE("ToggleInventory")
+CHECK(not W:IsShown() and B.wndBag.seen, "closes and marks items seen")
+
+-- Vorschau mit Haendler offen und Ctrl+Alt gedrueckt
+FIRE("InvokeVendorWindow")
+KEYS.ctrl, KEYS.alt = true, true
+TICK()
+B:OnCellClick(hit5, hit5, GameLib.CodeEnumInputMouse.Right)
+local p3 = SNAPSHOT(W, 840)
+local dl2, dt2 = B.wndDelete:Rect()
+B.wndDelete.ap = { 0, 0, 0, 0 }; B.wndDelete.ao = { 840 + 60, 300, 840 + 300, 374 }
+local out = {}
+p3 = p3 .. "\n" .. SNAPSHOT_RAW(B.wndDelete)
+table.insert(tPanels, p3)
+PREVIEW_HTML = PREVIEW(tPanels)
