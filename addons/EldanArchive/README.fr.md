@@ -10,7 +10,7 @@ L'addon utilise uniquement les graphismes et icônes d'origine du client WildSta
 
 | Section | Contenu |
 |---|---|
-| **Base d'objets** | Tous les objets du client, par catégorie, avec recherche (nom ou ID), couleurs de qualité, infobulle au survol et aperçu 3D sur votre personnage. Maj+clic publie un lien dans le chat. |
+| **Base d'objets** | Tous les objets du client, par catégorie, avec recherche (nom ou ID), couleurs de qualité, infobulle au survol et aperçu 3D sur votre personnage. Maj+clic publie un lien dans le chat. Les MJ sur Bezgelor choisissent une quantité et obtiennent l’objet avec le bouton « Obtenir » (/c item add). |
 | **Visionneuse de créatures** | Modèles 3D des unités proches, des créatures des Archives galactiques ou de n'importe quel ID ; afficher la cible, faire pivoter, historique. |
 | **Cartographe du Nexus** | Toutes les cartes de zone, centrées et ajustées ; aller à la zone actuelle. |
 | **Base de compétences** | Toutes les compétences par classe, avec recherche, détails (incantation, recharge, portée, coût, description) et infobulle du jeu. |

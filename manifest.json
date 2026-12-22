@@ -20,6 +20,24 @@
       "tested16042": false
     },
     {
+      "name": "BezAdmin",
+      "folders": [
+        "BezAdmin"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "BezAdmin": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "GM toolbox for Bezgelor: god mode, target damage 1/10/40/100 %, saved teleports, locs to copy, item add",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
+    },
+    {
       "name": "BezBags",
       "folders": [
         "BezBags"
@@ -151,14 +169,14 @@
         "EldanArchive"
       ],
       "author": "voxan-dev",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
         "EldanArchive": "MIT"
       },
       "source": "original",
-      "description": "Items, abilities, creatures, maps and lore of Nexus",
+      "description": "Items, abilities, creatures, maps and lore of Nexus; GMs get items by click",
       "category": "",
       "recommended": true,
       "tested16042": false

@@ -10,7 +10,7 @@ The addon uses only the original WildStar client art and icons and is available 
 
 | Section | Contents |
 |---|---|
-| **Item Database** | Every item in the client, by category, with search (name or ID), quality colours, tooltip on hover and a 3D preview on your own character. Shift-click posts a link to chat. |
+| **Item Database** | Every item in the client, by category, with search (name or ID), quality colours, tooltip on hover and a 3D preview on your own character. Shift-click posts a link to chat. GMs on Bezgelor pick an amount and get the item with the “Get item” button (/c item add). |
 | **Creature Viewer** | 3D models of nearby units, creatures from the Galactic Archive or any creature ID; show current target, rotate, history. |
 | **Nexus Cartographer** | Every zone map, centred and fitted; jump to the current zone. |
 | **Ability Database** | All abilities by class, with search, details (cast time, cooldown, range, cost, description) and the game tooltip. |

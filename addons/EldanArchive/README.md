@@ -10,7 +10,7 @@ Das Addon nutzt ausschließlich die Original-Grafiken und -Icons des WildStar-Cl
 
 | Bereich | Inhalt |
 |---|---|
-| **Gegenstands-Datenbank** | Alle Gegenstände des Clients, nach Kategorie, mit Suche (Name oder ID), Qualitätsfarben, Tooltip beim Überfahren und 3D-Vorschau am eigenen Charakter. Umschalt-Klick postet einen Link in den Chat. |
+| **Gegenstands-Datenbank** | Alle Gegenstände des Clients, nach Kategorie, mit Suche (Name oder ID), Qualitätsfarben, Tooltip beim Überfahren und 3D-Vorschau am eigenen Charakter. Umschalt-Klick postet einen Link in den Chat. GMs auf Bezgelor wählen eine Anzahl und holen den Gegenstand mit „Holen“ (/c item add). |
 | **Kreaturen-Betrachter** | 3D-Modelle von Einheiten in der Nähe, von Kreaturen aus dem Galaktischen Archiv oder per beliebiger Kreatur-ID; aktuelles Ziel anzeigen, drehen, Verlauf. |
 | **Nexus-Kartograph** | Jede Zonenkarte, zentriert und eingepasst; Sprung zur aktuellen Zone. |
 | **Fähigkeiten-Datenbank** | Alle Fähigkeiten nach Klasse, mit Suche, Details (Zauberzeit, Abklingzeit, Reichweite, Kosten, Beschreibung) und Spiel-Tooltip. |
