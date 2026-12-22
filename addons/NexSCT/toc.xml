@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="NexSCT" APIVersion="16" Version="1.5.0" Description="Scrolling Combat Text (/nexsct) · DE / EN / FR">
+  <Script Name="NexSCT.lua"/>
+  <Form Name="NexSCT.xml"/>
+</Addon>

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="voxan" APIVersion="16" Name="NexGroupDots" Version="1.3.1" Description="Group and raid members as class-colored dots on the minimap">
+<Addon Author="voxan" APIVersion="16" Name="NexGroupDots" Version="2.0.0" Description="Now part of NexSuite. This version only hands your settings over to NexSuite; remove the folder afterwards.">
   <Script Name="NexGroupDots.lua"/>
-  <Form Name="NexGroupDots.xml"/>
 </Addon>

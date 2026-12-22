@@ -1,5 +1,10 @@
 # NexGroupDots
 
+> **Ab 2.0.0 Teil von [NexSuite](../NexSuite/README.md)** (Modul „Gruppenpunkte“, `/nexdots` wie bisher).
+> Diese Version zeichnet nichts mehr: Sie reicht nur deine gespeicherten Einstellungen an NexSuite weiter.
+> NexSuite installieren, einmal einloggen, dann den Ordner `NexGroupDots` löschen.
+> Die Beschreibung unten gilt für das Modul.
+
 Zeigt Gruppen- und Raidmitglieder auf der **Minimap** als Punkte in ihrer Klassenfarbe statt als Smiley-Icons. Für den finalen WildStar-Client (API 16), z. B. auf Bezgelor.
 
 | Klasse | Farbe | Hex |
@@ -15,7 +20,7 @@ Rot, Gelb und Grün sind absichtlich nicht dabei, weil die Minimap damit feindli
 
 ## Installation
 
-Den Ordner `NexGroupDots` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren. Der Ordner muss genau so heißen, sonst findet das Spiel die Punkt-Grafik nicht.
+Über NexSuite (Ordner `NexSuite` nach `%APPDATA%\NCSOFT\WildStar\Addons\`). Diese Brücken-Version nur so lange behalten, bis du einmal eingeloggt warst.
 
 ## Befehle
 

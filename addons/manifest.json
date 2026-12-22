@@ -7,14 +7,14 @@
         "NexGroupDots"
       ],
       "author": "voxan-dev",
-      "version": "1.3.1",
+      "version": "2.0.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
         "NexGroupDots": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
-      "description": "Group and raid members as class-colored dots on the minimap",
+      "description": "Now part of NexSuite: this version only hands your settings over, then the folder can go",
       "category": "",
       "recommended": true,
       "tested16042": false
@@ -115,14 +115,14 @@
         "NexSuite"
       ],
       "author": "voxan-dev",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
         "NexSuite": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
-      "description": "Several tools as one addon: modules on/off in one options window, one interface menu entry, groups other entries there",
+      "description": "Several tools as one addon (group dots on the minimap, item fetch): modules on/off in one options window, one interface menu entry, groups other entries there",
       "category": "",
       "recommended": false,
       "tested16042": false
@@ -513,6 +513,78 @@
       "recommended": false,
       "tested16042": false,
       "curseforgeId": null
+    },
+    {
+      "name": "NexAmps",
+      "folders": [
+        "NexAmps"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "NexAmps": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "AMP finder next to the AMP window: search names and tooltip text, filter, star, highlight in the wheel",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
+    },
+    {
+      "name": "NexSCT",
+      "folders": [
+        "NexSCT"
+      ],
+      "author": "voxan-dev",
+      "version": "1.5.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "NexSCT": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Scrolling combat text in the style of MikScrollingBattleText: three areas, arcs and other animations, sticky Pow crits, merged hits, alerts, shield and absorb chips",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
+    },
+    {
+      "name": "NexUnitFrames",
+      "folders": [
+        "NexUnitFrames"
+      ],
+      "author": "voxan-dev",
+      "version": "1.2.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "NexUnitFrames": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Player and target frames: every buff and debuff, cast bars with spell names, interrupt armor",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
+    },
+    {
+      "name": "NexAlert",
+      "folders": [
+        "NexAlert"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "NexAlert": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Blinks the WildStar taskbar icon on attack, whisper, group invite, queue pop and ready check, plus a colored banner",
+      "category": "",
+      "recommended": true,
+      "tested16042": false
     }
   ]
 }
