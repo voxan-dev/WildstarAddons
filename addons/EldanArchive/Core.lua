@@ -63,7 +63,7 @@ function EldanArchive:OnDocumentReady()
 end
 
 function EldanArchive:OnInterfaceMenuListHasLoaded()
-	Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "BezEldanArchive", { kstrToggleEvent, "", kstrMenuIcon })
+	Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "NexEldanArchive", { kstrToggleEvent, "", kstrMenuIcon })
 end
 
 -- Hilfsfunktion für die Panels (Explorer.lua, Items.lua)

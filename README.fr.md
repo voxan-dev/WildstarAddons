@@ -13,13 +13,13 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 
 | Addon | Auteur | Version | Licence | Testé (16042) | Description |
 |---|---|---|---|---|---|
-| BezGroupDots | voxan-dev | 2.0.0 | MIT | ☐ | Fait désormais partie de BezSuite : cette version ne fait que transmettre vos réglages, le dossier peut ensuite être supprimé |
-| BezCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Journal d'instances : butin des aventures, donjons et raids, avec liste de souhaits |
-| BezLFG | voxan-dev | 1.1.1 | MIT | ☐ | Recherche de groupe sur tout le serveur pour donjons, aventures et raids |
-| BezMeter | voxan-dev | 1.1.0 | MIT | ☐ | Compteur de dégâts, de soins et de menace : barres plates aux couleurs de classe, course contre le boss, menace en corde |
-| BezSuite | voxan-dev | 0.2.0 | MIT | ☐ | Plusieurs outils en un seul addon (points de groupe sur la minicarte, récupération d'objets) : modules activables dans une fenêtre d'options, une seule entrée dans le menu d'interface, regroupe les autres entrées |
-| BezVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Ajoute un champ de recherche à la fenêtre du marchand |
-| BezWho | voxan-dev | 1.0.1 | MIT | ☐ | Liste filtrable des joueurs en ligne : niveau, classe, guilde, statut, lieu |
+| NexGroupDots | voxan-dev | 2.0.0 | MIT | ☐ | Fait désormais partie de NexSuite : cette version ne fait que transmettre vos réglages, le dossier peut ensuite être supprimé |
+| NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Journal d'instances : butin des aventures, donjons et raids, avec liste de souhaits |
+| NexLFG | voxan-dev | 1.1.1 | MIT | ☐ | Recherche de groupe sur tout le serveur pour donjons, aventures et raids |
+| NexMeter | voxan-dev | 1.1.0 | MIT | ☐ | Compteur de dégâts, de soins et de menace : barres plates aux couleurs de classe, course contre le boss, menace en corde |
+| NexSuite | voxan-dev | 0.2.0 | MIT | ☐ | Plusieurs outils en un seul addon (points de groupe sur la minicarte, récupération d'objets) : modules activables dans une fenêtre d'options, une seule entrée dans le menu d'interface, regroupe les autres entrées |
+| NexVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Ajoute un champ de recherche à la fenêtre du marchand |
+| NexWho | voxan-dev | 1.0.1 | MIT | ☐ | Liste filtrable des joueurs en ligne : niveau, classe, guilde, statut, lieu |
 | EldanArchive | voxan-dev | 0.1.1 | MIT | ☐ | Objets, capacités, créatures, cartes et lore de Nexus |
 | Builder | YellowKiwi | 0.4.6 | Public Domain | ☐ | Enregistrer et changer vos LAS personnalisés |
 | CandyUI | Neil Smith | 0.7 | GPL-3.0 | ☐ | Remplacement complet de l'interface : cadres d'unité, plaques de nom, minicarte, ressources et plus |
