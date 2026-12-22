@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="BezAdmin" Version="1.0.0" APIVersion="16" Author="voxan-dev" Description="GM-Kommandobrücke für Bezgelor: God Mode, Ziel-Schaden 1/10/40/100 %, Teleport-Ziele, Locs zum Kopieren, Items holen.">
-    <Script Name="BezAdmin.lua"/>
-    <Form Name="BezAdmin.xml"/>
-</Addon>
