@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NexBags: Hauptfenster (Kopf, Suche, natives Raster mit eigener Rahmen-Ebene, Taschenplaetze, Fusszeile),
+     Feld der Rahmen-Ebene, Optionen, Loeschen-Bestaetigung, Stapel teilen.
+     Flach wie NexMeter: BasicSprites:WhiteFill + BGColor. -->
+<Forms>
+    <Form Class="Window" Name="BBWindow" LAnchorPoint="1" LAnchorOffset="-430" TAnchorPoint="1" TAnchorOffset="-660" RAnchorPoint="1" RAnchorOffset="-40" BAnchorPoint="1" BAnchorOffset="-120" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="f214161c" TextColor="white" Border="0" SwallowMouseClicks="1" Moveable="1" Sizable="1" Overlapped="1" Escapable="1" Visible="0" TooltipType="OnCursor">
+        <Event Name="WindowMove" Function="OnWindowMove"/>
+        <Event Name="WindowSizeChanged" Function="OnWindowSizeChanged"/>
+        <Event Name="WindowClosed" Function="OnWindowClosed"/>
+        <!-- Kopf: Farbverlauf lila -> blau -> durchsichtig aus zehn Baendern (der Client kennt keine Verlaeufe) -->
+        <Control Class="Window" Name="Header" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="0affffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand1" LAnchorPoint="0.0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.08" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="44b65cff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand2" LAnchorPoint="0.08" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.16" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="3ca761ff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand3" LAnchorPoint="0.16" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.24" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="359866ff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand4" LAnchorPoint="0.24" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.32" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="2e896bff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand5" LAnchorPoint="0.32" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.4" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="277a70ff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand6" LAnchorPoint="0.4" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.48" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="206b76ff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand7" LAnchorPoint="0.48" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.56" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="195c7bff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand8" LAnchorPoint="0.56" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.64" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="124d80ff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand9" LAnchorPoint="0.64" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.72" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="0b3e85ff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadBand10" LAnchorPoint="0.72" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0.8" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="042f8bff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="HeadLine" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="30" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="31" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="14ffffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="Title" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="110" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceMedium_BO" Text="" Template="Default" TextColor="ffffffff" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="SearchInfo" LAnchorPoint="0" LAnchorOffset="110" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-96" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_RIGHT="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="BtnOptions" LAnchorPoint="1" LAnchorOffset="-92" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-28" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnOptionsClick"/>
+        </Control>
+        <Control Class="Window" Name="BtnClose" LAnchorPoint="1" LAnchorOffset="-24" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-4" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceMedium_BO" Text="×" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnCloseClick"/>
+        </Control>
+
+        <!-- Suche (wie NexVendorSearch: mehrere Woerter, alle muessen passen, Esc leert) + Sortierung -->
+        <Control Class="Window" Name="SearchBG" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="0" TAnchorOffset="36" RAnchorPoint="1" RAnchorOffset="-122" BAnchorPoint="0" BAnchorOffset="60" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff0b0d11" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="EditBox" Name="Search" LAnchorPoint="0" LAnchorOffset="14" TAnchorPoint="0" TAnchorOffset="38" RAnchorPoint="1" RAnchorOffset="-146" BAnchorPoint="0" BAnchorOffset="58" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffe8ecef" BGColor="white" DT_VCENTER="1" TabStop="1" TooltipType="OnCursor">
+            <Event Name="EditBoxChanged" Function="OnSearchChanged"/>
+            <Event Name="EditBoxEscape" Function="OnSearchEscape"/>
+        </Control>
+        <Control Class="Window" Name="BtnClearSearch" LAnchorPoint="1" LAnchorOffset="-144" TAnchorPoint="0" TAnchorOffset="36" RAnchorPoint="1" RAnchorOffset="-124" BAnchorPoint="0" BAnchorOffset="60" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="×" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1" Visible="0" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnClearSearch"/>
+        </Control>
+        <Control Class="Window" Name="BtnSort" LAnchorPoint="1" LAnchorOffset="-116" TAnchorPoint="0" TAnchorOffset="36" RAnchorPoint="1" RAnchorOffset="-8" BAnchorPoint="0" BAnchorOffset="60" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff232733" TextColor="ffd0d6e0" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnSortClick"/>
+        </Control>
+
+        <!-- Raster: das eingebaute Taschenraster des Clients. Ziehen, Rechtsklick, Shift-Klick (teilen),
+             Tooltip und Neu-Markierung macht der Client. Im Raster liegt die Ebene "Overlay" mit den
+             Qualitaetsrahmen, dem Abdunkeln fuer die Suche und dem Klickfang fuer die Loesch-Kombi. -->
+        <Control Class="Window" Name="GridPane" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="0" TAnchorOffset="66" RAnchorPoint="1" RAnchorOffset="-8" BAnchorPoint="1" BAnchorOffset="-96" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white">
+            <Control Class="BagWindow" Name="MainBagWindow" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" SquareSize="40" BoxesPerRow="9" BGColor="white" TextColor="white" VScroll="1" Border="0" NoClip="0" SwallowMouseClicks="1" IgnoreTooltipDelay="1" TooltipType="OnCursor" NewQuestOverlaySprite="ClientSprites:sprItem_NewQuest" CannotUseSprite="ClientSprites:Icon_Windows_UI_CRB_Tooltip_Restricted" NewItemSprite="sprInventory_NewItem">
+                <Event Name="GenerateTooltip" Function="OnGenerateTooltip"/>
+                <Event Name="DragDropCancel" Function="OnBagDragDropCancel"/>
+                <!-- Rahmen-Ebene als Kind des Rasters: wird nach den Symbolen gezeichnet und scrollt mit -->
+                <Control Class="Window" Name="Overlay" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white" IgnoreMouse="1" NoClip="0">
+                    <Control Class="Window" Name="Cells" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white" IgnoreMouse="1"/>
+                </Control>
+            </Control>
+        </Control>
+
+        <!-- Taschenplaetze (anlegen/abnehmen macht der Client) -->
+        <Control Class="Window" Name="BagRow" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="1" TAnchorOffset="-92" RAnchorPoint="1" RAnchorOffset="-8" BAnchorPoint="1" BAnchorOffset="-56" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white">
+            <Control Class="Window" Name="BagLabel" LAnchorPoint="0" LAnchorOffset="2" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="70" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff6b7785" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
+            <Control Class="ItemSlotWindow" Name="BagBtn1" EquipmentSlot="17" WhenEmpty="" LAnchorPoint="0" LAnchorOffset="72" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="0" RAnchorOffset="104" BAnchorPoint="0" BAnchorOffset="34" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" BGColor="white" TextColor="white" Picture="1" TooltipType="OnCursor" DT_RIGHT="1" DT_BOTTOM="1"/>
+            <Control Class="ItemSlotWindow" Name="BagBtn2" EquipmentSlot="18" WhenEmpty="" LAnchorPoint="0" LAnchorOffset="108" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="0" RAnchorOffset="140" BAnchorPoint="0" BAnchorOffset="34" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" BGColor="white" TextColor="white" Picture="1" TooltipType="OnCursor" DT_RIGHT="1" DT_BOTTOM="1"/>
+            <Control Class="ItemSlotWindow" Name="BagBtn3" EquipmentSlot="19" WhenEmpty="" LAnchorPoint="0" LAnchorOffset="144" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="0" RAnchorOffset="176" BAnchorPoint="0" BAnchorOffset="34" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" BGColor="white" TextColor="white" Picture="1" TooltipType="OnCursor" DT_RIGHT="1" DT_BOTTOM="1"/>
+            <Control Class="ItemSlotWindow" Name="BagBtn4" EquipmentSlot="20" WhenEmpty="" LAnchorPoint="0" LAnchorOffset="180" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="0" RAnchorOffset="212" BAnchorPoint="0" BAnchorOffset="34" RelativeToClient="1" Font="CRB_InterfaceSmall_O" Text="" Template="Default" BGColor="white" TextColor="white" Picture="1" TooltipType="OnCursor" DT_RIGHT="1" DT_BOTTOM="1"/>
+            <Control Class="Window" Name="FreeText" LAnchorPoint="1" LAnchorOffset="-130" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-2" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_RIGHT="1" TooltipType="OnCursor"/>
+        </Control>
+
+        <!-- Fusszeile -->
+        <Control Class="Window" Name="FooterLine" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="1" TAnchorOffset="-54" RAnchorPoint="1" RAnchorOffset="-8" BAnchorPoint="1" BAnchorOffset="-53" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff232a33" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="CashLabel" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-50" RAnchorPoint="0.4" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="-30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff6b7785" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="CashWindow" Name="Cash" LAnchorPoint="0.3" LAnchorOffset="0" TAnchorPoint="1" TAnchorOffset="-50" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" DT_RIGHT="1" SkipZeroes="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="JunkText" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-120" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor"/>
+        <Control Class="Window" Name="BtnSellJunk" LAnchorPoint="1" LAnchorOffset="-116" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff3a2424" TextColor="ffff9b8a" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnSellJunkClick"/>
+        </Control>
+
+        <!-- Optionen (klappt ueber dem Raster auf) -->
+        <Control Class="Window" Name="Options" LAnchorPoint="1" LAnchorOffset="-260" TAnchorPoint="0" TAnchorOffset="30" RAnchorPoint="1" RAnchorOffset="-4" BAnchorPoint="0" BAnchorOffset="150" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="fc1b1e27" TextColor="white" Visible="0">
+            <Control Class="Window" Name="OptCombo" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="4" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="32" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
+                <Event Name="MouseButtonDown" Function="OnOptionClick"/>
+            </Control>
+            <Control Class="Window" Name="OptBorder" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="36" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="60" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
+                <Event Name="MouseButtonDown" Function="OnOptionClick"/>
+            </Control>
+            <Control Class="Window" Name="OptDim" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="60" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="88" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
+                <Event Name="MouseButtonDown" Function="OnOptionClick"/>
+            </Control>
+            <Control Class="Window" Name="OptSize" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="88" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="116" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
+                <Event Name="MouseButtonDown" Function="OnOptionClick"/>
+            </Control>
+        </Control>
+    </Form>
+
+    <!-- Ein Feld der Rahmen-Ebene: Abdunkeln (Suche), vier Kanten in Qualitaetsfarbe, Klickfang (nur bei gedrueckter Loesch-Kombi aktiv). -->
+    <Form Class="Window" Name="BBCell" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="40" BAnchorPoint="0" BAnchorOffset="40" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white" IgnoreMouse="1">
+        <Control Class="Window" Name="Dim" LAnchorPoint="0" LAnchorOffset="1" TAnchorPoint="0" TAnchorOffset="1" RAnchorPoint="1" RAnchorOffset="-1" BAnchorPoint="1" BAnchorOffset="-1" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="c00a0c0f" TextColor="white" IgnoreMouse="1" Visible="0"/>
+        <Control Class="Window" Name="EdgeT" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="3" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ffffffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="EdgeB" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="1" TAnchorOffset="-3" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ffffffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="EdgeL" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="3" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ffffffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="EdgeR" LAnchorPoint="1" LAnchorOffset="-3" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ffffffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="Hit" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="00000000" TextColor="white" IgnoreMouse="1">
+            <Event Name="MouseButtonDown" Function="OnCellClick"/>
+        </Control>
+    </Form>
+
+    <!-- Loeschen bestaetigen. Der Knopf "Zerstoeren" ist ein ActionConfirmButton: nur er darf beim Client
+         einen Gegenstand loeschen, Lua selbst kann das nicht. Bei der Loesch-Kombi liegt er direkt unter der Maus. -->
+    <Form Class="Window" Name="BBDelete" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="240" BAnchorPoint="0" BAnchorOffset="74" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="f8121519" TextColor="white" Border="0" SwallowMouseClicks="1" Overlapped="1" Escapable="1" Visible="0">
+        <Control Class="Window" Name="Text" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="6" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="0" BAnchorOffset="34" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffe8ecef" BGColor="white" DT_CENTER="1" DT_VCENTER="1" DT_WORDBREAK="1" IgnoreMouse="1"/>
+        <Control Class="ActionConfirmButton" Name="DeleteBtn" ButtonType="PushButton" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-34" RAnchorPoint="0" RAnchorOffset="116" BAnchorPoint="1" BAnchorOffset="-8" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff5a2a2a" TextColor="ffffd0c8" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="DeleteItemRequested" Function="OnDeleteConfirm"/>
+        </Control>
+        <Control Class="Window" Name="CancelBtn" LAnchorPoint="0" LAnchorOffset="124" TAnchorPoint="1" TAnchorOffset="-34" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-8" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1d232b" TextColor="ffaeb8c3" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="MouseButtonDown" Function="OnDeleteCancel"/>
+        </Control>
+    </Form>
+
+    <!-- Stapel teilen (Shift-Klick im Raster loest GenericEvent_SplitItemStack aus) -->
+    <Form Class="Window" Name="BBSplit" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="180" BAnchorPoint="0" BAnchorOffset="64" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="f8121519" TextColor="white" Border="0" SwallowMouseClicks="1" Overlapped="1" Escapable="1" Visible="0">
+        <Control Class="Spinner" Name="SplitValue" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="8" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffe8ecef" BGColor="white" DT_CENTER="1" DT_VCENTER="1"/>
+        <Control Class="Window" Name="SplitOk" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="0.5" RAnchorOffset="-4" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1f4a3c" TextColor="ffbff5e3" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="MouseButtonDown" Function="OnSplitConfirm"/>
+        </Control>
+        <Control Class="Window" Name="SplitCancel" LAnchorPoint="0.5" LAnchorOffset="4" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1d232b" TextColor="ffaeb8c3" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="MouseButtonDown" Function="OnSplitCancel"/>
+        </Control>
+    </Form>
+</Forms>

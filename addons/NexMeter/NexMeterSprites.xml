@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Runde Punkte fuer das Zugseil. Der Ordner muss "NexMeter" heissen, sonst findet der Client die Texturen nicht. -->
+<Sprites>
+    <Sprite Name="Dot" Cycle="1">
+        <Frame Texture="NexMeter\Textures\Dot.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="64" y0="0" y1="0" y2="0" y3="0" y4="0" y5="64" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="Ring" Cycle="1">
+        <Frame Texture="NexMeter\Textures\Ring.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="64" y0="0" y1="0" y2="0" y3="0" y4="0" y5="64" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+</Sprites>
