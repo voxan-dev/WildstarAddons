@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="NexSuite" Version="0.1.0" APIVersion="16" Author="voxan-dev" Description="Mehrere Werkzeuge als ein Addon: Module im Optionsfenster ein- und ausschalten, ein Eintrag im Interface-Menue, fremde Eintraege dort gruppieren.">
+<Addon Name="NexSuite" Version="0.2.0" APIVersion="16" Author="voxan-dev" Description="Mehrere Werkzeuge als ein Addon: Module im Optionsfenster ein- und ausschalten, ein Eintrag im Interface-Menue, fremde Eintraege dort gruppieren.">
     <Script Name="Core.lua"/>
     <Script Name="Menu.lua"/>
     <Script Name="Options.lua"/>
     <Script Name="Modules/ItemAdd.lua"/>
+    <Script Name="Modules/GroupDots.lua"/>
     <Form Name="NexSuite.xml"/>
     <Form Name="Modules/ItemAdd.xml"/>
+    <Form Name="Modules/GroupDots.xml"/>
 </Addon>

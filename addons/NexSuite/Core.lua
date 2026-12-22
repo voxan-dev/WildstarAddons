@@ -24,7 +24,7 @@ require "Window"
 require "GameLib"
 require "Apollo"
 
-local kstrVersion = "0.1.0"
+local kstrVersion = "0.2.0"
 local knSaveVersion = 1
 
 -- Eintrag im Interface-Menue und Namen der Slash-Befehle der Suite selbst
