@@ -2,16 +2,16 @@
   "schema": 1,
   "addons": [
     {
-      "name": "BezGroupDots",
+      "name": "NexGroupDots",
       "folders": [
-        "BezGroupDots"
+        "NexGroupDots"
       ],
       "author": "voxan-dev",
       "version": "1.3.1",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezGroupDots": "MIT"
+        "NexGroupDots": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
       "description": "Group and raid members as class-colored dots on the minimap",
@@ -20,16 +20,16 @@
       "tested16042": false
     },
     {
-      "name": "BezBags",
+      "name": "NexBags",
       "folders": [
-        "BezBags"
+        "NexBags"
       ],
       "author": "voxan-dev",
       "version": "0.1.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezBags": "MIT"
+        "NexBags": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
       "description": "Flat bag window: search, clear quality frames, destroy by key combo, sell junk",
@@ -38,16 +38,16 @@
       "tested16042": false
     },
     {
-      "name": "BezAlert",
+      "name": "NexAlert",
       "folders": [
-        "BezAlert"
+        "NexAlert"
       ],
       "author": "voxan-dev",
       "version": "1.0.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezAlert": "MIT"
+        "NexAlert": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
       "description": "Blinks the WildStar taskbar icon on attack, whisper, group invite, queue pop and ready check, plus a colored banner",
@@ -56,7 +56,7 @@
       "tested16042": false
     },
     {
-      "name": "BezCatalog",
+      "name": "NexCatalog",
       "folders": [
         "Catalog"
       ],
@@ -67,41 +67,41 @@
       "licenseFilesFound": {
         "Catalog": "GPL-3.0"
       },
-      "source": "https://github.com/voxan-dev/BezCatalog",
+      "source": "https://github.com/voxan-dev/NexCatalog",
       "description": "Instance journal: loot of adventures, dungeons and raids, with wishlist",
       "category": "",
       "recommended": true,
       "tested16042": false
     },
     {
-      "name": "BezLFG",
+      "name": "NexLFG",
       "folders": [
-        "BezLFG"
+        "NexLFG"
       ],
       "author": "voxan-dev",
       "version": "1.1.1",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezLFG": "MIT"
+        "NexLFG": "MIT"
       },
-      "source": "https://github.com/voxan-dev/BezLFG",
+      "source": "https://github.com/voxan-dev/NexLFG",
       "description": "Server-wide group finder for dungeons, adventures and raids",
       "category": "",
       "recommended": true,
       "tested16042": false
     },
     {
-      "name": "BezMeter",
+      "name": "NexMeter",
       "folders": [
-        "BezMeter"
+        "NexMeter"
       ],
       "author": "voxan-dev",
       "version": "1.1.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezMeter": "MIT"
+        "NexMeter": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
       "description": "Damage, healing and threat meter: flat class-colored bars, race against the boss, threat rope",
@@ -110,16 +110,16 @@
       "tested16042": false
     },
     {
-      "name": "BezSuite",
+      "name": "NexSuite",
       "folders": [
-        "BezSuite"
+        "NexSuite"
       ],
       "author": "voxan-dev",
       "version": "0.1.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezSuite": "MIT"
+        "NexSuite": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
       "description": "Several tools as one addon: modules on/off in one options window, one interface menu entry, groups other entries there",
@@ -128,36 +128,36 @@
       "tested16042": false
     },
     {
-      "name": "BezVendorSearch",
+      "name": "NexVendorSearch",
       "folders": [
-        "BezVendorSearch"
+        "NexVendorSearch"
       ],
       "author": "voxan-dev",
       "version": "1.1.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezVendorSearch": "MIT"
+        "NexVendorSearch": "MIT"
       },
-      "source": "https://github.com/voxan-dev/BezVendorSearch",
+      "source": "https://github.com/voxan-dev/NexVendorSearch",
       "description": "Adds a search field to the vendor window",
       "category": "",
       "recommended": true,
       "tested16042": false
     },
     {
-      "name": "BezWho",
+      "name": "NexWho",
       "folders": [
-        "BezWho"
+        "NexWho"
       ],
       "author": "voxan-dev",
       "version": "1.0.1",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "BezWho": "MIT"
+        "NexWho": "MIT"
       },
-      "source": "https://github.com/voxan-dev/BezWho",
+      "source": "https://github.com/voxan-dev/NexWho",
       "description": "Filterable list of online players: level, class, guild, status, location",
       "category": "",
       "recommended": true,

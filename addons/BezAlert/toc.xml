@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="BezAlert" Version="1.0.0" APIVersion="16" Author="voxan-dev" Description="Laesst das WildStar-Symbol in der Windows-Taskleiste blinken, wenn du angegriffen oder angefluestert wirst, eine Gruppeneinladung, einen Bereitschaftscheck oder einen Platz in der Gruppensuche bekommst. Dazu ein farbiges Banner im Spiel.">
-    <Script Name="BezAlert.lua"/>
-    <Form Name="BezAlert.xml"/>
-</Addon>

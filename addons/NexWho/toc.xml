@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="NexWho" Version="1.0.1" APIVersion="16" Author="voxan-dev" Description="Filterable list of online players: level, class, guild, status, location.">
+    <Script Name="Locale.lua"/>
+    <Script Name="NexWho.lua"/>
+    <Form Name="NexWho.xml"/>
+</Addon>
