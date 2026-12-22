@@ -27,6 +27,7 @@ refuses them and nothing happens.
 | **Teleports** | Save where you stand (name optional), or paste a line (`/c teleport coordinates x y z [world]`, the `Teleport here:` line of `/c script where`, or plain numbers). Rename in place, move up, delete, **Go!** jumps there | `/c teleport coordinates x y z [world]` |
 | **Locs** | Save your position; four formats (`x y z`, `x, y, z`, `{x, y, z}`, `/c tp` line); **Copy** puts a line on the clipboard, **Copy all** every line; **→ TP** turns a loc into a teleport target. Keeps the last 50 | – |
 | **Items** | Item ID + amount + **Get!** (shows the item's name and icon while you type), or paste Datacube commands, **Read**, then get one or all (NexItemAdd built in) | `/c item add <id> [amount]` |
+| **Commands** | Paste any list of commands, one per line (`#` comments a line out); **Read**, then click through them one at a time with **Next ▶**; **Back** steps to the previous one again (for a retry), **Skip** moves on without sending, **Clear** empties it. Shows how many are done, the next command and the one after it | whatever each line says |
 
 Teleports, locs, the loc format and the command route are saved per account.
 
@@ -53,7 +54,7 @@ pip install lupa
 python3 tools/smoke_test.py
 ```
 
-Loads the addon against a mocked client, clicks through all four pages and checks every command it
+Loads the addon against a mocked client, clicks through all six pages and checks every command it
 sends, the loc formats, the clipboard text, saving/restoring and that each XML event has a handler.
 
 ## Licence

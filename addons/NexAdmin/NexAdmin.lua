@@ -24,11 +24,12 @@ require "Item"
 
 local NexAdmin = {}
 
-local VERSION = "1.1.0"
+local VERSION = "1.2.0"
 local TICK = 0.6          -- Sekunden zwischen zwei Befehlen bei "Alle holen"
 local MAX_ITEMS = 100     -- mehr nimmt "Lesen" nicht auf
 local MAX_TELE = 60
 local MAX_LOCS = 50
+local MAX_CMDS = 300      -- mehr nimmt "Lesen" bei der Befehlsliste nicht auf
 
 -- Farben (ARGB)
 local C = {
@@ -46,6 +47,7 @@ local PAGES = {
 	{ tab = "TabLoc",   page = "PageLoc" },
 	{ tab = "TabItem",  page = "PageItem" },
 	{ tab = "TabZones", page = "PageZones" },
+	{ tab = "TabCmds",  page = "PageCmds" },
 }
 
 -- Schnellbefehle (nur Befehle, die es in Bezgelor gibt; Text ohne "/c")
@@ -185,6 +187,21 @@ local function ParseItems(str)
 	return out
 end
 
+-- Liest die Befehlsliste (ein Befehl pro Zeile): leere Zeilen weg, "#" am Anfang kommentiert
+-- eine Zeile aus. Jede Zeile geht unveraendert an Send() - "/c ...", "!..." oder nackt, alles
+-- was Send() schon kennt.
+local function ParseCmds(str)
+	local out = {}
+	for line in string.gmatch((str or "") .. "\n", "([^\r\n]*)[\r\n]") do
+		local l = Trim(line)
+		if l ~= "" and string.sub(l, 1, 1) ~= "#" then
+			out[#out + 1] = l
+			if #out >= MAX_CMDS then break end
+		end
+	end
+	return out
+end
+
 -----------------------------------------------------------------------------------------------
 -- Laden
 -----------------------------------------------------------------------------------------------
@@ -197,6 +214,8 @@ function NexAdmin:new(o)
 	o.nLocFmt = 1
 	o.tItems = {}      -- { {id, count, done} }
 	o.nQueue = 0
+	o.tCmds = {}       -- { "Befehlszeile", ... }
+	o.nCmdIdx = 1      -- Zeiger auf den naechsten Befehl, der mit "Nächster" dran ist
 	o.bBang = false
 	o.bGod = false     -- was wir zuletzt geschickt haben (der Server beendet es beim Ausloggen)
 	o.nPage = 1
@@ -247,6 +266,7 @@ function NexAdmin:OnDocLoaded()
 	self:RedrawTele()
 	self:RedrawLocs()
 	self:RedrawItems()
+	self:RedrawCmds()
 end
 
 function NexAdmin:OnInterfaceMenuListHasLoaded()
@@ -788,9 +808,97 @@ function NexAdmin:OnTick()
 	self:RedrawItems()
 end
 
+-----------------------------------------------------------------------------------------------
+-- Seite Befehle: mehrere Zeilen einfuegen, dann einzeln per Klick durchklicken
+-----------------------------------------------------------------------------------------------
+function NexAdmin:OnCmdRead()
+	self.tCmds = ParseCmds(self.wndMain:FindChild("CmdInput"):GetText())
+	self.nCmdIdx = 1
+	self:RedrawCmds()
+	self:SetStatus(#self.tCmds .. " Befehl(e) gelesen.", C.cya)
+end
+
+function NexAdmin:OnCmdNext()
+	local line = self.tCmds[self.nCmdIdx]
+	if not line then return end
+	if self:Send(line) then
+		self.nCmdIdx = self.nCmdIdx + 1
+		self:RedrawCmds()
+	end
+end
+
+function NexAdmin:OnCmdSkip()
+	if not self.tCmds[self.nCmdIdx] then return end
+	self.nCmdIdx = self.nCmdIdx + 1
+	self:RedrawCmds()
+	self:SetStatus("Übersprungen.", C.ora)
+end
+
+function NexAdmin:OnCmdBack()
+	if self.nCmdIdx <= 1 then return end
+	self.nCmdIdx = self.nCmdIdx - 1
+	self:RedrawCmds()
+end
+
+function NexAdmin:OnCmdClear()
+	self.tCmds = {}
+	self.nCmdIdx = 1
+	self.wndMain:FindChild("CmdInput"):SetText("")
+	self:RedrawCmds()
+	self:SetStatus("Befehlsliste geleert.", C.ora)
+end
+
+function NexAdmin:RedrawCmds()
+	if not self.wndMain then return end
+	local page = self.wndMain:FindChild("PageCmds")
+	local total = #self.tCmds
+	local pos = math.min(self.nCmdIdx, total + 1)
+	local done = pos - 1
+	page:FindChild("CmdCount"):SetText(done .. " / " .. total)
+	local cur, nxt = self.tCmds[pos], self.tCmds[pos + 1]
+	if total == 0 then
+		page:FindChild("CmdCurrent"):SetText("Noch keine Befehle eingefügt.")
+	elseif cur then
+		page:FindChild("CmdCurrent"):SetText("Als Nächstes:  " .. cur)
+	else
+		page:FindChild("CmdCurrent"):SetText("Alle Befehle gesendet.")
+	end
+	page:FindChild("CmdNext"):SetText(nxt and ("Danach:  " .. nxt) or "")
+	page:FindChild("BtnCmdNext"):Enable(cur ~= nil)
+	page:FindChild("BtnCmdSkip"):Enable(cur ~= nil)
+	page:FindChild("BtnCmdBack"):Enable(pos > 1)
+
+	local list = page:FindChild("CmdList")
+	list:DestroyChildren()
+	for i, line in ipairs(self.tCmds) do
+		local row = Apollo.LoadForm(self.xmlDoc, "BACmdRow", list, self)
+		row:FindChild("Num"):SetText(tostring(i))
+		row:FindChild("Text"):SetText(line)
+		if i < pos then
+			row:FindChild("Edge"):SetBGColor(C.grey)
+			row:FindChild("Num"):SetTextColor("ff777788")
+			row:FindChild("Text"):SetTextColor("ff777788")
+			row:FindChild("Mark"):SetText("✓")
+		elseif i == pos then
+			row:FindChild("Edge"):SetBGColor(C.lim)
+			row:FindChild("Num"):SetTextColor(C.lim)
+			row:FindChild("Text"):SetTextColor("ffffffff")
+			row:FindChild("Mark"):SetText("▶")
+		else
+			row:FindChild("Edge"):SetBGColor(C.grey)
+			row:FindChild("Num"):SetTextColor("ff9aa0b4")
+			row:FindChild("Text"):SetTextColor("ffc8d0e8")
+			row:FindChild("Mark"):SetText("")
+		end
+	end
+	list:ArrangeChildrenVert(0)
+	page:FindChild("Empty"):Show(total == 0)
+end
+
 -- fuer den Smoke-Test
 NexAdmin._ParseSpot = ParseSpot
 NexAdmin._ParseItems = ParseItems
+NexAdmin._ParseCmds = ParseCmds
 NexAdmin._Num = Num
 NexAdmin._VERSION = VERSION
 NexAdmin._ZONES = ZONES
