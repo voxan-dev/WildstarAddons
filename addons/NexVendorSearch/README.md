@@ -1,11 +1,13 @@
-<img width="1381" height="824" alt="image" src="https://github.com/user-attachments/assets/39b57500-936a-4df4-9b1e-e0ad62c1847d" />
-
 # NexVendorSearch – Vendor search for WildStar
 
 **English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 Adds a search field to the standard vendor window of the WildStar client **build 16042**
 (Bezgelor). The stock Vendor addon stays untouched.
+
+![Preview of NexVendorSearch](docs/preview.en.png)
+
+*Screenshot from the game client.*
 
 ## Features
 

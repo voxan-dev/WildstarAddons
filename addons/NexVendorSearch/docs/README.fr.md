@@ -5,6 +5,10 @@
 Ajoute un champ de recherche à la fenêtre de marchand standard du client WildStar
 **build 16042** (Bezgelor). L'addon Vendor d'origine reste inchangé.
 
+![Aperçu de NexVendorSearch](preview.en.png)
+
+*Capture d'écran du client de jeu.*
+
 ## Fonctionnalités
 
 - Champ de recherche au-dessus de la fenêtre du marchand, affiché automatiquement quand vous parlez à un marchand

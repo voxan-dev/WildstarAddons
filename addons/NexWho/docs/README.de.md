@@ -5,6 +5,10 @@
 Filterbare Liste der Online-Spieler für den WildStar-Client **Build 16042** auf dem
 Server-Emulator Bezgelor. Zeigt Stufe, Klasse, Gilde, Status und aktuellen Ort.
 
+![Vorschau von NexWho](preview.en.png)
+
+*Screenshot aus dem Spielclient.*
+
 ## Funktionen
 
 - **Server scannen**: fragt alle Online-Spieler mit mehreren `/who`-Suchen ab

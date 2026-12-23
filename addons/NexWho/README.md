@@ -1,12 +1,13 @@
-<img width="740" height="539" alt="image" src="https://github.com/user-attachments/assets/73daddd2-6d83-4f9a-bd41-ce235e8a7115" />
-
-
 # NexWho – Who's online for WildStar
 
 **English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 Filterable list of online players for the WildStar client **build 16042** on the Bezgelor
 server emulator. Shows level, class, guild, status and current location.
+
+![Preview of NexWho](docs/preview.en.png)
+
+*Screenshot from the game client.*
 
 ## Features
 

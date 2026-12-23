@@ -5,6 +5,10 @@
 Ergänzt das Standard-Händlerfenster des WildStar-Clients **Build 16042** (Bezgelor) um ein
 Suchfeld. Das Standard-Addon Vendor bleibt unverändert.
 
+![Vorschau von NexVendorSearch](preview.en.png)
+
+*Screenshot aus dem Spielclient.*
+
 ## Funktionen
 
 - Suchfeld über dem Händlerfenster, erscheint automatisch beim Ansprechen eines Händlers
