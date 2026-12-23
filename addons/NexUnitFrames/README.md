@@ -1,5 +1,7 @@
 # NexUnitFrames – unit frames for WildStar
 
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
+
 Player, target and target-of-target frames for the WildStar client **build 16042** (API 16) on
 the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Name="TargetFrame"/>`).
 
@@ -30,6 +32,7 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
   each row drawn in its own font, with a search field. "Default" goes back to the original fonts.
   Addons cannot load their own font files, so only client fonts are possible.
 - Options window (`/nexuf` or the interface menu): switch each frame, cast bar and aura row on or off.
+- **Languages**: German, English and French (see below).
 
 ## Commands
 
@@ -42,9 +45,22 @@ the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Na
 | `/nexuf scale 120` | Scale in percent (50–200) |
 | `/nexuf fonts` / `/nexuf fonts numbers` | Font picker for names / numbers |
 | `/nexuf fonts reset` | Original fonts |
+| `/nexuf lang [auto\|de\|en\|fr]` | Language (without an argument: show the current one) |
 
 Updating from 1.1.0 moves the cast bars and the target-of-target frame to their new default
 places once (they changed size and position); the player, target and resource frames keep theirs.
+
+## Language
+
+The texts come in **German, English and French**: the options window, the placeholders shown while
+the frames are unlocked, the aura row labels, the cast bar texts (vulnerable, interrupt armor badge)
+and the class resource names. By default (`auto`) the addon follows the language of the game client
+(console variable `locale.languageId`: 1 English, 2 German, 3 French; any other language falls back
+to English). To override it, click the **Language** button in the options window (cycles
+auto → de → en → fr) or type `/nexuf lang de`, `/nexuf lang en`, `/nexuf lang fr` or
+`/nexuf lang auto`. The change applies at once and is saved with the other settings (saves from older
+versions simply stay on `auto`). Slash commands, spell names and unit names are not translated; spell
+and unit names come from the game in the client's own language.
 
 ## Smoke test
 
@@ -52,3 +68,6 @@ places once (they changed size and position); the player, target and resource fr
 pip install lupa
 python3 tools/smoke_test.py
 ```
+
+Besides the cast bars, aura rows, options and saving it checks the languages: client detection,
+identical keys and placeholders in en/de/fr, `/nexuf lang`, and building everything in every language.

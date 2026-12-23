@@ -9,6 +9,25 @@ require "ChatSystemLib"
 require "Unit"
 
 local NexUnitFrames = {}
+local Locale = NexUnitFramesLocale   -- Locale.lua steht in der toc.xml vor diesem Skript
+
+-- Aktive Sprache. Standard Englisch, bis ApplyLanguageSetting() die richtige wählt.
+local tL = Locale.tStrings.en
+local strLang = "en"
+
+local function SetLanguage(str)
+	if not Locale.tStrings[str] then str = "en" end
+	strLang = str
+	tL = Locale.tStrings[str]
+end
+
+-- Text zu einem Schlüssel; fehlt er in der Sprache, gilt Englisch, sonst der Schlüssel selbst.
+local function L(strKey, ...)
+	local str = tL[strKey] or Locale.tStrings.en[strKey] or strKey
+	if select("#", ...) > 0 then return string.format(str, ...) end
+	return str
+end
+
 local kstrPlayerColor = "FF72B83F"
 local kstrTargetColor = "FFB94A43"
 local kstrResourceColor = "FF45A9CE"
@@ -29,9 +48,9 @@ local ktCastLook = {
 local knMinScale, knMaxScale = 0.5, 2.0
 local knWheelStep = 0.05
 -- Shown in a frame while the frames are unlocked and it has nothing to show, so it can be placed.
-local ktPlaceholder = {
-	Target = "TARGET", ToT = "TARGET OF TARGET",
-	PlayerCast = "PLAYER CAST BAR", TargetCast = "TARGET CAST BAR",
+local ktPlaceholder = {  -- Schlüssel in Locale.lua
+	Target = "PhTarget", ToT = "PhToT",
+	PlayerCast = "PhPlayerCast", TargetCast = "PhTargetCast",
 }
 
 -- Text fields that follow the two font choices, with their original fonts from the XML.
@@ -60,12 +79,12 @@ local knAfterglowTicks = 5 -- 0.5 s at the 0.1 s update rate
 local ktFrameNames = { "Player", "Target", "ToT", "PlayerCast", "TargetCast", "Resource",
 	"PlayerBuffs", "PlayerDebuffs", "TargetBuffs", "TargetDebuffs" }
 local ktClassResource = {
-	[GameLib.CodeEnumClass.Warrior] = { 1, "KINETIC ENERGY", "FFFFA23A" },
-	[GameLib.CodeEnumClass.Engineer] = { 1, "VOLATILITY", "FFED6B47" },
-	[GameLib.CodeEnumClass.Esper] = { 1, "PSI POINTS", kstrPsiColor },
-	[GameLib.CodeEnumClass.Medic] = { 1, "ACTUATORS", "FF4FE0BD" },
-	[GameLib.CodeEnumClass.Stalker] = { 3, "SUIT POWER", "FFB94A43" },
-	[GameLib.CodeEnumClass.Spellslinger] = { 4, "SPELL POWER", "FF58C9F0" },
+	[GameLib.CodeEnumClass.Warrior] = { 1, "ResWarrior", "FFFFA23A" },
+	[GameLib.CodeEnumClass.Engineer] = { 1, "ResEngineer", "FFED6B47" },
+	[GameLib.CodeEnumClass.Esper] = { 1, "ResEsper", kstrPsiColor },
+	[GameLib.CodeEnumClass.Medic] = { 1, "ResMedic", "FF4FE0BD" },
+	[GameLib.CodeEnumClass.Stalker] = { 3, "ResStalker", "FFB94A43" },
+	[GameLib.CodeEnumClass.Spellslinger] = { 4, "ResSpellslinger", "FF58C9F0" },
 }
 
 local ktDefaults = {
@@ -76,10 +95,21 @@ local ktDefaults = {
 	tScales = {},     -- per frame, Ctrl + mouse wheel; multiplies nScale
 	strNameFont = nil, strNumberFont = nil, -- nil = the original font of each field
 	tAnchors = {},
+	strLang = "auto", -- "auto" (client language), "de", "en" or "fr"
 }
 
 function NexUnitFrames:Init()
 	Apollo.RegisterAddon(self, false, "NexUnitFrames")
+end
+
+-- Picks the language from the setting (auto = language of the client).
+function NexUnitFrames:ApplyLanguageSetting()
+	local str = self.tSettings and self.tSettings.strLang
+	if str == nil or str == "auto" or not Locale.tStrings[str] then
+		SetLanguage(Locale.Detect())
+	else
+		SetLanguage(str)
+	end
 end
 
 function NexUnitFrames:OnLoad()
@@ -87,6 +117,7 @@ function NexUnitFrames:OnLoad()
 	for key, value in pairs(ktDefaults) do
 		if self.tSettings[key] == nil then self.tSettings[key] = value end
 	end
+	self:ApplyLanguageSetting()
 	self.xmlDoc = XmlDoc.CreateFromFile("NexUnitFrames.xml")
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
 	Apollo.RegisterSlashCommand("nexuf", "OnSlashCommand", self)
@@ -125,6 +156,8 @@ function NexUnitFrames:OnDocLoaded()
 		pip:SetMax(1)
 		pip:SetBarColor(kstrPsiColor)
 	end
+	self:ApplyLanguageSetting()
+	self:ApplyTexts()
 	self:ApplySettings()
 	self:ApplyFonts()
 	self:RestoreAnchors()
@@ -141,10 +174,10 @@ local function ValidUnit(unit)
 end
 
 local function ShowUnitPlaceholder(frame, strLabel)
-	frame:FindChild("Name"):SetText(strLabel .. "  -  drag me")
+	frame:FindChild("Name"):SetText(L("DragMe", strLabel))
 	frame:FindChild("Health"):SetMax(1)
 	frame:FindChild("Health"):SetProgress(1)
-	frame:FindChild("HealthText"):SetText("Ctrl + mouse wheel: size")
+	frame:FindChild("HealthText"):SetText(L("WheelSize"))
 	frame:FindChild("ShieldText"):SetText("")
 	frame:Show(true, true)
 end
@@ -159,7 +192,7 @@ local function UpdateUnitFrame(frame, unit, strPlaceholder)
 	if maximum <= 0 then frame:Show(false, true); return end
 	local health = unit:GetHealth() or 0
 	local level = unit.GetLevel and unit:GetLevel() or nil
-	local name = unit:GetName() or "Unit"
+	local name = unit:GetName() or L("UnitFallback")
 	frame:FindChild("Name"):SetText(level and (name .. "  -  " .. tostring(level)) or name)
 	frame:FindChild("Health"):SetMax(maximum)
 	frame:FindChild("Health"):SetProgress(health)
@@ -168,7 +201,7 @@ local function UpdateUnitFrame(frame, unit, strPlaceholder)
 	local shieldMax = unit.GetShieldCapacityMax and unit:GetShieldCapacityMax() or 0
 	local shieldText = frame:FindChild("ShieldText")
 	if shieldMax > 0 then
-		shieldText:SetText(string.format("Shield  %d / %d", math.floor(shield), math.floor(shieldMax)))
+		shieldText:SetText(L("Shield", math.floor(shield), math.floor(shieldMax)))
 	else
 		shieldText:SetText("")
 	end
@@ -184,7 +217,7 @@ local function ReadCast(unit, bEnemyView)
 		if vulnerable > 0 then
 			-- Like the original target frame: the bar drains while the window lasts.
 			local total = math.max(4000, vulnerable * 1000)
-			return { strName = "VULNERABLE", nElapsed = total - vulnerable * 1000, nDuration = total, nRemaining = vulnerable * 1000, strLook = "vulnerable", bDrain = true }
+			return { strName = L("Vulnerable"), nElapsed = total - vulnerable * 1000, nDuration = total, nRemaining = vulnerable * 1000, strLook = "vulnerable", bDrain = true }
 		end
 	end
 	local duration = unit:GetCastDuration() or 0 -- milliseconds
@@ -202,7 +235,7 @@ local function ReadCast(unit, bEnemyView)
 		if unit.GetInterruptArmorMax and unit:GetInterruptArmorMax() == -1 then look = "locked" end
 	end
 	local name = unit.GetCastName and unit:GetCastName() or ""
-	if name == "" then name = "Casting" end
+	if name == "" then name = L("Casting") end
 	return { strName = name, nElapsed = math.min(elapsed, duration), nDuration = duration,
 		nRemaining = math.max(0, duration - elapsed), strLook = look }
 end
@@ -218,11 +251,11 @@ local function UpdateBadge(badge, unit, bEnemyView)
 	local maximum = unit:GetInterruptArmorMax() or 0
 	local value = unit.GetInterruptArmorValue and unit:GetInterruptArmorValue() or 0
 	if maximum == -1 then
-		badge:SetText("LOCKED"); badge:SetBGColor("FF3A434C")
+		badge:SetText(L("Locked")); badge:SetBGColor("FF3A434C")
 	elseif maximum > 0 and value > 0 then
-		badge:SetText("IA " .. tostring(value)); badge:SetBGColor("FF1B4F6B")
+		badge:SetText(L("IA", value)); badge:SetBGColor("FF1B4F6B")
 	elseif maximum > 0 then
-		badge:SetText("BREAK"); badge:SetBGColor("FF1F7A45")
+		badge:SetText(L("Break")); badge:SetBGColor("FF1F7A45")
 	else
 		badge:Show(false, true); return
 	end
@@ -285,7 +318,7 @@ local function UpdateCastFrame(frame, unit, tState, bEnemyView, strPlaceholder)
 		progress:SetBarColor("884EBCCF")
 		progress:SetMax(1)
 		progress:SetProgress(0.65)
-		ShowCastText(frame, strPlaceholder .. "  -  drag me", "Ctrl+wheel", "FFF1FBFF")
+		ShowCastText(frame, L("DragMe", strPlaceholder), L("WheelShort"), "FFF1FBFF")
 		if badge then badge:Show(false, true) end
 		frame:Show(true, true)
 		return
@@ -319,7 +352,7 @@ function NexUnitFrames:OnUpdate()
 	local target = GameLib.GetTargetUnit()
 	local targetTarget = ValidUnit(target) and target:GetTarget() or nil
 	local bUnlocked = not self.tSettings.bLocked
-	local function Placeholder(name) return bUnlocked and ktPlaceholder[name] or nil end
+	local function Placeholder(name) return bUnlocked and ktPlaceholder[name] and L(ktPlaceholder[name]) or nil end
 	if self.tSettings.bPlayer then UpdateUnitFrame(self.wndPlayer, player) else self.wndPlayer:Show(false, true) end
 	if self.tSettings.bTarget then UpdateUnitFrame(self.wndTarget, target, Placeholder("Target")) else self.wndTarget:Show(false, true) end
 	if self.tSettings.bTargetOfTarget then UpdateUnitFrame(self.wndToT, targetTarget, Placeholder("ToT")) else self.wndToT:Show(false, true) end
@@ -349,7 +382,7 @@ function NexUnitFrames:OnUpdate()
 		if classId == GameLib.CodeEnumClass.Esper and maximum > 0 then
 			resource:FindChild("Progress"):Show(false, true)
 			segments:Show(true, true)
-			resource:FindChild("PsiText"):SetText(string.format("%s  %d / %d", classResource[2], math.floor(current), math.floor(maximum)))
+			resource:FindChild("PsiText"):SetText(string.format("%s  %d / %d", L(classResource[2]), math.floor(current), math.floor(maximum)))
 			for i = 1, 5 do
 				segments:FindChild("PSI" .. i):FindChild("PipFill"):SetProgress(current >= i and 1 or 0)
 			end
@@ -360,7 +393,7 @@ function NexUnitFrames:OnUpdate()
 			progress:SetBarColor(classResource[3])
 			progress:SetMax(maximum)
 			progress:SetProgress(current)
-			resource:FindChild("Text"):SetText(string.format("%s  %d / %d", classResource[2], math.floor(current), math.floor(maximum)))
+			resource:FindChild("Text"):SetText(string.format("%s  %d / %d", L(classResource[2]), math.floor(current), math.floor(maximum)))
 		else
 			resource:Show(false, true)
 		end
@@ -373,7 +406,7 @@ function NexUnitFrames:OnUpdate()
 			resource:FindChild("Progress"):SetBarColor(kstrResourceColor)
 			resource:FindChild("Progress"):SetMax(max)
 			resource:FindChild("Progress"):SetProgress(player:GetFocus() or 0)
-			resource:FindChild("Text"):SetText(string.format("FOCUS  %d / %d", math.floor(player:GetFocus() or 0), math.floor(max)))
+			resource:FindChild("Text"):SetText(string.format("%s  %d / %d", L("Focus"), math.floor(player:GetFocus() or 0), math.floor(max)))
 			resource:Show(true, true)
 		else resource:Show(false, true) end
 	else resource:Show(false, true) end
@@ -393,6 +426,71 @@ end
 
 function NexUnitFrames:OnInterfaceMenuListHasLoaded()
 	Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "NexUnitFrames", { "NexUnitFrames_Toggle", "", "" })
+end
+
+-- Static texts that the XML only holds in English: set at run time in the chosen language.
+local ktOptionChecks = { "PlayerCheck", "TargetCheck", "ToTCheck", "PlayerAurasCheck", "TargetAurasCheck",
+	"PlayerCastCheck", "TargetCastCheck", "ResourceCheck" }
+local ktAuraLabels = { PlayerDebuffs = "LblPlayerDebuffs", PlayerBuffs = "LblPlayerBuffs",
+	TargetDebuffs = "LblTargetDebuffs", TargetBuffs = "LblTargetBuffs" }
+local kstrHelpCommands = "/nexuf  |  /nexuf lock  |  /nexuf unlock  |  /nexuf reset  |  /nexuf scale 120  |  /nexuf scale reset  |  /nexuf fonts  |  /nexuf fonts reset  |  /nexuf lang"
+
+function NexUnitFrames:ApplyTexts()
+	local w = self.wndOptions
+	if w then
+		for _, name in ipairs(ktOptionChecks) do
+			local wnd = w:FindChild(name)
+			if wnd then wnd:SetText(L(name)) end
+		end
+		local help = w:FindChild("Help")
+		if help then help:SetText(kstrHelpCommands .. "  |  " .. L("HelpWheel")) end
+	end
+	for strFrame, strKey in pairs(ktAuraLabels) do
+		local frame = self["wnd" .. strFrame]
+		local label = frame and frame:FindChild("Label")
+		if label then label:SetText(L(strKey)) end
+	end
+	local picker = self.wndFontPicker
+	if picker then
+		picker:FindChild("Title"):SetText(L(self.strFontGroup == "Number" and "PickerNumber" or "PickerName"))
+		local search = picker:FindChild("Search")
+		if search then pcall(search.SetPrompt, search, L("PickerSearch")) end
+	end
+	self:UpdateLangButton()
+end
+
+function NexUnitFrames:UpdateLangButton()
+	local btn = self.wndOptions and self.wndOptions:FindChild("LangButton")
+	if not btn then return end
+	local str = self.tSettings.strLang == "auto" and L("LangAuto") or string.upper(self.tSettings.strLang)
+	btn:SetText(L("LangLabel", str))
+end
+
+-- Relabels everything after a language change.
+function NexUnitFrames:Relabel()
+	self:ApplyTexts()
+	if self.wndOptions then self:UpdateOptions() end
+	if self.wndFontPicker and self.wndFontPicker:IsShown() then
+		self:FillFontList(self.wndFontPicker:FindChild("Search"):GetText())
+	end
+	if self.wndPlayer then self:OnUpdate() end
+end
+
+function NexUnitFrames:SetLanguageSetting(str)
+	if str ~= "auto" and not Locale.tStrings[str] then return end
+	self.tSettings.strLang = str
+	self:ApplyLanguageSetting()
+	self:Relabel()
+end
+
+-- Button in the options window: auto -> de -> en -> fr -> auto
+local ktLangOrder = { "auto", "de", "en", "fr" }
+function NexUnitFrames:OnLangToggle()
+	local nIdx = 1
+	for i, str in ipairs(ktLangOrder) do
+		if str == self.tSettings.strLang then nIdx = i end
+	end
+	self:SetLanguageSetting(ktLangOrder[nIdx % #ktLangOrder + 1])
 end
 
 function NexUnitFrames:ToggleOptions()
@@ -416,7 +514,7 @@ function NexUnitFrames:UpdateOptions()
 	w:FindChild("PlayerCastCheck"):SetCheck(self.tSettings.bPlayerCast)
 	w:FindChild("TargetCastCheck"):SetCheck(self.tSettings.bTargetCast)
 	w:FindChild("ResourceCheck"):SetCheck(self.tSettings.bResource)
-	w:FindChild("LockButton"):SetText(self.tSettings.bLocked and "Frames unlocked" or "Frames locked")
+	w:FindChild("LockButton"):SetText(L(self.tSettings.bLocked and "FramesUnlocked" or "FramesLocked"))
 end
 
 function NexUnitFrames:ApplySettings()
@@ -493,7 +591,7 @@ end
 
 function NexUnitFrames:UpdateScaleLabel()
 	local label = self.wndOptions and self.wndOptions:FindChild("ScaleLabel")
-	if label then label:SetText(string.format("Scale %d%%", math.floor(self.tSettings.nScale * 100 + 0.5))) end
+	if label then label:SetText(L("Scale", math.floor(self.tSettings.nScale * 100 + 0.5))) end
 end
 
 function NexUnitFrames:OnScaleChanged(wndHandler, wndControl, fNewValue)
@@ -520,7 +618,7 @@ function NexUnitFrames:UpdateFontButtons()
 	if not w then return end
 	for _, strGroup in ipairs({ "Name", "Number" }) do
 		local btn = w:FindChild(strGroup .. "FontButton")
-		if btn then btn:SetText(strGroup .. " font: " .. (self.tSettings["str" .. strGroup .. "Font"] or "Default")) end
+		if btn then btn:SetText(L(strGroup .. "Font", self.tSettings["str" .. strGroup .. "Font"] or L("FontDefault"))) end
 	end
 end
 
@@ -549,7 +647,7 @@ end
 function NexUnitFrames:OnOpenFontPicker(wndHandler, wndControl)
 	if not self.wndFontPicker then return end
 	self.strFontGroup = (wndControl:GetName() == "NumberFontButton") and "Number" or "Name"
-	self.wndFontPicker:FindChild("Title"):SetText(self.strFontGroup == "Number" and "Number font" or "Name font")
+	self.wndFontPicker:FindChild("Title"):SetText(L(self.strFontGroup == "Number" and "PickerNumber" or "PickerName"))
 	self.wndFontPicker:FindChild("Search"):SetText("")
 	self:FillFontList("")
 	self.wndFontPicker:Invoke()
@@ -574,14 +672,14 @@ function NexUnitFrames:FillFontList(strFilter)
 		row:SetAnchorOffsets(0, 0, 0, nHeight)
 		nShown = nShown + 1
 	end
-	if strFilter == "" then AddRow(nil, "Default (original fonts)", 0) end
+	if strFilter == "" then AddRow(nil, L("PickerDefault"), 0) end
 	for _, font in ipairs(self:GetFontList()) do
 		if strFilter == "" or font[1]:lower():find(strFilter, 1, true) then
 			AddRow(font[1], font[1] .. "   " .. strSample, font[2])
 		end
 	end
 	list:ArrangeChildrenVert(0)
-	self.wndFontPicker:FindChild("Count"):SetText(string.format("%d fonts", #self:GetFontList()))
+	self.wndFontPicker:FindChild("Count"):SetText(L("FontCount", #self:GetFontList()))
 end
 
 function NexUnitFrames:OnFontSearchChanged(wndHandler, wndControl, strText)
@@ -604,7 +702,7 @@ function NexUnitFrames:OnLockToggle()
 	self.tSettings.bLocked = not self.tSettings.bLocked
 	self:ApplySettings()
 	self:UpdateOptions()
-	self:Print(self.tSettings.bLocked and "Frames locked." or "Frames unlocked. Drag the frames to reposition them.")
+	self:Print(L(self.tSettings.bLocked and "PrLocked" or "PrUnlocked"))
 end
 
 function NexUnitFrames:OnCloseOptions()
@@ -614,29 +712,41 @@ end
 
 function NexUnitFrames:OnSlashCommand(_, arg)
 	local command = string.lower(arg or "")
-	if command == "lock" then
-		self.tSettings.bLocked = true; self:ApplySettings(); self:Print("Frames locked.")
+	local strLangArg = command:match("^lang%s*(%a*)$") or command:match("^sprache%s*(%a*)$") or command:match("^langue%s*(%a*)$")
+	if strLangArg then
+		if strLangArg == "" then
+			-- no argument: just show the current language
+		elseif strLangArg == "auto" or Locale.tStrings[strLangArg] then
+			self:SetLanguageSetting(strLangArg)
+		else
+			self:Print(L("PrLangUsage"))
+			return
+		end
+		local strSetting = self.tSettings.strLang
+		self:Print(L("PrLang", strSetting == "auto" and ("auto → " .. strLang) or strLang))
+	elseif command == "lock" then
+		self.tSettings.bLocked = true; self:ApplySettings(); self:Print(L("PrLocked"))
 	elseif command == "unlock" then
-		self.tSettings.bLocked = false; self:ApplySettings(); self:Print("Frames unlocked. Drag the frames to reposition them.")
+		self.tSettings.bLocked = false; self:ApplySettings(); self:Print(L("PrUnlocked"))
 	elseif command == "scale reset" then
-		self.tSettings.tScales = {}; self:ApplySettings(); self:Print("Sizes of single frames reset.")
+		self.tSettings.tScales = {}; self:ApplySettings(); self:Print(L("PrScalesReset"))
 	elseif command:match("^scale") then
 		local value = tonumber(command:match("^scale%s+(%d+)"))
 		if value then
 			self:SetScale(value / 100)
-			self:Print(string.format("Scale %d%%.", math.floor(self.tSettings.nScale * 100 + 0.5)))
+			self:Print(L("PrScale", math.floor(self.tSettings.nScale * 100 + 0.5)))
 		else
-			self:Print("Usage: /nexuf scale 50-200 (percent)")
+			self:Print(L("PrScaleUsage"))
 		end
 	elseif command == "fonts" or command == "fonts numbers" then
 		self:UpdateOptions(); self.wndOptions:Invoke()
 		self:OnOpenFontPicker(nil, self.wndOptions:FindChild(command == "fonts" and "NameFontButton" or "NumberFontButton"))
 	elseif command == "fonts reset" then
 		self.tSettings.strNameFont, self.tSettings.strNumberFont = nil, nil
-		self:ApplyFonts(); self:UpdateFontButtons(); self:Print("Fonts reset to the originals.")
+		self:ApplyFonts(); self:UpdateFontButtons(); self:Print(L("PrFontsReset"))
 	elseif command == "reset" then
 		self.tSettings.tAnchors = {}; self.tSettings.tScales = {}
-		self:ResetPositions(); self:ApplySettings(); self:Print("Frame positions and sizes reset.")
+		self:ResetPositions(); self:ApplySettings(); self:Print(L("PrReset"))
 	else self:ToggleOptions() end
 end
 
@@ -676,6 +786,13 @@ function NexUnitFrames:OnRestore(level, data)
 		for key, value in pairs(ktDefaults) do
 			if self.tSettings[key] == nil then self.tSettings[key] = value end
 		end
+		-- old saves have no language; junk falls back to "auto"
+		local strSaved = self.tSettings.strLang
+		if strSaved ~= "auto" and not (type(strSaved) == "string" and Locale.tStrings[strSaved]) then
+			self.tSettings.strLang = "auto"
+		end
+		self:ApplyLanguageSetting()
+		if self.wndOptions then self:Relabel() end
 		if (tonumber(data.nVersion) or 1) < 2 and type(self.tSettings.tAnchors) == "table" then
 			-- 1.2.0 moved the cast bars (taller, with spell names) and the target of target frame
 			-- (next to the target, the old place now holds the aura rows).
