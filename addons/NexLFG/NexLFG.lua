@@ -222,6 +222,7 @@ function NexLFG:new(o)
 	o.nQueueId = 0             -- Nummer der letzten Frage
 	o.nQueueAsked = -1000
 	o.tBoard = nil             -- letzte Antwort: { nPlayers, tRows, nAt }
+	o.bFinder = true           -- Zahlen auch im Contentfinder des Spiels
 	o.strLangSetting = "auto"  -- "auto" oder "de"/"en"/"fr"
 	return o
 end
@@ -324,7 +325,7 @@ function NexLFG:OnSave(eLevel)
 		return { strContent = m.strContent, nRoles = m.nRoles, bVet = m.bVet, strNote = m.strNote, nVersion = 1 }
 	elseif eLevel == GameLib.CodeEnumAddonSaveLevel.Account then
 		local tLocation = self.wndMain and self.wndMain:GetLocation():ToTable() or self.tLocation
-		return { tLocation = tLocation, bFilter = self.bFilter, bNotify = self.bNotify, strLang = self.strLangSetting, strTab = self.strTab, nVersion = 3 }
+		return { tLocation = tLocation, bFilter = self.bFilter, bNotify = self.bNotify, strLang = self.strLangSetting, strTab = self.strTab, bFinder = self.bFinder, nVersion = 3 }
 	end
 end
 
@@ -342,6 +343,7 @@ function NexLFG:OnRestore(eLevel, tData)
 		self.tLocation = tData.tLocation
 		self.bFilter = tData.bFilter and true or false
 		if tData.bNotify ~= nil then self.bNotify = tData.bNotify and true or false end
+		if tData.bFinder ~= nil then self.bFinder = tData.bFinder and true or false end
 		if tData.strTab == "queue" then self.strTab = "queue" end
 		if type(tData.strLang) == "string" then self.strLangSetting = tData.strLang end
 		self:ApplyLanguageSetting()
@@ -831,7 +833,8 @@ end
 --   Antwort  {"v":1,"re":7,"ok":true,"data":{"players":3,"maps":[{"world":382,"name":"...",
 --             "type":1,"veteran":false,"players":3,"tank":1,"healer":0,"dps":3,
 --             "offers":{"dps":2,"tank+dps":1},"waited":95},...]}}
--- Es kommen nur Zahlen, keine Namen. Gefragt wird nur bei offenem Fenster.
+-- Es kommen nur Zahlen, keine Namen. Gefragt wird nur, solange dieses Fenster oder der
+-- Contentfinder des Spiels offen ist.
 -----------------------------------------------------------------------------------------------
 
 -- Jeder Aufruf auf dem Kanal-Objekt ist abgesichert: der Client kann es ungültig machen. Dann wird
@@ -898,10 +901,13 @@ function NexLFG:OnQueueMessage(channel, strMessage)
 	if type(t) ~= "table" or t.ok ~= true or type(t.data) ~= "table" or type(t.data.maps) ~= "table" then return end
 	self.tBoard = { nPlayers = tonumber(t.data.players) or 0, tRows = t.data.maps, nAt = self.nNow }
 	self:RedrawQueue()
+	self:UpdateFinder()
 end
 
 function NexLFG:QueueTick()
-	if not self.wndMain or not self.wndMain:IsShown() or GameLib.GetPlayerUnit() == nil then return end
+	if not self.wndMain or GameLib.GetPlayerUnit() == nil then return end
+	local bFinder = self.bFinder and self:FinderList() ~= nil
+	if not bFinder and not self.wndMain:IsShown() then return end
 	local strState = self.strQueueState
 
 	if strState == "idle" then
@@ -922,6 +928,7 @@ function NexLFG:QueueTick()
 			self:RedrawQueue()
 		end
 	end
+	if bFinder then self:UpdateFinder() end
 end
 
 -- Warum gerade keine Zahlen da sind.
@@ -1086,6 +1093,107 @@ function NexLFG:RedrawQueue()
 	end
 end
 
+-----------------------------------------------------------------------------------------------
+-- Contentfinder des Spiels (Carbine-Addon "MatchMaker")
+--
+-- Seine Dateien bleiben unverändert: NexLFG setzt nur eine kleine Zahl in jede Zeile der Liste und
+-- schreibt die Einzelheiten in ihren Tooltip. Aufbau der Liste:
+--   MasterList > MatchTypeContainer > MatchEntries [> MatchSelectionParent > MatchEntries]
+--     > MatchSelection oder PrimeLevelMatchSelection: MatchBtn (GetData = der Inhalt), SelectMatch
+-----------------------------------------------------------------------------------------------
+
+local kstrBadge = "NexLFGBadge"
+local ktFinderParents = { MatchTypeContainer = true, PrimeMatchTypeContainer = true, MatchSelectionParent = true, MatchEntries = true }
+local ktFinderRows = { MatchSelection = true, PrimeLevelMatchSelection = true }
+
+-- Die Liste des Contentfinders, nil wenn er zu ist (dann gibt es sein Fenster nicht) oder ein
+-- anderes Addon ihn ersetzt. Beim ersten Mal hängt sich NexLFG an den Aufbau der Liste.
+function NexLFG:FinderList()
+	local tFinder = Apollo.GetAddon("MatchMaker")
+	if type(tFinder) ~= "table" or type(tFinder.tWndRefs) ~= "table" then return nil end
+	if not tFinder.__NexLFGHooked and type(tFinder.BuildMatchList) == "function" then
+		local fnOrig, this = tFinder.BuildMatchList, self
+		tFinder.BuildMatchList = function(...)
+			fnOrig(...)
+			this:UpdateFinder()
+		end
+		tFinder.__NexLFGHooked = true
+	end
+	local wndMain = tFinder.tWndRefs.wndMain
+	if wndMain == nil then return nil end
+	local ok, wndList = pcall(function() return wndMain:FindChild("TabContent:MatchContent:Controls:MasterList") end)
+	return ok and wndList or nil
+end
+
+-- Die Serverzeile zu einem Inhalt des Contentfinders, nil wenn niemand wartet oder sie nicht
+-- eindeutig ist (ein Schlachtfeld hat je Stufenbereich eine Zeile mit derselben Welt).
+local function FinderRow(tBoard, match)
+	local tInfo = match:GetInfo()
+	local tFound = nil
+	for _, tRow in ipairs(tBoard.tRows) do
+		-- nGameId ist die Welt-ID; Karten-IDs liegen alle darunter und stören nicht
+		local bSame = tRow.map == tInfo.nGameId or (tRow.world == tInfo.nGameId and tRow.type == tInfo.eMatchType
+			and (tRow.veteran and true or false) == (match:IsVeteran() and true or false))
+		if bSame then
+			if tFound then return nil end
+			tFound = tRow
+		end
+	end
+	return tFound
+end
+
+local function FinderTooltip(tRow, tOffers, strMissing)
+	local t = { T("FinderCount", tRow.players) }
+	if tOffers then
+		local tParts = {}
+		for _, tOffer in ipairs(tOffers) do
+			local tNames = {}
+			for _, strRole in ipairs(tOffer.tRoles) do table.insert(tNames, T(ktRoleText[strRole].strKey)) end
+			table.insert(tParts, tOffer.nCount .. " " .. table.concat(tNames, "/"))
+		end
+		table.insert(t, table.concat(tParts, ", "))
+		table.insert(t, strMissing ~= "" and T("QueueMissing", strMissing) or T("QueueComplete"))
+	end
+	table.insert(t, WaitText(tRow.waited or 0))
+	return table.concat(t, "\n")
+end
+
+function NexLFG:MarkFinderRow(wndRow, tRow)
+	local wndBadge = wndRow:FindChild(kstrBadge)
+	if tRow == nil then
+		if wndBadge then
+			wndBadge:Destroy()
+			wndRow:FindChild("MatchBtn"):SetTooltip("")
+		end
+		return
+	end
+	if not wndBadge then wndBadge = Apollo.LoadForm(self.xmlDoc, kstrBadge, wndRow, self) end
+	local tOffers = Offers(tRow)
+	local strMissing = tOffers and MissingRoles(tOffers) or ""
+	wndBadge:SetText(tostring(tRow.players))
+	wndBadge:SetTextColor(tOffers and strMissing == "" and kcrGood or kcrWanted)
+	wndRow:FindChild("MatchBtn"):SetTooltip(FinderTooltip(tRow, tOffers, strMissing))
+end
+
+function NexLFG:MarkFinderRows(wndParent, tBoard)
+	for _, wnd in ipairs(wndParent:GetChildren()) do
+		local strName = wnd:GetName()
+		if ktFinderRows[strName] then
+			local wndBtn = wnd:FindChild("MatchBtn")
+			local match = wndBtn and wndBtn:GetData()
+			if match then self:MarkFinderRow(wnd, tBoard and FinderRow(tBoard, match)) end
+		elseif ktFinderParents[strName] then
+			self:MarkFinderRows(wnd, tBoard)
+		end
+	end
+end
+
+-- Abgesichert: ein Fehler hier darf den Contentfinder nicht mitreißen.
+function NexLFG:UpdateFinder()
+	local wndList = self:FinderList()
+	if wndList then pcall(self.MarkFinderRows, self, wndList, self.bFinder and self.tBoard or nil) end
+end
+
 function NexLFG:OnWhisper(wndHandler)
 	local strName = wndHandler:GetParent():GetData()
 	if strName then
@@ -1146,6 +1254,7 @@ end
 -- /lfg                     Fenster
 -- /lfg aus|off|quitter     austragen
 -- /lfg ton an|aus          Hinweise (auch: notify on|off)
+-- /lfg finder an|aus       Zahlen im Contentfinder (auch: on|off)
 -- /lfg lang de|en|fr|auto  Sprache
 function NexLFG:OnSlashCommand(strCmd, strArgs)
 	strArgs = (strArgs or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -1161,6 +1270,10 @@ function NexLFG:OnSlashCommand(strCmd, strArgs)
 		end
 	elseif strArgs == "aus" or strArgs == "off" or strArgs == "quitter" then
 		self:OnWithdraw()
+	elseif strArgs == "finder an" or strArgs == "finder on" or strArgs == "finder aus" or strArgs == "finder off" then
+		self.bFinder = strArgs == "finder an" or strArgs == "finder on"
+		self:UpdateFinder()
+		self:Print(T(self.bFinder and "PrFinderOn" or "PrFinderOff"))
 	elseif strArgs == "ton aus" or strArgs == "notify off" or strArgs == "son off" then
 		self.bNotify = false
 		self:Print(T("PrNotifyOff"))

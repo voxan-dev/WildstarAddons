@@ -17,7 +17,7 @@ Only addons whose license permits redistribution are included.
 | NexAdmin | voxan-dev | 1.0.0 | MIT | ☐ | GM toolbox for Bezgelor: god mode, target damage 1/10/40/100 %, saved teleports, locs to copy, item add |
 | NexBags | voxan-dev | 0.1.1 | MIT | ☐ | Flat bag window: search, clear quality frames, destroy by key combo, sell junk |
 | NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instance journal: loot of adventures, dungeons and raids, with wishlist |
-| NexLFG | voxan-dev | 1.2.1 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
+| NexLFG | voxan-dev | 1.3.0 | MIT | ☐ | Server-wide group finder for dungeons, adventures and raids |
 | NexMeter | voxan-dev | 1.1.0 | MIT | ☐ | Damage, healing and threat meter: flat class-colored bars, race against the boss, threat rope |
 | NexSuite | voxan-dev | 0.1.0 | MIT | ☐ | Several tools as one addon: modules on/off in one options window, one interface menu entry, groups other entries there |
 | NexVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Adds a search field to the vendor window |

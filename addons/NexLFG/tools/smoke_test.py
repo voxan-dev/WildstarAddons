@@ -1,4 +1,4 @@
-# Test ohne Spiel:  python3 tools/smoke_test.py [vorschau.html] [de|en|fr] [queue|entries]
+# Test ohne Spiel:  python3 tools/smoke_test.py [vorschau.html] [de|en|fr] [queue|entries|finder]
 # Braucht: pip install lupa  (führt das Addon in Lua 5.1 aus wie der Client)
 # Lädt NexLFG gegen eine nachgebaute Client-API, spielt den Server der Spielsuche und prüft, was im
 # Fenster steht. Mit einem Dateinamen schreibt es das Fenster zusätzlich als HTML-Vorschau.
@@ -36,12 +36,20 @@ class Win:
     def __init__(self, el, parent=None):
         self.el, self.parent, self.name = el, parent, el.get('Name')
         self.shown, self.text = el.get('Visible', '1') != '0', el.get('Text', '')
+        self.tip = ''
         self.color, self.checked, self.enabled, self.data, self.aml = el.get('TextColor'), False, True, None, None
         self.ap = [float(el.get(k + 'AnchorPoint', 0)) for k in KEYS]
         self.ao = [float(el.get(k + 'AnchorOffset', 0)) for k in KEYS]
         self.kids = [Win(c, self) for c in el if c.tag == 'Control']
 
+    def GetName(self): return self.name
+    def Destroy(self): self.parent.kids.remove(self)
+
     def FindChild(self, name):
+        if ':' in name:
+            first, rest = name.split(':', 1)
+            hit = self.FindChild(first)
+            return hit and hit.FindChild(rest)
         for c in self.kids:
             hit = c if c.name == name else c.FindChild(name)
             if hit:
@@ -56,7 +64,7 @@ class Win:
     def SetText(self, v): assert isinstance(v, str), (self.name, v); self.text = v
     def GetText(self): return self.text
     def SetAML(self, v): ET.fromstring('<R>' + v + '</R>'); self.aml = v
-    def SetTooltip(self, v): assert isinstance(v, str), (self.name, v)
+    def SetTooltip(self, v): assert isinstance(v, str), (self.name, v); self.tip = v
     def SetTextColor(self, v): self.color = v
     def SetCheck(self, v): assert isinstance(v, bool), (self.name, v); self.checked = v
     def IsChecked(self): return self.checked
@@ -104,7 +112,7 @@ XmlDoc = { CreateFromFile = function()
   return { RegisterCallback = function(self, fn, o) DOC = { fn, o } end, IsLoaded = function() return true end }
 end }
 Apollo = {
-  RegisterAddon = function(o) ADDON = o end, LoadForm = PY_LoadForm, GetAddon = function() end,
+  RegisterAddon = function(o) ADDON = o end, LoadForm = PY_LoadForm, GetAddon = function(s) return s == "MatchMaker" and FINDER or nil end,
   RegisterSlashCommand = function(_, fn, o) assert(o[fn]) end,
   RegisterEventHandler = function(_, fn, o) assert(o[fn], fn) end,
   GetConsoleVariable = function() return LANG end,
@@ -281,6 +289,99 @@ if LANG == 2:
     check('ohne ICComm', find('Empty').text, 'Dieser Server liefert keine Zahlen zur Spielsuche.')
 
 
+# Der Contentfinder des Spiels, nachgebaut: nur Fenster, die NexLFG anfasst, mit den Maßen des Clients.
+def finder(entries):
+    """entries: [(Name, Welt, Typ, Veteran, Fensterart)]; Abenteuer stecken eine Ebene tiefer."""
+    def box(name, *kids, a='0 0 1 1', o='0 0 0 0', **kw):
+        e = ET.Element('Control', Name=name, Class='Window', **kw)
+        for k, x, y in zip(KEYS, a.split(), o.split()):
+            e.set(k + 'AnchorPoint', x), e.set(k + 'AnchorOffset', y)
+        e.extend(kids)
+        return e
+
+    def entry(kind):
+        return box(kind, box('MatchBtn', Base='BK3:btnMetal_ExpandMenu_NoNav', Font='DefaultButton'), box('SelectMatch', a='0 .5 0 .5', o='6 -19 39 20'),
+                   a='0 0 1 0', o='5 0 -5 40')
+
+    plain = [entry(e[4]) for e in entries if e[2] != 2]
+    deep = [entry(e[4]) for e in entries if e[2] == 2]
+    if deep:
+        plain.append(box('MatchSelectionParent', box('MatchSelection', o='0 0 -900 -900'), box('MatchEntries', *deep, o='0 35 0 0'),
+                         a='0 0 1 0', o=f'0 0 0 {35 + 40 * len(deep)}'))
+    tree = box('MatchMakerForm', box('TabContent', box('MatchContent', box('Controls', box('MasterList',
+               box('RandomSelection', box('MatchSelection'), a='0 0 1 0', o='0 0 0 63'),
+               box('MatchTypeContainer', box('ListDropdown', a='0 0 1 0', o='5 5 -5 42'), box('MatchEntries', *plain, o='0 41 0 -6'), a='0 0 1 0', o='0 0 0 330')))),
+               ), a='0 0 0 0', o='0 0 319 400')
+    w = Win(tree)
+    rows = []
+
+    def walk(p, depth=0):
+        for c in p.kids:
+            if c.name in ('MatchSelection', 'PrimeLevelMatchSelection') and c.kids:
+                rows.append(c)
+            walk(c)
+    walk(w)
+    order = [e for e in entries if e[2] != 2] + [e for e in entries if e[2] == 2]
+    for r, (name, world, typ, vet, _) in zip(rows, order):
+        b = r.FindChild('MatchBtn')
+        b.text = name
+        b.data = lua.eval('function(n, t, v) return { GetInfo = function() return { nGameId = n, eMatchType = t } end, IsVeteran = function() return v end } end')(world, typ, vet)
+    for c in ('MasterList', 'MatchEntries'):
+        w.FindChild(c).ArrangeChildrenVert(0)
+    deep_box = w.FindChild('MatchSelectionParent')
+    if deep_box:
+        deep_box.FindChild('MatchEntries').ArrangeChildrenVert(0)
+    G.FINDER = lua.eval('function(w) return { tWndRefs = { wndMain = w }, nBuilt = 0, BuildMatchList = function(self) self.nBuilt = self.nBuilt + 1 end } end')(w)
+    return rows
+
+
+FINDER_ROWS = [("Stormtalon's Lair (20-50)", 382, 1, False, 'MatchSelection'), ('Ruins of Kel Voreth (25-50)', 1336, 1, False, 'MatchSelection'),
+               ('Skullcano (35-50)', 1263, 1, False, 'MatchSelection'), ('Walatiki Temple', 797, 0, False, 'MatchSelection'),
+               ('War of the Wilds', 1393, 2, True, 'MatchSelection'), ('War of the Wilds (25-50)', 1393, 2, False, 'MatchSelection')]
+FINDER_BOARD = [row(382, '', 1, 3, 400, {'tank': 1, 'dps': 2}, map_id=10), row(382, '', 10, 4, 0, {'dps': 4}, veteran=True, map_id=123),
+                row(1263, '', 1, 5, 30, {'tank': 1, 'healer+dps': 4}, map_id=8), row(1393, '', 2, 1, 95, {'healer+dps': 1}, map_id=55),
+                row(797, '', 0, 1, 0, map_id=27), row(797, '', 0, 2, 0, map_id=28)]
+if LANG == 2:
+    rows = finder(FINDER_ROWS)
+    badge = lambda r: (lambda b: b and b.text)(r.FindChild('NexLFGBadge'))
+    w = boot('TICK(1); JOINED(5)', shown=False)
+    check('Frage nur für den Contentfinder', len(G.SENT), 1)
+    reply(12, FINDER_BOARD)
+    check('Contentfinder', [badge(r) for r in rows], ['3', None, '5', None, None, '1'])
+    check('Tooltip', rows[0].FindChild('MatchBtn').tip,
+          '3 in der Spielsuche\n1 Tank, 2 DD\nGesucht: Heiler, 1 DD\nlängste Wartezeit 6 min')
+    check('Farben', [rows[i].FindChild('NexLFGBadge').color == rows[2].FindChild('NexLFGBadge').color for i in (0, 5)], [False, False])
+    G.TICK(3)
+    check('kein zweites Abzeichen', [len([k for k in r.kids if k.name == 'NexLFGBadge']) for r in rows], [1, 0, 1, 0, 0, 1])
+    reply(1, FINDER_BOARD[2:3])
+    check('niemand mehr', (badge(rows[0]), rows[0].FindChild('MatchBtn').tip, badge(rows[2])), (None, '', '5'))
+    lua.execute('ADDON:OnSlashCommand("lfg", "finder aus")')
+    check('ausgeschaltet', [badge(r) for r in rows], [None] * 6)
+    before = len(G.SENT)
+    G.TICK(30)
+    check('aus: keine Fragen', len(G.SENT) - before, 0)
+    lua.execute('ADDON:OnSlashCommand("lfg", "finder an")')
+    reply(5, FINDER_BOARD[2:3])
+    lua.execute('HOOKED = FINDER.BuildMatchList; OLDBOX = FINDER.tWndRefs.wndMain')
+    # Reiter gewechselt: der Contentfinder baut die Zeilen neu, das Abzeichen kommt sofort wieder
+    rows[2].FindChild('NexLFGBadge').Destroy()
+    lua.execute('FINDER:BuildMatchList()')
+    check('nach Neuaufbau', (badge(rows[2]), G.FINDER.nBuilt), ('5', 1))
+    G.TICK(26)
+    check('veraltet im Contentfinder', badge(rows[2]), None)
+    lua.execute('FINDER.tWndRefs.wndMain = nil')
+    before = len(G.SENT)
+    G.TICK(30)
+    check('Contentfinder zu: keine Fragen', len(G.SENT) - before, 0)
+    # Prime: eigene Zeilenart, eigener Typ
+    rows = finder([('Stormtalon (Prime 3)', 382, 10, True, 'PrimeLevelMatchSelection'), ('Kaputt', 1, 1, False, 'MatchSelection')])
+    rows[1].FindChild('MatchBtn').data = lua.eval('{}')
+    lua.execute('ADDON:UpdateFinder()')
+    G.TICK(1)
+    reply(12, FINDER_BOARD)
+    check('Prime', badge(rows[0]), '4')
+    G.FINDER = None
+
 # In jeder Sprache dieselben Texte
 lua.execute('''
 MISSING = ""
@@ -296,7 +397,11 @@ if PREVIEW:
             row(1263, '', 1, 1, 30, {'healer+dps': 1}), row(3404, 'Evil from the Ether', 8, 3, 95),
             row(1393, '', 2, 1, 4000, {'tank': 1})]
     reply(10, rows)
-    lua.execute('ADDON:OnTabQueue()' if TAB == 'queue' else 'ADDON:OnTabEntries()')
+    lua.execute('ADDON:OnTabQueue()' if TAB != 'entries' else 'ADDON:OnTabEntries()')
+    if TAB == 'finder':
+        finder(FINDER_ROWS)
+        reply(12, FINDER_BOARD)
+        w = G.FINDER.tWndRefs.wndMain
     COL = {'UI_WindowTitleYellow': '#ffd24a', 'UI_TextHoloTitle': '#9fe2ff', 'UI_TextHoloBody': '#b9ccd6'}
     out = ['<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;width:800px;height:900px;background:'
            'linear-gradient(#1c2836,#121c25);font:14px Inter,"DejaVu Sans",sans-serif;color:#fff}'

@@ -22,6 +22,7 @@ your role(s); every player running the addon sees your entry and can whisper or 
 - **In queue** tab: how many players wait in the game's own Group Finder, per content, with the roles
   offered, the roles still needed and the longest wait. Counts everyone, with or without the addon;
   numbers only, no names
+- The same numbers in the game's own Content Finder, next to each dungeon; details in the tooltip
 - Live list of all entries on the server: name, level, class, roles, content, note, age
 - **Whisper** and **Invite** buttons per entry
 - Filter "selected content only", manual refresh
@@ -42,6 +43,7 @@ your role(s); every player running the addon sees your entry and can whisper or 
 | `/lfg` or `/nexlfg` | Open/close the window (also in the interface menu) |
 | `/lfg off` | Remove your entry |
 | `/lfg notify on` / `off` | Chat notices on/off |
+| `/lfg finder on` / `off` | Queue numbers in the Content Finder on/off |
 | `/lfg lang de\|en\|fr\|auto` | Set the language (saved per account) |
 
 Your entry is repeated every 2 minutes and ends automatically after 1 hour. Entries of other
@@ -57,7 +59,7 @@ At most one message every 2 s per player (server limit: 15 chat lines per 5 s).
 The entries do not use ICComm because Bezgelor does not relay it server-wide between players.
 
 The **In queue** numbers come from the server over the ICComm channel `BezgelorLFG`, a private line
-between this client and the server. The addon asks every 10 seconds while the window is open, and
+between this client and the server. The addon asks every 10 seconds while its window or the Content Finder is open, and
 never otherwise. A player who queued for several dungeons counts in each row, once in the total.
 "1 Healer/DPS" is one player who would play either; "Needed" gives each player one place only.
 

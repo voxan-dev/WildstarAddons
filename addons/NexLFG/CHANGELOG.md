@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 – 2026-12-23
+- Queue numbers in the game's own Content Finder: a number on each dungeon, adventure and
+  expedition somebody waits for, green once all roles are covered; the tooltip shows roles, what
+  is needed and the longest wait. `/lfg finder on|off`. The game's files stay unchanged.
+
 ## 1.2.1 – 2026-12-23
 - "In queue": a player who offers several roles is shown as one player ("1 Healer/DPS") instead of
   once per role, and "Needed" lets each player fill one place only

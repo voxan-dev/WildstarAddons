@@ -19,6 +19,7 @@ mit dem Addon sehen den Eintrag und können dich anflüstern oder einladen.
 - Reiter **In der Spielsuche**: wie viele Spieler in der Gruppensuche des Spiels warten, je Inhalt, mit
   angebotenen Rollen, noch gesuchten Rollen und längster Wartezeit. Zählt alle, mit oder ohne Addon;
   nur Zahlen, keine Namen
+- Dieselben Zahlen im Contentfinder des Spiels, neben jedem Dungeon; Einzelheiten im Tooltip
 - Live-Liste aller Einträge des Servers: Name, Stufe, Klasse, Rollen, Inhalt, Notiz, Alter
 - Buttons **Flüstern** und **Einladen** pro Eintrag
 - Filter „Nur gewählter Inhalt“, manuelles Aktualisieren
@@ -39,6 +40,7 @@ mit dem Addon sehen den Eintrag und können dich anflüstern oder einladen.
 | `/lfg` oder `/nexlfg` | Fenster öffnen/schließen (auch im Interface-Menü) |
 | `/lfg aus` | Eigenen Eintrag entfernen |
 | `/lfg ton an` / `aus` | Chat-Hinweise an/aus |
+| `/lfg finder an` / `aus` | Zahlen im Contentfinder an/aus |
 | `/lfg lang de\|en\|fr\|auto` | Sprache festlegen (pro Account gespeichert) |
 
 Dein Eintrag wird alle 2 Minuten wiederholt und endet nach 1 Stunde automatisch. Einträge
@@ -54,8 +56,8 @@ Höchstens eine Nachricht alle 2 s pro Spieler (Serverlimit: 15 Chatzeilen pro 5
 Die Einträge laufen nicht über ICComm, weil Bezgelor es nicht serverweit zwischen Spielern weiterleitet.
 
 Die Zahlen **In der Spielsuche** kommen vom Server über den ICComm-Kanal `BezgelorLFG`, eine Leitung
-nur zwischen diesem Client und dem Server. Das Addon fragt alle 10 Sekunden, solange das Fenster offen
-ist, sonst nie. Wer mehrere Dungeons sucht, zählt in jeder Zeile, in der Summe einmal.
+nur zwischen diesem Client und dem Server. Das Addon fragt alle 10 Sekunden, solange sein Fenster oder der
+Contentfinder offen ist, sonst nie. Wer mehrere Dungeons sucht, zählt in jeder Zeile, in der Summe einmal.
 „1 Heiler/DD“ ist ein Spieler, der beides spielen würde; bei „Gesucht“ füllt jeder nur einen Platz.
 
 ## Grenzen
