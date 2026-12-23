@@ -13,10 +13,15 @@ your role(s); every player running the addon sees your entry and can whisper or 
 
 *Preview drawn from the addon's own window layout and colors with made-up entries. In game the client's fonts, sprites and item icons are used.*
 
+![The In queue tab](docs/preview-queue.en.png)
+
 ## Features
 
 - Choose content: dungeons, adventures, raids, "anything" or "other"
 - Roles: Tank, Healer, DPS (several allowed), Veteran flag, note (max. 60 characters)
+- **In queue** tab: how many players wait in the game's own Group Finder, per content, with the roles
+  offered, the roles still needed and the longest wait. Counts everyone, with or without the addon;
+  numbers only, no names
 - Live list of all entries on the server: name, level, class, roles, content, note, age
 - **Whisper** and **Invite** buttons per entry
 - Filter "selected content only", manual refresh
@@ -49,11 +54,16 @@ from the chat window. Each client only sends its **own** entry (protocol `#LFG1#
 codes). New clients send a sync request; signed-up players answer with a random 1–8 s delay.
 At most one message every 2 s per player (server limit: 15 chat lines per 5 s).
 
-Why not ICComm: Bezgelor only opens the ICComm channel `BezgelorFieldKit` and does not relay
-ICComm between players.
+The entries do not use ICComm because Bezgelor does not relay it server-wide between players.
+
+The **In queue** numbers come from the server over the ICComm channel `BezgelorLFG`, a private line
+between this client and the server. The addon asks every 10 seconds while the window is open, and
+never otherwise. A player who queued for several dungeons counts in each row, once in the total.
 
 ## Limitations
 
+- The **In queue** tab needs a server that offers the channel; on others it says so.
+- Expeditions and battlegrounds show their English name in every language.
 - Only players with the addon see entries.
 - Anyone can `/join NexLFG` and post into the channel.
 - The list exists only in the clients: if nobody signed up is online, it is empty.

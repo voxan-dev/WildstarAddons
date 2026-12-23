@@ -11,10 +11,15 @@ vous chuchoter ou vous inviter.
 
 *Aperçu dessiné à partir de la mise en page et des couleurs de l'addon, avec des entrées inventées. En jeu, ce sont les polices, sprites et icônes d'objets du client qui sont utilisés.*
 
+![L'onglet En file](preview-queue.fr.png)
+
 ## Fonctionnalités
 
 - Choix du contenu : donjons, aventures, raids, « peu importe » ou « autre »
 - Rôles : Tank, Soigneur, DPS (plusieurs possibles), mode vétéran, note (60 caractères max.)
+- Onglet **En file** : combien de joueurs attendent dans la recherche de groupe du jeu, par contenu, avec
+  les rôles proposés, les rôles recherchés et l'attente la plus longue. Compte tout le monde, avec ou
+  sans l'addon ; des nombres seulement, aucun nom
 - Liste en direct de toutes les annonces du serveur : nom, niveau, classe, rôles, contenu, note, ancienneté
 - Boutons **Chuchoter** et **Inviter** pour chaque annonce
 - Filtre « contenu choisi uniquement », actualisation manuelle
@@ -48,11 +53,16 @@ codes indépendants de la langue). Les nouveaux clients envoient une demande de 
 les joueurs inscrits répondent avec un délai aléatoire de 1 à 8 s. Au plus un message toutes les
 2 s par joueur (limite du serveur : 15 lignes de chat par 5 s).
 
-Pourquoi pas ICComm : Bezgelor n'ouvre que le canal ICComm `BezgelorFieldKit` et ne relaie pas
-ICComm entre les joueurs.
+Les annonces n'utilisent pas ICComm, car Bezgelor ne le relaie pas entre les joueurs de tout le serveur.
+
+Les nombres de l'onglet **En file** viennent du serveur par le canal ICComm `BezgelorLFG`, une ligne
+entre ce client et le serveur uniquement. L'addon interroge toutes les 10 secondes tant que la fenêtre
+est ouverte, jamais sinon. Qui attend pour plusieurs donjons compte dans chaque ligne, une fois au total.
 
 ## Limites
 
+- L'onglet **En file** a besoin d'un serveur qui propose ce canal ; sinon un message l'indique.
+- Les expéditions et champs de bataille gardent leur nom anglais dans toutes les langues.
 - Seuls les joueurs ayant l'addon voient les annonces.
 - N'importe qui peut faire `/join NexLFG` et écrire dans le canal.
 - La liste n'existe que dans les clients : si aucun joueur inscrit n'est en ligne, elle est vide.
