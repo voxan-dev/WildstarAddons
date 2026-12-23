@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 – 2026-12-23
+- While you are queued yourself, the game darkens the Content Finder. That layer still blocks clicks
+  but is lighter now, so the numbers stay readable; the description behind its message is hidden.
+
 ## 1.3.1 – 2026-12-23
 - The numbers in the Content Finder did not show: its window is now found by what it reports when it
   opens, not by addon name, which three of the game's scripts share. `/lfg finder` prints the state.

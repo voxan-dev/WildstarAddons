@@ -1105,6 +1105,8 @@ end
 
 local kstrFinderForm = "MatchMakerForm"
 local kstrBadge = "NexLFGBadge"
+local kstrBlockerDark = "UI_AlphaPercent90" -- so steht es im Fenster des Spiels
+local kstrBlockerLight = "UI_AlphaPercent40"
 local ktFinderParents = { MatchTypeContainer = true, PrimeMatchTypeContainer = true, MatchSelectionParent = true, MatchEntries = true }
 local ktFinderRows = { MatchSelection = true, PrimeLevelMatchSelection = true }
 
@@ -1202,12 +1204,25 @@ function NexLFG:MarkFinderRows(wndParent, tBoard)
 	end
 end
 
+-- Solange man selbst angemeldet ist, legt der Contentfinder eine fast schwarze Fläche (QueueBlocker)
+-- über Liste und Beschreibung. Sie bleibt liegen und fängt weiter alle Klicks ab, wird aber heller,
+-- damit die Zahlen lesbar sind. Ihre Meldung steht über der Beschreibung, die dafür verschwindet.
+function NexLFG:LightenFinder(wndList, bLighten)
+	local wndContent = wndList:GetParent():GetParent()
+	local wndBlocker = wndContent:FindChild("QueueBlocker")
+	local bLight = bLighten and wndBlocker:IsShown()
+	wndBlocker:SetBGColor(bLight and kstrBlockerLight or kstrBlockerDark)
+	wndContent:FindChild("MatchTypeInfo:TextContainer"):Show(not bLight)
+end
+
 -- Abgesichert: ein Fehler hier darf den Contentfinder nicht mitreißen.
 function NexLFG:UpdateFinder()
 	local wndList = self:FinderList()
 	if not wndList then return false end
 	self.nFinderRows, self.nFinderMarked, self.strFinderSample = 0, 0, nil
-	local ok, strErr = pcall(self.MarkFinderRows, self, wndList, self.bFinder and self.tBoard or nil)
+	local tBoard = self.bFinder and self.tBoard or nil
+	local ok, strErr = pcall(self.MarkFinderRows, self, wndList, tBoard)
+	if ok then ok, strErr = pcall(self.LightenFinder, self, wndList, tBoard ~= nil) end
 	self.strFinderError = not ok and tostring(strErr) or nil
 	return true
 end

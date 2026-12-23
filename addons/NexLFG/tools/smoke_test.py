@@ -70,6 +70,7 @@ class Win:
     def SetAML(self, v): ET.fromstring('<R>' + v + '</R>'); self.aml = v
     def SetTooltip(self, v): assert isinstance(v, str), (self.name, v); self.tip = v
     def SetTextColor(self, v): self.color = v
+    def SetBGColor(self, v): self.bg = v
     def SetCheck(self, v): assert isinstance(v, bool), (self.name, v); self.checked = v
     def IsChecked(self): return self.checked
     def Enable(self, v): self.enabled = v
@@ -316,7 +317,8 @@ def finder(entries, announce=True):
                          a='0 0 1 0', o=f'0 0 0 {35 + 40 * len(deep)}'))
     tree = box('MatchMakerForm', box('TabContent', box('MatchContent', box('Controls', box('MasterList',
                box('RandomSelection', box('MatchSelection'), a='0 0 1 0', o='0 0 0 63'),
-               box('MatchTypeContainer', box('ListDropdown', a='0 0 1 0', o='5 5 -5 42'), box('MatchEntries', *plain, o='0 41 0 -6'), a='0 0 1 0', o='0 0 0 330')))),
+               box('MatchTypeContainer', box('ListDropdown', a='0 0 1 0', o='5 5 -5 42'), box('MatchEntries', *plain, o='0 41 0 -6'), a='0 0 1 0', o='0 0 0 330'))),
+               box('MatchTypeInfo', box('TextContainer')), box('QueueBlocker', Visible='0', BGColor='UI_AlphaPercent90')),
                ), a='0 0 0 0', o='0 0 319 400')
     w = Win(tree)
     rows = []
@@ -363,6 +365,20 @@ if LANG == 2:
     check('Farben', [rows[i].FindChild('NexLFGBadge').color == rows[2].FindChild('NexLFGBadge').color for i in (0, 5)], [False, False])
     G.TICK(3)
     check('kein zweites Abzeichen', [len([k for k in r.FindChild('MatchBtn').kids if k.name == 'NexLFGBadge']) for r in rows], [1, 0, 1, 0, 0, 1])
+    # Selbst angemeldet: die Sperrfläche bleibt, wird aber heller; die Beschreibung darunter weicht der Meldung
+    blocker, about = G.FINDERWND.FindChild('QueueBlocker'), G.FINDERWND.FindChild('MatchTypeInfo:TextContainer')
+    shade = lambda: (blocker.shown, blocker.bg, about.shown)
+    check('nicht angemeldet', shade(), (False, 'UI_AlphaPercent90', True))
+    blocker.shown = True
+    G.TICK(1)
+    check('angemeldet', shade(), (True, 'UI_AlphaPercent40', False))
+    lua.execute('ADDON:OnSlashCommand("lfg", "finder aus")')
+    check('angemeldet, ausgeschaltet', shade(), (True, 'UI_AlphaPercent90', True))
+    lua.execute('ADDON:OnSlashCommand("lfg", "finder an")')
+    check('wieder an', shade(), (True, 'UI_AlphaPercent40', False))
+    blocker.shown = False
+    G.TICK(1)
+    check('abgemeldet', shade(), (False, 'UI_AlphaPercent90', True))
     reply(1, FINDER_BOARD[2:3])
     check('niemand mehr', (badge(rows[0]), rows[0].FindChild('MatchBtn').tip, badge(rows[2])), (None, '', '5'))
     lua.execute('ADDON:OnSlashCommand("lfg", "finder aus")')
