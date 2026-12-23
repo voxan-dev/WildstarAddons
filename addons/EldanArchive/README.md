@@ -6,6 +6,10 @@ WildStar-Addon (Client 16042, API 16), das alles Wissenswerte über Nexus in ein
 
 Das Addon nutzt ausschließlich die Original-Grafiken und -Icons des WildStar-Clients und ist auf Deutsch, Englisch und Französisch verfügbar (Sprache wird automatisch erkannt).
 
+![Vorschau der Gegenstands-Datenbank von Eldan Archive (Deutsch)](docs/preview.de.png)
+
+*Vorschau, gezeichnet aus dem Fensteraufbau und den Farben des Addons (kein Screenshot); die Gegenstands-Datenbank mit Beispielzeilen, die 3D-Vorschau ist eine Platzhalterfläche.*
+
 ## Funktionen
 
 | Bereich | Inhalt |

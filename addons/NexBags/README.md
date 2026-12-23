@@ -6,7 +6,7 @@ Replacement for the Carbine bag window for the WildStar client **build 16042** (
 Bezgelor server: one flat window, the client's own item grid, clearer quality frames, a search
 like NexVendorSearch, destroy by key combo and one-click junk selling.
 
-![Preview](docs/preview.png)
+![Preview (English)](docs/preview.en.png)
 
 *Preview drawn by the smoke test (`tools/smoke_test.py`) from the addon's own window layout with
 made-up items: normal, searching for "junk", and Ctrl+Alt+right-click on an item at a vendor.

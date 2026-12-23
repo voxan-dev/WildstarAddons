@@ -4,6 +4,10 @@
 
 Texte de combat défilant dans l'esprit de MikScrollingBattleText (MSBT), avec un look holo WildStar.
 
+![Aperçu (français)](preview.fr.png)
+
+*L'image est dessinée à partir des couleurs et de la mise en page de l'addon, avec des valeurs d'exemple inventées ; en jeu, ce sont les polices et les graphiques du client qui sont utilisés.*
+
 1. Extrayez le dossier NexSCT dans `%APPDATA%\NCSOFT\WildStar\Addons\`. Le fichier `toc.xml` doit se trouver directement dans le dossier NexSCT.
 2. Ouvrez « Nex … » → « NexSCT » dans le menu d'interface, ou tapez `/nexsct` ou `/sct` dans le chat. Après une mise à jour, `/reloadui` charge la nouvelle version.
 3. En haut, vous choisissez la zone (Reçus, Infligés, Alertes), en dessous la page (Zone, Texte, Critiques, Général). Faites glisser les panneaux colorés à l'endroit souhaité.

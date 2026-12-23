@@ -7,7 +7,7 @@ serveur Bezgelor : une fenêtre à plat, la grille d'objets propre au client, de
 lisibles, une recherche comme NexVendorSearch, la destruction par combinaison de touches et la vente
 de la camelote en un clic.
 
-![Aperçu](preview.png)
+![Aperçu (français)](preview.fr.png)
 
 *Aperçu produit par le test de fumée (`tools/smoke_test.py`), dessiné à partir de la mise en page de
 l'addon avec des objets inventés : normal, recherche de « junk », et Ctrl+Alt+clic droit sur un objet

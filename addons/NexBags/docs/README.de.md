@@ -7,7 +7,7 @@ Bezgelor-Server: ein flaches Fenster, das eingebaute Raster des Clients, deutlic
 Qualitätsrahmen, eine Suche wie NexVendorSearch, Zerstören per Tastenkombi und Müll mit einem Klick
 verkaufen.
 
-![Vorschau](preview.png)
+![Vorschau (Deutsch)](preview.de.png)
 
 *Vorschau aus dem Smoke-Test (`tools/smoke_test.py`), gezeichnet aus dem Fensteraufbau des Addons
 mit erfundenen Gegenständen: normal, Suche nach "junk", Strg+Alt+Rechtsklick beim Händler.

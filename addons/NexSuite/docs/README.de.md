@@ -7,6 +7,10 @@ Eintrag im Addons-Fenster, und die meisten Addons bringen einen eigenen Eintrag 
 Eine Suite aus kleinen Addons macht beide Listen voll. NexSuite bündelt ihre Werkzeuge stattdessen
 als Module eines einzigen Addons.
 
+![Vorschau des NexSuite-Optionsfensters (Deutsch)](preview.de.png)
+
+*Vorschau, gezeichnet aus dem Fensteraufbau und den Farben des Addons (kein Screenshot); das Optionsfenster mit Modulliste und Sprachknopf.*
+
 ## Was es gibt
 
 - **Ein Eintrag** unter Esc → Addons und ein Knopf unter Esc → Konfigurieren.

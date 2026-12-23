@@ -6,6 +6,10 @@ Serverweites Gruppensuche-Addon für den WildStar-Client **Build 16042**, gebaut
 Server-Emulator Bezgelor. Für Dungeon, Abenteuer oder Raid mit Rolle(n) eintragen; alle Spieler
 mit dem Addon sehen den Eintrag und können dich anflüstern oder einladen.
 
+![Vorschau von NexLFG](preview.de.png)
+
+*Vorschau aus Fenster-Layout und Farben des Addons mit ausgedachten Einträgen gezeichnet. Im Spiel nutzt es die Schriften, Grafiken und Item-Icons des Clients.*
+
 ## Funktionen
 
 - Inhalt wählen: Dungeons, Abenteuer, Raids, „Egal“ oder „Sonstiges“

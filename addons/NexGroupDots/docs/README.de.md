@@ -9,6 +9,10 @@
 
 Zeigt Gruppen- und Raidmitglieder auf der **Minimap** als Punkte in ihrer Klassenfarbe statt als Smiley-Icons. Für den finalen WildStar-Client (API 16), z. B. auf Bezgelor.
 
+![Vorschau (Deutsch)](preview.de.png)
+
+*Das Bild ist aus den Farben und dem Layout des Addons gezeichnet: Minimap und Punkte sind eine Illustration, der Hinweis darunter ist der Text des Addons.*
+
 | Klasse | Farbe | Hex |
 |---|---|---|
 | Krieger | Pink | FF4FA3 |

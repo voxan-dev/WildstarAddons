@@ -7,7 +7,7 @@ another window: you get attacked, someone whispers you, you get a group invite, 
 finder queue pops or a ready check starts. A bold colored banner in game tells you why.
 For the WildStar client **build 16042** (API 16) on the Bezgelor server.
 
-![Preview](docs/preview.png)
+![Preview of NexAlert](docs/preview.en.png)
 
 *Preview drawn from the addon's colors and layout, not a game screenshot.*
 
