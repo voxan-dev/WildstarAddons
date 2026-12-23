@@ -76,6 +76,8 @@ function Wnd:SetAnchorOffsets(l, t, r, b)
 end
 function Wnd:GetAnchorOffsets() return unpack(self.anchors) end
 
+CONSOLE_LANG, CANCEL_TEXT, PRINTED = 2, "Abbrechen", nil
+ChatSystemLib = { ChatChannel_System = 1, PostOnChannel = function(ch, msg) PRINTED = msg end }
 ApolloColor = { new = function(hex) assert(type(hex) == "string" and #hex == 8, "ARGB hex " .. tostring(hex)); return { hex = hex } end }
 Apollo = {
   RegisterAddon = function(a) ADDON = a end,
@@ -83,8 +85,8 @@ Apollo = {
   RegisterEventHandler = function(e, f, o) handlers[e] = { f, o } end,
   RemoveEventHandler = function(e) removed[e] = true end,
   GetAddon = function(n) if n == "FloatText" then return {} end end,
-  GetConsoleVariable = function() return 2 end,
-  GetString = function() return "Abbrechen" end,
+  GetConsoleVariable = function() return CONSOLE_LANG end,
+  GetString = function() return CANCEL_TEXT end,
   GetDisplaySize = function() return { nWidth = 1920, nHeight = 1080 } end,
   GetTextWidth = function(font, text) assert(type(font) == "string" and type(text) == "string"); return #text * 8 end,
   LoadForm = function(doc, name, parent)
@@ -126,7 +128,7 @@ Spell = { CodeEnumSpellEffectType = { Damage = 8, Heal = 10, HealShields = 118 }
 function FIRE(ev, ...) local h = handlers[ev]; assert(h, "no handler " .. ev); h[2][h[1]](h[2], ...) end
 function HANDLES(ev) return handlers[ev] ~= nil end
 function TICK() TIMER.o[TIMER.f](TIMER.o) end
-function SLASH(c) local h = slash[c]; h[2][h[1]](h[2], c, "") end
+function SLASH(c, args) local h = slash[c]; h[2][h[1]](h[2], c, args or "") end
 '''
 
 PLAY = r'''
@@ -320,17 +322,17 @@ SLASH("sct")
 CHECK(A.options:IsShown(), "options open")
 local perPage = {}
 for _, r in ipairs(A.rows) do perPage[r.page] = (perPage[r.page] or 0) + 1 end
-CHECK(perPage[1] == 6 and perPage[2] == 6 and perPage[3] == 5 and perPage[4] == 10, "rows per page")
+CHECK(perPage[1] == 6 and perPage[2] == 6 and perPage[3] == 5 and perPage[4] == 11, "rows per page")
 CHECK(#A.tabs == 4, "four tabs")
 local function shownRows() local n = 0; for _, r in ipairs(A.rows) do if r.wnd.shown then n = n + 1 end end; return n end
 CHECK(shownRows() == 6, "page 1 rows shown only")
 for _, r in ipairs(A.rows) do
   local _, t, _, bb = unpack(r.wnd.anchors)
-  CHECK(bb <= 487 and t >= 150, "row between hint and buttons")
+  CHECK(bb <= 519 and t >= 150, "row between hint and buttons")
 end
 CHECK(#lane(1) + #sticky(1) == 7 and #lane(3) + #sticky(3) == 3, "preview fills incoming and alert areas")
 A:OnTab(nil, A.tabs[4])
-CHECK(shownRows() == 10, "general page rows")
+CHECK(shownRows() == 11, "general page rows")
 local mergeRow
 for idx, f in ipairs(A.rows) do if f.page == 4 and idx == 21 then mergeRow = f end end
 A:OnChoice(nil, mergeRow.choices[1])
@@ -348,6 +350,54 @@ A:OnRestore(3, saved)
 CHECK(A.config.areas[3].crit == 8 and A.config.general.merge == 1, "new layout restored")
 A:OnClose()
 CHECK(not A.options:IsShown(), "options closed")
+
+-- 12 languages: key equality, detection, option and /sct lang
+local function keysOf(t) local k = {}; for key, v in pairs(t) do k[key] = type(v) end; return k end
+local function placeholders(str) local n = {}; for p in str:gmatch("%%[ds]") do n[#n + 1] = p end; return table.concat(n) end
+local tr = A:GetTranslations()
+local en = tr.en
+for _, code in ipairs({ "de", "fr" }) do
+  for key, kind in pairs(keysOf(en)) do
+    CHECK(type(tr[code][key]) == kind, code .. " has key " .. key)
+    if kind == "table" then
+      CHECK(#tr[code][key] == #en[key], code .. "." .. key .. " has the same length")
+    elseif kind == "string" and key ~= "decimal" then
+      CHECK(placeholders(tr[code][key]) == placeholders(en[key]), code .. "." .. key .. " keeps placeholders")
+    end
+  end
+  for key in pairs(keysOf(tr[code])) do CHECK(en[key] ~= nil, code .. " has no extra key " .. key) end
+end
+CONSOLE_LANG = 3; A:ApplyLanguage()
+CHECK(A:GetLanguage() == "fr" and A.options:FindChild("Reset"):FindChild("Caption").text == "Réinitialiser", "fr detected from locale.languageId 3")
+CONSOLE_LANG, CANCEL_TEXT = nil, "Annuler"; A:ApplyLanguage()
+CHECK(A:GetLanguage() == "fr", "fr detected via CRB_Cancel")
+CONSOLE_LANG, CANCEL_TEXT = 1, "Cancel"; A:ApplyLanguage()
+CHECK(A:GetLanguage() == "en" and A.options:FindChild("Reset"):FindChild("Caption").text == "Reset", "en detected")
+SLASH("sct", "lang fr")
+CHECK(A.config.general.lang == 4 and A:GetLanguage() == "fr", "/sct lang fr")
+CHECK(A.options:FindChild("Title"):GetData() == nil and A.options:FindChild("Title").text == "Texte de combat", "window relabeled")
+CHECK(A.rows[1].wnd:FindChild("Label").text == "Largeur", "row labels relabeled")
+CHECK(PRINTED:find("fr") ~= nil, "/sct lang prints the language")
+SLASH("sct", "lang de")
+CHECK(A.options:FindChild("Title").text == "Kampftext" and A.rows[1].wnd:FindChild("Label").text == "Breite", "/sct lang de")
+SLASH("sct", "lang xx")
+CHECK(A:GetLanguage() == "de" and PRINTED:find("Verwendung") ~= nil, "bad language refused")
+local savedLang = A:OnSave(3)
+CHECK(savedLang.general.lang == 2, "language saved")
+savedLang = { version = 2, areas = savedLang.areas, general = { lang = savedLang.general.lang } }
+SLASH("sct", "lang auto")
+CHECK(A.config.general.lang == 1 and A:GetLanguage() == "en", "auto follows the client")
+A:OnRestore(3, savedLang)
+CHECK(A:GetLanguage() == "de", "language restored")
+local oldSave = { version = 2, areas = A.config.areas, general = { merge = 1 } }
+A:OnRestore(3, oldSave)
+CHECK(A.config.general.lang == 1 and A:GetLanguage() == "en", "old save without language means auto")
+local nRows = #A.rows
+A:OnTab(nil, A.tabs[4]); A:OnChoice(nil, A.rows[nRows].choices[4])
+CHECK(A.config.general.lang == 4 and A:GetLanguage() == "fr" and A.options:FindChild("Title").text == "Texte de combat", "language row in the options")
+SLASH("sct", "")
+CHECK(A.options:IsShown(), "/sct without arguments opens the options")
+A:OnClose()
 print(string.format("%d checks, %d errors", CHECKS, ERRORS))
 '''
 
