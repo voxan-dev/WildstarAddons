@@ -29,6 +29,7 @@ Note: the client only shows lore and archive content your character has unlocked
 - Open it from the interface menu or with `/eldan` or `/ea`.
 - Pick a section on the start page; **<** takes you back.
 - Hold the left mouse button to rotate the datacube on the start page.
+- **Language:** defaults to the client language (German, English, French). Switch with the language button at the top of the window (Auto → DE → EN → FR) or with `/eldan lang auto|de|en|fr`. The choice is saved; it applies everywhere after `/reloadui`.
 
 ## License
 

@@ -76,7 +76,7 @@
         </Control>
 
         <!-- Optionen (klappt ueber dem Raster auf) -->
-        <Control Class="Window" Name="Options" LAnchorPoint="1" LAnchorOffset="-260" TAnchorPoint="0" TAnchorOffset="30" RAnchorPoint="1" RAnchorOffset="-4" BAnchorPoint="0" BAnchorOffset="150" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="fc1b1e27" TextColor="white" Visible="0">
+        <Control Class="Window" Name="Options" LAnchorPoint="1" LAnchorOffset="-260" TAnchorPoint="0" TAnchorOffset="30" RAnchorPoint="1" RAnchorOffset="-4" BAnchorPoint="0" BAnchorOffset="180" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="fc1b1e27" TextColor="white" Visible="0">
             <Control Class="Window" Name="OptCombo" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="4" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="32" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
                 <Event Name="MouseButtonDown" Function="OnOptionClick"/>
             </Control>
@@ -87,6 +87,9 @@
                 <Event Name="MouseButtonDown" Function="OnOptionClick"/>
             </Control>
             <Control Class="Window" Name="OptSize" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="88" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="116" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
+                <Event Name="MouseButtonDown" Function="OnOptionClick"/>
+            </Control>
+            <Control Class="Window" Name="OptLang" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="116" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="144" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor">
                 <Event Name="MouseButtonDown" Function="OnOptionClick"/>
             </Control>
         </Control>

@@ -1,0 +1,74 @@
+# NexMeter – Compteur de dégâts, de soins et de menace pour WildStar
+
+[English](../README.md) · [Deutsch](README.de.md) · **Français**
+
+Compteur sobre et plat pour le client WildStar **build 16042** (API 16) sur le serveur
+Bezgelor : barres aux couleurs des classes, pas de cadres lourds, taille et position libres.
+
+![Aperçu](preview.png) ![Vues graphiques](preview-grafik.png)
+
+*Aperçus générés par le test smoke (`tools/smoke_test.py`) à partir de la disposition des fenêtres
+de l'addon, avec des noms et des chiffres inventés ; en jeu, les polices du client s'y ajoutent.*
+
+## Fonctions
+
+- **Deux fenêtres**, chacune peut afficher n'importe quel mode – un clic sur le titre change de mode :
+  **Dégâts → Soins → Dégâts subis → Menace** (clic droit : retour).
+  Par défaut : fenêtre 1 = compteur, fenêtre 2 = menace.
+- **Combats** : un clic sur le sous-titre alterne entre le combat actuel, **Total** et les
+  10 derniers combats (nommés d'après l'ennemi qui a subi le plus de dégâts).
+- Par ligne : total, par seconde et part du groupe. Votre propre ligne est encadrée.
+- **Clic sur une ligne** : détail par capacité (part, taux de critiques ; infobulle avec coups,
+  plus gros coup, surplus de soins). Clic droit : retour.
+- **Vues graphiques** (bouton « Graphique »/« Liste » dans l'en-tête) :
+  - **Course contre le boss** (dégâts) : la piste représente la vie de l'ennemi principal, chaque
+    joueur court sur son couloir ; son point se trouve là où il aurait amené le boss à lui seul.
+    La ligne blanche indique la vie déjà perdue. Sous *Total*, la piste montre à la place la part
+    des dégâts du groupe.
+  - **Corde de menace** (par défaut pour la menace) : le joueur qui a l'aggro est fixé à 100 %,
+    tous les autres sont des points avec leurs initiales qui glissent vers lui ; la zone rouge
+    commence à 90 %. Les points glissent vers leur nouvelle place au lieu de sauter. Votre propre
+    point a un anneau blanc.
+- **Menace** : le top 5 de la liste de menace de votre cible, avec les vraies valeurs du serveur
+  (événement `TargetThreatListUpdated`). Pourcentage du joueur qui a l'aggro ; à partir de 90 %,
+  votre valeur devient rouge. La fenêtre de menace apparaît en combat et disparaît ensuite.
+- Les familiers comptent pour leur propriétaire. Dégâts = vie + bouclier + absorbé (sans les
+  dégâts excédentaires), exactement comme sur la page du journal de combat de datacube.nexus.
+- Position, taille, mode et verrouillage sont enregistrés par personnage. Langues : français,
+  anglais, allemand – suit la langue du client, modifiable avec `/nm lang`.
+
+## Installation
+
+Copiez le dossier `NexMeter` dans `%APPDATA%\NCSOFT\WildStar\Addons\` de sorte que
+`...\Addons\NexMeter\toc.xml` existe, ou installez-le via le NexusLauncher.
+
+## Commandes
+
+| Commande | Effet |
+|---|---|
+| `/nm` ou `/nexmeter` | Afficher/masquer les deux fenêtres (aussi dans le menu d'interface) |
+| `/nm reset` | Effacer tous les combats enregistrés |
+| `/nm lock` | Verrouiller/déverrouiller position et taille (aussi l'icône de cadenas) |
+| `/nm threat` | Afficher/masquer la fenêtre de menace |
+| `/nm report [n]` | Envoyer le top n (5 par défaut) de la fenêtre 1 dans le chat de groupe |
+| `/nm mode damage\|heal\|taken\|threat` | Définir le mode de la fenêtre 1 (aussi `degats\|soins\|subis\|menace`) |
+| `/nm view graphic\|list` | Vue graphique ou liste dans la fenêtre 1 (aussi `vue graphique\|liste`) |
+| `/nm lang [auto\|de\|en\|fr]` | Afficher ou définir la langue (`auto` = langue du client, enregistrée par personnage) |
+
+## Limites
+
+- La menace n'est connue que pour votre **cible actuelle** et seulement pour le **top 5** – le
+  serveur n'envoie pas davantage, et uniquement aux joueurs qui ciblent l'ennemi.
+- Seuls vous et votre groupe sont comptés ; les autres joueurs à proximité sont ignorés.
+- Un combat se termine quand plus personne du groupe n'est en combat et que rien ne s'est passé
+  pendant 2 secondes.
+
+## Test sans le jeu
+
+```
+pip install lupa
+python3 tools/smoke_test.py . apercu.html
+```
+
+Joue un court combat de groupe (dégâts, familier, soins, dégâts subis, liste de menace) contre une
+API client simulée, vérifie les chiffres et les clics, et écrit un aperçu HTML des deux fenêtres.

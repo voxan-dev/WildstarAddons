@@ -26,6 +26,9 @@
         <Control Class="Button" Name="BtnResetGroups" Base="BK3:btnHolo_Blue_Small" ButtonType="PushButton" RelativeToClient="1" Font="CRB_Button" DT_CENTER="1" DT_VCENTER="1" BGColor="white" TextColor="white" NormalTextColor="UI_BtnTextBlueNormal" PressedTextColor="ffffffff" FlybyTextColor="ffffffff" PressedFlybyTextColor="ffffffff" DisabledTextColor="UI_BtnTextBlueDisabled" WindowSoundTemplate="PushbuttonDigi02" TooltipType="OnCursor" LAnchorPoint="0" LAnchorOffset="232" TAnchorPoint="1" TAnchorOffset="-80" RAnchorPoint="0" RAnchorOffset="372" BAnchorPoint="1" BAnchorOffset="-44" Text="">
             <Event Name="ButtonSignal" Function="OnGroupReset"/>
         </Control>
+        <Control Class="Button" Name="BtnLang" Base="BK3:btnHolo_Blue_Small" ButtonType="PushButton" RelativeToClient="1" Font="CRB_Button" DT_CENTER="1" DT_VCENTER="1" BGColor="white" TextColor="white" NormalTextColor="UI_BtnTextBlueNormal" PressedTextColor="ffffffff" FlybyTextColor="ffffffff" PressedFlybyTextColor="ffffffff" DisabledTextColor="UI_BtnTextBlueDisabled" WindowSoundTemplate="PushbuttonDigi02" TooltipType="OnCursor" LAnchorPoint="1" LAnchorOffset="-200" TAnchorPoint="1" TAnchorOffset="-80" RAnchorPoint="1" RAnchorOffset="-28" BAnchorPoint="1" BAnchorOffset="-44" Text="">
+            <Event Name="ButtonSignal" Function="OnLangClick"/>
+        </Control>
         <Control TooltipType="OnCursor" Class="Window" Name="Footer" LAnchorPoint="0" LAnchorOffset="28" TAnchorPoint="1" TAnchorOffset="-40" RAnchorPoint="1" RAnchorOffset="-28" BAnchorPoint="1" BAnchorOffset="-18" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="UI_TextHoloBody" BGColor="white" DT_VCENTER="1" DT_RIGHT="1" IgnoreMouse="1"/>
     </Form>
 

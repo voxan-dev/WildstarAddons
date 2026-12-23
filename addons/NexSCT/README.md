@@ -1,55 +1,57 @@
 # NexSCT 1.5.0
 
-Kampftext im Stil von MikScrollingBattleText (MSBT), mit WildStar-Holo-Optik.
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
-1. Entpacke den Ordner NexSCT nach `%APPDATA%\NCSOFT\WildStar\Addons\`. Die Datei `toc.xml` muss direkt im Ordner NexSCT liegen.
-2. Öffne im Interface-Menü „Nex …“ → „NexSCT“ oder gib `/nexsct` oder `/sct` im Chat ein. Nach einem Update lädt `/reloadui` die neue Version.
-3. Oben wählst du den Bereich (Eingehend, Ausgehend, Meldungen), darunter die Seite (Bereich, Schrift, Krits, Allgemein). Ziehe die farbigen Flächen an die gewünschte Position.
-4. Schließe das Fenster mit X oder Escape. WildStar speichert die Einstellungen für den Account. Einstellungen aus 1.4 werden übernommen.
+Scrolling combat text in the style of MikScrollingBattleText (MSBT), with a WildStar holo look.
 
-## Bereiche
+1. Extract the folder NexSCT to `%APPDATA%\NCSOFT\WildStar\Addons\`. The file `toc.xml` must sit directly in the folder NexSCT.
+2. Open "Nex …" → "NexSCT" in the interface menu, or type `/nexsct` or `/sct` in chat. After an update, `/reloadui` loads the new version.
+3. At the top you pick the area (Incoming, Outgoing, Alerts), below it the page (Area, Text, Crits, General). Drag the colored panels to where you want them.
+4. Close the window with X or Escape. WildStar saves the settings for the account. Settings from 1.4 are carried over.
 
-- **Eingehend:** Schaden und Heilung an dir (Schaden mit Minuszeichen). Selbstheilung erscheint nur hier.
-- **Ausgehend:** Was du und deine Begleiter austeilen.
-- **Meldungen:** Kampf an/aus, Todesstöße, wenig Leben (unter 35 %, erneut nach über 50 %), deine Unterbrechungen.
+## Areas
 
-Jeder Bereich hat eigene Größe, Animation, Richtung, Ausrichtung, Dauer, Schrift und Farben.
+- **Incoming:** damage and healing done to you (damage with a minus sign). Self-healing only shows here.
+- **Outgoing:** what you and your companions deal.
+- **Alerts:** combat on/off, killing blows, low health (below 35 %, again after rising above 50 %), your interrupts.
 
-## Animationen
+Every area has its own size, animation, direction, alignment, duration, font and colors.
 
-- **Gerade:** steigt senkrecht.
-- **Bogen:** der MSBT-Klassiker, die Zeile schwingt zur Seite aus und kommt zurück. Eingehend schwingt nach links, ausgehend nach rechts.
-- **Seitlich:** jede Zeile bekommt eine eigene Reihe und wandert waagerecht.
-- **Schräg:** diagonal.
-- **Fest:** bleibt stehen und blendet aus, neue Zeilen schieben die alten weiter.
+## Animations
 
-## Krits
+- **Straight:** rises vertically.
+- **Arc:** the MSBT classic, the line swings out to the side and comes back. Incoming swings left, outgoing swings right.
+- **Sideways:** every line gets its own row and moves horizontally.
+- **Angled:** diagonal.
+- **Static:** stays in place and fades out, new lines push the old ones along.
 
-Krits haben eine eigene Farbe, eine größere Schrift (Normal, Groß, Riesig, Mega), einen Blitz und Leisten links und rechts. Der Krit-Stil entscheidet, wo sie erscheinen:
+## Crits
 
-- **Pow:** Der Krit erscheint fest in der Mitte des Bereichs, eine Stufe zu groß, und schnappt dann auf seine Größe.
-- **Wackeln:** fest in der Mitte, der Krit zittert, bis er ausblendet.
-- **Scrollen:** läuft mit den anderen Zeilen mit und zittert kurz.
+Crits have their own color, a larger font (Normal, Big, Huge, Mega), a flash and rails on the left and right. The crit style decides where they appear:
 
-## Treffer
+- **Pow:** the crit appears fixed in the middle of the area, one size too big, then snaps to its size.
+- **Jiggle:** fixed in the middle, the crit shakes until it fades out.
+- **Scroll:** moves along with the other lines and shakes briefly.
 
-- Die große Zahl ist der ganze Treffer. Farbige Chips zeigen den Anteil von Schild und Absorption. Hat der Schild oder die Absorption den Treffer ganz geschluckt, steht die Zahl in dieser Farbe.
-- **MULTI**-Chip für Mehrfachtreffer und -heilungen. Schildheilungen in Schildfarbe, neue Absorptionsschilde als „+800“ in Absorptionsfarbe.
-- Abgelenkt und Immun erscheinen im passenden Bereich.
+## Hits
 
-## Allgemein
+- The big number is the whole hit. Colored chips show the share of shield and absorption. If the shield or absorption swallowed the hit completely, the number takes that color.
+- **MULTI** chip for multi-hits and multi-heals. Shield heals in the shield color, new absorption shields as "+800" in the absorption color.
+- Deflect and Immune show up in the matching area.
 
-- **Zusammenfassen:** Treffer derselben Fähigkeit innerhalb von 0,4 s (AoE, schnelle Ticks) werden zu einer Zeile mit Summe und Chip „×3“.
-- **Zahlen kürzen:** 12345 wird 12,3k, 2000000 wird 2M.
-- **Überheilung** als blasser Chip „(80)“ hinter der Heilung.
-- **Mindestwert:** kleinere Treffer werden ausgeblendet, Krits bleiben sichtbar.
-- **Schadensarten:** Schaden nach Art gefärbt (physisch stahlweiß, Tech türkis, Magie violett) statt in der Bereichsfarbe.
-- Jede Meldung (Kampf, Todesstöße, wenig Leben, Abgelenkt/Immun, Unterbrechungen) ist einzeln abschaltbar.
+## General
 
-NexSCT unterdrückt die Schadens- und Heilungszahlen von FloatText, solange das Addon geladen ist. Zum Wiederherstellen der Standardanzeige deaktiviere NexSCT und lade die Oberfläche neu. NexSCT übernimmt die Clientsprache automatisch (DE, EN, FR).
+- **Merge hits:** hits of the same ability within 0.4 s (AoE, fast ticks) become one line with the sum and a "×3" chip.
+- **Short numbers:** 12345 becomes 12.3k, 2000000 becomes 2M.
+- **Overhealing** as a pale chip "(80)" after the heal.
+- **Minimum:** smaller hits are hidden, crits stay visible.
+- **Damage types:** damage colored by type (physical steel white, tech teal, magic violet) instead of the area color.
+- Every alert (combat, killing blows, low health, deflect/immune, interrupts) can be switched off individually.
 
-**English** — MSBT-style combat text: incoming, outgoing and alert areas, each with its own animation (straight, arc, sideways, angled, static), alignment and colors. Crits flash and stick in the middle (Pow or Jiggle). Quick hits of one ability merge into one line with a “×3” chip. Short numbers, overhealing, minimum filter, damage type colors and alerts (combat, killing blows, low health, deflect/immune, interrupts) live on the General page. Open with `/sct`.
+NexSCT suppresses the damage and healing numbers of FloatText while the addon is loaded. To restore the default display, disable NexSCT and reload the UI.
 
-**Français** — Texte de combat façon MSBT : zones reçus, infligés et alertes, chacune avec son animation (droit, arc, latéral, oblique, fixe), son alignement et ses couleurs. Les critiques clignotent et restent au centre (Pow ou Secousse). Les coups rapides d’un même sort se regroupent avec une pastille « ×3 ». Nombres courts, soins en excès, minimum, couleurs par type de dégâts et alertes sur la page Général. Ouvrez avec `/sct`.
+## Language
 
-**Test ohne Spiel:** `python3 tools/smoke_test.py` (braucht `pip install lupa`) spielt Kampflog-Ereignisse, alle Animationen und das Optionsfenster gegen nachgebaute Apollo-Fenster durch.
+NexSCT comes in English, German and French and follows the client language by default. To switch: use the **Language** row on the **General** page (Auto, Deutsch, English, Français), or type `/sct lang auto|de|en|fr` in chat; `/sct lang` without an argument shows the current language. The change takes effect immediately and is saved with the other account settings.
+
+**Testing without the game:** `python3 tools/smoke_test.py` (needs `pip install lupa`) plays combat log events, all animations, the options window and the language switch against mocked Apollo windows.

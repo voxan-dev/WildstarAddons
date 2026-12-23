@@ -1,6 +1,6 @@
 # NexAdmin – GM-Werkzeugkasten für WildStar auf Bezgelor
 
-[English](../README.md) · **Deutsch**
+[English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
 Ein Fenster für die Befehle, die ein GM auf dem Bezgelor-Server ständig tippt (Client **Build
 16042**, API 16): God Mode, Schaden aufs Ziel in vier Stufen, Schnellbefehle, gemerkte
@@ -30,7 +30,7 @@ passiert nichts.
 | **Items** | Item-ID + Anzahl + **Holen!** (zeigt beim Tippen Name und Icon), oder Datacube-Befehle einfügen, **Lesen**, dann einzeln oder alle holen (NexItemAdd eingebaut) | `/c item add <ID> [Anzahl]` |
 | **Befehle** | Beliebige Befehlsliste einfügen, eine Zeile pro Befehl (`#` kommentiert eine Zeile aus); **Lesen**, dann mit **Nächster ▶** einzeln durchklicken; **Zurück** geht einen Schritt zurück (zum Wiederholen), **Überspringen** rückt ohne Senden weiter, **Leeren** macht die Liste leer. Zeigt Zähler, nächsten und übernächsten Befehl | was in der Zeile steht |
 
-Teleports, Locs, Loc-Format und Befehlsweg werden je Konto gespeichert.
+Teleports, Locs, Loc-Format, Befehlsweg und Sprache werden je Konto gespeichert.
 
 ## Befehle
 
@@ -38,6 +38,18 @@ Teleports, Locs, Loc-Format und Befehlsweg werden je Konto gespeichert.
 - `/nza loc` – Loc merken, ohne das Fenster zu öffnen
 - `/nza god` – God Mode umschalten
 - `/nza bang` – Befehlsweg umschalten (siehe unten)
+- `/nza lang [auto|de|en|fr]` – Sprache einstellen (ohne Argument: aktuelle Sprache anzeigen)
+
+## Sprache
+
+Das Fenster gibt es auf **Deutsch, Englisch und Französisch**. Standardmäßig (`auto`) folgt es der
+Sprache des Spielclients (Konsolenvariable `locale.languageId`: 1 Englisch, 2 Deutsch, 3
+Französisch; jede andere Sprache fällt auf Englisch zurück). Zum Überschreiben klickst du im
+Fensterkopf auf den Knopf **Sprache** (wechselt auto → de → en → fr) oder tippst `/nza lang de`,
+`/nza lang en`, `/nza lang fr` bzw. `/nza lang auto`. Das Fenster wird sofort neu beschriftet; die
+Wahl wird je Konto gespeichert (Speicherstände älterer Versionen bleiben einfach auf `auto`).
+Übersetzt werden nur Beschriftungen und Erklärungen: die GM-Befehle selbst (`/c death revive`, …),
+die Instanznamen und die Datacube-Itemnamen bleiben unverändert.
 
 ## Befehlsweg
 
@@ -57,7 +69,8 @@ python3 tools/smoke_test.py
 
 Lädt das Addon gegen einen nachgebauten Client, klickt alle sechs Seiten durch und prüft jeden
 gesendeten Befehl, die Loc-Formate, den Zwischenablage-Text, Speichern/Laden und dass jedes
-XML-Ereignis eine Funktion hat.
+XML-Ereignis eine Funktion hat. Dazu die Sprachen: Erkennung am Client, gleiche Schlüssel und
+Platzhalter in en/de/fr, der Befehl `/nza lang` und der Fensteraufbau in jeder Sprache.
 
 ## Lizenz
 

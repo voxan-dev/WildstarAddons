@@ -64,12 +64,13 @@ Apollo = {
   end,
   RegisterEventHandler = function(ev, fn, obj) assert(obj[fn], "no handler " .. fn); EVENTS[ev] = { fn, obj } end,
   RegisterSlashCommand = function(cmd, fn, obj) assert(obj[fn]); SLASH[cmd] = { fn, obj } end,
-  GetConsoleVariable = function() return 2 end,
-  GetString = function() return "Abbrechen" end,
+  GetConsoleVariable = function() return CONSOLE_LANG end,
+  GetString = function() return CANCEL_TEXT end,
   GetTextWidth = function(_, s) return #s * 7 end,
   LoadSprites = function(f, n) SPRITES = { f, n } end,
 }
 TOPLEVEL = {}
+CONSOLE_LANG, CANCEL_TEXT = 2, "Abbrechen"
 ApolloTimer = { Create = function(n, b, fn, obj) assert(obj[fn]); local t = { fn = fn, obj = obj }; table.insert(TIMERS, t); return t end }
 function Event_FireGenericEvent(ev, ...) local h = EVENTS[ev]; if h then h[2][h[1]](h[2], ...) end end
 function FIRE(ev, ...) local h = EVENTS[ev]; assert(h, "event not registered: " .. ev); h[2][h[1]](h[2], ...) end

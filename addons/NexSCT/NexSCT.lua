@@ -29,6 +29,7 @@ local translations = {
         colors = {"Coral", "Gold", "Mint", "Ice blue", "White", "Violet", "Orange", "Pink", "Turquoise"},
         multi = "MULTI", enter = "+ Combat", leave = "- Combat", killed = "Killing blow", low = "Low health!",
         deflect = "Deflect", immune = "Immune", interrupted = "Interrupted",
+        lang = "Language", langNow = "Language: %s", langUsage = "Usage: /sct lang auto|de|en|fr",
     },
     de = {
         Title = "Kampftext", Hint = "Zum Verschieben die farbigen Flächen ziehen.", Reset = "Zurücksetzen", Preview = "Vorschau",
@@ -48,6 +49,7 @@ local translations = {
         colors = {"Koralle", "Gold", "Mint", "Eisblau", "Weiß", "Violett", "Orange", "Rosa", "Türkis"},
         multi = "MULTI", enter = "+ Kampf", leave = "- Kampf", killed = "Todesstoß", low = "Wenig Leben!",
         deflect = "Abgelenkt", immune = "Immun", interrupted = "Unterbrochen",
+        lang = "Sprache", langNow = "Sprache: %s", langUsage = "Verwendung: /sct lang auto|de|en|fr",
     },
     fr = {
         Title = "Texte de combat", Hint = "Faites glisser les zones colorées pour les déplacer.", Reset = "Réinitialiser", Preview = "Aperçu",
@@ -67,6 +69,7 @@ local translations = {
         colors = {"Corail", "Or", "Menthe", "Bleu glacier", "Blanc", "Violet", "Orange", "Rose", "Turquoise"},
         multi = "MULTI", enter = "+ Combat", leave = "- Combat", killed = "Coup de grâce", low = "Vie basse !",
         deflect = "Dévié", immune = "Immunisé", interrupted = "Interrompu",
+        lang = "Langue", langNow = "Langue : %s", langUsage = "Utilisation : /sct lang auto|de|en|fr",
     },
 }
 
@@ -80,7 +83,12 @@ local function clientLanguage()
     return "en"
 end
 
+-- Spracheinstellung: Index in LANGS (1 = auto). Als Auswahlfeld auf der Seite Allgemein gespeichert.
+local LANGS = {"auto", "de", "en", "fr"}
+local LANG_NAMES = {"Auto", "Deutsch", "English", "Français"}
+
 local L, fields
+local resolvedLang = "en"
 local sizes = {9, 10, 11, 12, 14, 16}
 local colors = {"FF746D", "FFD468", "67F5A5", "76DEFF", "FFFFFF", "C39AFF", "FF9C53", "FF94CB", "42F0DF"}
 local swatches = {damage = true, heal = true, crit = true, shield = true, absorb = true}
@@ -121,6 +129,7 @@ local function localizedFields()
         {"lowhp", L.lowhp, 1, 2, 1, L.toggle, GENERAL},
         {"misses", L.misses, 1, 2, 1, L.toggle, GENERAL},
         {"interrupts", L.interrupts, 1, 2, 1, L.toggle, GENERAL},
+        {"lang", L.lang, 1, #LANGS, 1, LANG_NAMES, GENERAL},
     }
 end
 
@@ -139,7 +148,7 @@ end
 local function generalDefaults()
     return {
         school = 1, abbrev = 1, overheal = 1, merge = 2, min = 0,
-        combat = 2, kill = 2, lowhp = 2, misses = 2, interrupts = 2,
+        combat = 2, kill = 2, lowhp = 2, misses = 2, interrupts = 2, lang = 1,
     }
 end
 
@@ -177,13 +186,41 @@ local function withAlpha(alpha, hex)
     return ApolloColor.new(string.format("%02X%s", math.max(0, math.min(255, math.floor(alpha))), hex))
 end
 
-function SCT:OnLoad()
-    L = translations[clientLanguage()]
+-- Sprache aus Einstellung oder Client waehlen; beschriftet bei offenem Fenster alles neu.
+function SCT:ApplyLanguage()
+    local choice = LANGS[self.config.general.lang or 1] or "auto"
+    resolvedLang = choice == "auto" and clientLanguage() or choice
+    L = translations[resolvedLang] or translations.en
     fields = localizedFields()
+    if self.options then self:Relabel() end
+end
+
+function SCT:Relabel()
+    self.options:FindChild("Title"):SetText(L.Title)
+    self.options:FindChild("Hint"):SetText(L.Hint)
+    for key, text in pairs({Incoming = L.sides[1], Outgoing = L.sides[2], Alerts = L.sides[3], Reset = L.Reset, Preview = L.Preview}) do
+        self.options:FindChild(key):FindChild("Caption"):SetText(text)
+    end
+    for p, title in ipairs(L.pages) do self.tabs[p]:FindChild("Caption"):SetText(title) end
+    if self.rows then self:LabelRows() end
+    if self.lanes then
+        for i, lane in ipairs(self.lanes) do lane.guide:SetText(L.sides[i] .. "  •  " .. L.move) end
+    end
+    if self.editing then
+        self:Refresh()
+        self:Preview()
+    end
+end
+
+function SCT:GetTranslations() return translations end
+function SCT:GetLanguage() return resolvedLang end
+
+function SCT:OnLoad()
     if not self.config then
         self.config = {areas = {}, general = generalDefaults()}
         for i = 1, AREAS do self.config.areas[i] = defaults(i) end
     end
+    self:ApplyLanguage()
     self.side, self.page = 1, 1
     self.doc = XmlDoc.CreateFromFile("NexSCT.xml")
     self.doc:RegisterCallback("OnReady", self)
@@ -192,22 +229,17 @@ end
 function SCT:OnReady()
     if not self.doc:IsLoaded() then return end
     self.options = Apollo.LoadForm(self.doc, "Options", nil, self)
-    self.options:FindChild("Title"):SetText(L.Title)
     self.options:FindChild("Brand"):SetText("NexSCT " .. VERSION)
-    self.options:FindChild("Hint"):SetText(L.Hint)
-    for key, text in pairs({Incoming = L.sides[1], Outgoing = L.sides[2], Alerts = L.sides[3], Reset = L.Reset, Preview = L.Preview}) do
-        self.options:FindChild(key):FindChild("Caption"):SetText(text)
-    end
     self.tabs = {}
-    for p, title in ipairs(L.pages) do
+    for p = 1, #L.pages do
         local tab = Apollo.LoadForm(self.doc, "Tab", self.options, self)
         local left = 22 + (p - 1) * 104
         tab:SetAnchorOffsets(left, 90, left + 100, 116)
         tab:SetData(p)
-        tab:FindChild("Caption"):SetText(title)
         self.tabs[p] = tab
     end
     self:BuildRows()
+    self:Relabel()
     self.lanes = {}
     local guideColors = {"55D85453", "5542C5F5", "55E8C547"}
     for i, title in ipairs(L.sides) do
@@ -223,8 +255,8 @@ function SCT:OnReady()
     end
     self.timer = ApolloTimer.Create(1 / 30, true, "OnTick", self)
     self.timer:Stop()
-    Apollo.RegisterSlashCommand("nexsct", "OnConfigure", self)
-    Apollo.RegisterSlashCommand("sct", "OnConfigure", self)
+    Apollo.RegisterSlashCommand("nexsct", "OnSlash", self)
+    Apollo.RegisterSlashCommand("sct", "OnSlash", self)
     Apollo.RegisterEventHandler("CombatLogDamage", "OnDamage", self)
     Apollo.RegisterEventHandler("CombatLogDamageShields", "OnDamage", self)
     Apollo.RegisterEventHandler("CombatLogMultiHit", "OnMultiHit", self)
@@ -311,6 +343,7 @@ function SCT:OnRestore(level, data)
     for _, f in ipairs(fields) do
         if f[7] == GENERAL and valid(f, general[f[1]]) then self.config.general[f[1]] = general[f[1]] end
     end
+    self:ApplyLanguage()
 end
 
 -- Options window -----------------------------------------------------------------------------
@@ -327,7 +360,6 @@ function SCT:BuildRows()
         local wnd = Apollo.LoadForm(self.doc, "Setting", self.options, self)
         row.wnd = wnd
         wnd:SetAnchorOffsets(22, y, 442, y + 32)
-        wnd:FindChild("Label"):SetText(f[2])
         if f[6] or swatches[f[1]] then
             local step = 288 / f[4]
             for j = 1, f[4] do
@@ -335,18 +367,28 @@ function SCT:BuildRows()
                 row.choices[j] = btn
                 btn:SetData({i, j})
                 btn:SetAnchorOffsets(132 + math.floor((j - 1) * step), 2, 128 + math.floor(j * step), 30)
-                if f[6] then
-                    btn:FindChild("Caption"):SetText(tostring(f[6][j]))
-                else
-                    btn:FindChild("Fill"):SetBGColor(tint(colors[j]))
-                    btn:SetTooltip(L.colors[j])
-                end
+                if not f[6] then btn:FindChild("Fill"):SetBGColor(tint(colors[j])) end
             end
         else
             row.slider = Apollo.LoadForm(self.doc, "Range", wnd, self)
             row.slider:SetData(i)
             row.slider:SetMinMax(0, (f[4] - f[3]) / f[5])
             row.value = wnd:FindChild("Value")
+        end
+    end
+end
+
+-- Beschriftungen der Zeilen (Name, Auswahltexte, Farb-Tooltips); auch beim Sprachwechsel.
+function SCT:LabelRows()
+    for i, f in ipairs(fields) do
+        local row = self.rows[i]
+        row.wnd:FindChild("Label"):SetText(f[2])
+        for j, btn in ipairs(row.choices) do
+            if f[6] then
+                btn:FindChild("Caption"):SetText(tostring(f[6][j]))
+            else
+                btn:SetTooltip(L.colors[j])
+            end
         end
     end
 end
@@ -391,6 +433,28 @@ function SCT:Refresh()
         end
     end
     self.refreshing = false
+end
+
+-- /sct [lang [auto|de|en|fr]]: ohne Argument das Optionsfenster, mit "lang" die Sprache.
+function SCT:OnSlash(command, args)
+    local word, rest = tostring(args or ""):lower():match("^%s*(%a*)%s*(%a*)")
+    if word == "lang" or word == "sprache" or word == "langue" then
+        local index
+        for i, code in ipairs(LANGS) do if code == rest then index = i end end
+        if rest ~= "" and not index then
+            ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, L.langUsage, "")
+            return
+        end
+        if index then
+            self.config.general.lang = index
+            self:ApplyLanguage()
+            if self.options and self.editing then self:Refresh() end
+        end
+        local shown = LANGS[self.config.general.lang] == "auto" and ("auto → " .. resolvedLang) or resolvedLang
+        ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, string.format(L.langNow, shown), "")
+        return
+    end
+    self:OnConfigure()
 end
 
 function SCT:OnConfigure()
@@ -463,6 +527,7 @@ function SCT:Change(i, v)
     if v == c[f[1]] or v < f[3] or v > f[4] then return end
     self:ReadPositions()
     c[f[1]] = v
+    if f[1] == "lang" then self:ApplyLanguage() end
     if f[7] ~= GENERAL then self:Place(self.side) end
     self:Refresh()
     self:Preview(f[7] ~= GENERAL and self.side or nil)

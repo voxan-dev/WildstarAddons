@@ -1,6 +1,6 @@
 # NexMeter – damage, healing and threat meter for WildStar
 
-**English** · [Deutsch](docs/README.de.md)
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 Clean, flat meter for the WildStar client **build 16042** (API 16) on the Bezgelor server:
 class-colored bars, no heavy frames, resizable and movable.
@@ -33,7 +33,7 @@ layout, with made-up names and numbers; in game the client fonts are used.*
   value turns red. The threat window shows itself in combat and hides afterwards.
 - Pets count for their owner. Damage = health + shield + absorbed (overkill not counted),
   the same as the combat log page on datacube.nexus.
-- Position, size, mode and lock are saved per character. Languages: English, German.
+- Position, size, mode and lock are saved per character. Languages: English, German, French – follows the client language, switchable with `/nm lang`.
 
 ## Installation
 
@@ -51,6 +51,7 @@ Copy the folder `NexMeter` to `%APPDATA%\NCSOFT\WildStar\Addons\` so that
 | `/nm report [n]` | Post the top n (default 5) of window 1 to the group chat |
 | `/nm mode damage\|heal\|taken\|threat` | Set the mode of window 1 |
 | `/nm view graphic\|list` | Graphic or list view in window 1 |
+| `/nm lang [auto\|de\|en\|fr]` | Show or set the language (`auto` = client language, saved per character) |
 
 ## Limits
 

@@ -164,6 +164,76 @@ CHECK(B.tSettings.nBorder == 3, "settings restored")
 B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { nBorder = 9, strCombo = "evil" })
 CHECK(B.tSettings.nBorder == 3 and B.tSettings.strCombo == "ctrl+alt", "bad saved values ignored")
 
+-- Sprachen: Erkennung, Schluesselgleichheit en/de/fr, Umschalten per Befehl und Optionsknopf
+do
+  local tS = B:GetStrings()
+  CHECK(tS.en and tS.de and tS.fr, "string tables en/de/fr present")
+  local function walk(tEn, tOther, strPath, strLang)
+    for k, v in pairs(tEn) do
+      local o = tOther[k]
+      local strKey = strPath .. "." .. tostring(k)
+      CHECK(o ~= nil, strLang .. " has key " .. strKey)
+      if type(v) == "table" then
+        if type(o) == "table" then walk(v, o, strKey, strLang) else CHECK(false, strLang .. " table " .. strKey) end
+      elseif type(v) == "string" and type(o) == "string" then
+        local _, nEn = v:gsub("%%[ds]", "")
+        local _, nOt = o:gsub("%%[ds]", "")
+        CHECK(nEn == nOt, strLang .. " placeholders " .. strKey)
+      end
+    end
+    for k in pairs(tOther) do CHECK(tEn[k] ~= nil, strLang .. " extra key " .. strPath .. "." .. tostring(k)) end
+  end
+  walk(tS.en, tS.de, "L", "de")
+  walk(tS.en, tS.fr, "L", "fr")
+  CHECK(#tS.fr.coins == 4, "fr coins")
+  local function fresh(nId)
+    LANGID = nId
+    local o = getmetatable(B).__index:new()
+    o:ApplyLanguageSetting()
+    return o
+  end
+  CHECK(fresh(3).strLang == "fr", "languageId 3 -> fr")
+  CHECK(fresh(1).strLang == "en", "languageId 1 -> en")
+  CHECK(fresh(2).strLang == "de", "languageId 2 -> de")
+  LANGID = 2
+end
+local function slash(str) SLASH.nb[2][SLASH.nb[1]](SLASH.nb[2], "nb", str) end
+slash("lang")
+CHECK(PRINTED[#PRINTED - 1]:find("Sprache") ~= nil, "/nb lang shows current language")
+slash("lang fr")
+CHECK(B.strLangSetting == "fr" and B.strLang == "fr" and B.L.title == "Sacs", "/nb lang fr")
+CHECK(B.wndMain:FindChild("Title").text == "Sacs" and B.wndMain:FindChild("BagLabel").text == "Sacs", "window relabelled at once")
+CHECK(B.wndMain:FindChild("FreeText").text:find("Libres") ~= nil, "free slots text French: " .. B.wndMain:FindChild("FreeText").text)
+CHECK(B.wndMain:FindChild("BtnSellJunk").text == "Vendre la camelote" and B.wndMain:FindChild("BtnSort").text == "Ordre des sacs", "buttons French")
+CHECK(B.wndOptions:FindChild("OptLang").text:find("Français") ~= nil, "options language row shows French")
+CHECK(B.wndDelete:FindChild("DeleteBtn").text == "Détruire", "delete dialog French")
+local tSaveFr = B:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
+CHECK(tSaveFr.strLang == "fr", "language saved")
+local wndOL = B.wndOptions:FindChild("OptLang")
+B:OnOptionClick(wndOL, wndOL, 0)
+CHECK(B.strLangSetting == "auto" and B.strLang == "de" and B.L.title == "Taschen", "options button: fr -> auto (client German)")
+CHECK(wndOL.text:find("Auto") ~= nil and B.wndMain:FindChild("Title").text == "Taschen", "German unchanged after cycling")
+B:OnOptionClick(wndOL, wndOL, GameLib.CodeEnumInputMouse.Right)
+CHECK(B.strLangSetting == "fr", "right click goes back")
+slash("lang en")
+CHECK(B.strLang == "en" and B.wndMain:FindChild("Title").text == "Bags" and B.wndMain:FindChild("FreeText").text:find("Free") ~= nil, "/nb lang en")
+slash("lang xx")
+CHECK(B.strLangSetting == "en" and PRINTED[#PRINTED]:find("/nb lang") ~= nil, "unknown language rejected")
+B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { nBorder = 3 })
+CHECK(B.strLangSetting == "en", "old save without language keeps the setting")
+B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tSaveFr)
+CHECK(B.strLangSetting == "fr" and B.strLang == "fr" and B.wndMain:FindChild("Title").text == "Sacs", "restore language")
+B:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { strLang = "xx" })
+CHECK(B.strLangSetting == "fr", "invalid saved language ignored")
+LANGID = 3
+slash("lang auto")
+CHECK(B.strLang == "fr", "auto with French client")
+LANGID = 2
+slash("lang auto")
+CHECK(B.strLang == "de" and B.wndMain:FindChild("Title").text == "Taschen" and B.wndMain:FindChild("FreeText").text:find("Frei") ~= nil, "back to German")
+B.tSettings.nBorder, B.tSettings.nSquare = 3, 44
+B:RefreshAll()
+
 -- Schliessen
 B.tSettings.nBorder, B.tSettings.nSquare = 3, 40
 B:RefreshAll()

@@ -1,6 +1,6 @@
 # NexAmps – AMP finder for WildStar
 
-**English** · [Deutsch](docs/README.de.md)
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 A search panel that docks to the right of the AMP page of the Abilities window, for the WildStar
 client **build 16042** (API 16) on the Bezgelor server. Type a word and every AMP whose **name or
@@ -31,7 +31,7 @@ real wheel are used.*
 - **Stars** (button `+` on each row), saved per character; starred AMPs are always listed first.
 - Sort by category, name, cost, tier or state. Points bar with free and total AMP points.
 - Docks to the Abilities window and moves with it. Drag it to place it freely, **Dock** snaps it
-  back. Languages: English, German.
+  back. Languages: English, German, French (follows the client language, switchable).
 
 ## Installation
 
@@ -48,7 +48,12 @@ replace any Carbine addon; it opens by itself when you switch to the AMP tab.
 | `/amp dock` | Dock to the Abilities window again |
 | `/amp auto` | Switch off (or on again) opening by itself with the AMP tab |
 | `/amp reset` | Dock and clear all filters |
+| `/amp lang [auto\|de\|en\|fr]` | Set the language (without an argument: show the current one) |
 | `/amp help` | Short help in the chat |
+
+The language follows the client (`auto`). To change it, click the language button (**AUTO / DE / EN / FR**) in the
+finder's title bar (left click: next, right click: previous) or use `/amp lang`. The window is rebuilt at once;
+the setting is saved per account.
 
 ## How it works
 
@@ -64,7 +69,7 @@ replace any Carbine addon; it opens by itself when you switch to the AMP tab.
 
 ```
 pip install lupa
-python3 tools/smoke_test.py                      # 77 checks with made-up AMPs
+python3 tools/smoke_test.py                      # 469 checks with made-up AMPs
 python3 tools/smoke_test.py . preview.html las.json 7   # optional: real AMPs from Datacube's las.json
 ```
 

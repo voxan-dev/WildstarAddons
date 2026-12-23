@@ -101,6 +101,7 @@ XmlDoc = { CreateFromFile = function()
 end }
 
 KEYS = { ctrl = false, alt = false, shift = false }
+LANGID = 2  -- client language: 1 en, 2 de, 3 fr
 EVENTS, SLASH, TIMERS, PRINTED, FIRED = {}, {}, {}, {}, {}
 TOPLEVEL = {}
 Apollo = {
@@ -113,7 +114,7 @@ Apollo = {
   end,
   RegisterEventHandler = function(ev, fn, obj) assert(obj[fn], "no handler " .. fn); EVENTS[ev] = { fn, obj } end,
   RegisterSlashCommand = function(cmd, fn, obj) assert(obj[fn]); SLASH[cmd] = { fn, obj } end,
-  GetConsoleVariable = function() return 2 end,
+  GetConsoleVariable = function() return LANGID end,
   GetString = function() return "Abbrechen" end,
   GetTextWidth = function(_, s) return #s * 6 end,
   GetMouse = function() return { x = 600, y = 400 } end,

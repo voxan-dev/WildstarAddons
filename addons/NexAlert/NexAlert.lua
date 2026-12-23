@@ -18,7 +18,7 @@
 -- Dazu, ebenfalls je Ausloeser abschaltbar, ein farbiges, pulsierendes Banner oben im Bild,
 -- damit du beim Zurueckkommen siehst, WARUM es geblinkt hat.
 --
--- Befehle: /nalert (Optionen), /nalert test, /nalert an, /nalert aus
+-- Befehle: /nalert (Optionen), /nalert test, /nalert an, /nalert aus, /nalert lang [auto|de|en|fr]
 -----------------------------------------------------------------------------------------------
 
 require "Window"
@@ -78,7 +78,11 @@ local ktStrings = {
 		on = "NexAlert on.", off = "NexAlert off. Turn it on again with /nalert on.",
 		noApi = "This client has no Apollo.AlertAppWindow, only the banner works.",
 		hint = "The taskbar icon only blinks while the game is in the background.",
-		help = "NexAlert %s: /nalert (options), /nalert test, /nalert on, /nalert off",
+		help = "NexAlert %s: /nalert (options), /nalert test, /nalert on, /nalert off, /nalert lang [auto|de|en|fr]",
+		bannerSub = "NexAlert · Click to close",
+		langBtn = "Language: %s", langAuto = "Auto",
+		langInfo = "Language: %s", langSet = "Language set to %s.",
+		langUsage = "Usage: /nalert lang [auto|de|en|fr]",
 	},
 	de = {
 		title = "NexAlert",
@@ -103,9 +107,46 @@ local ktStrings = {
 		on = "NexAlert an.", off = "NexAlert aus. Wieder an mit /nalert an.",
 		noApi = "Dieser Client hat kein Apollo.AlertAppWindow, nur das Banner funktioniert.",
 		hint = "Das Symbol blinkt nur, solange das Spiel im Hintergrund ist.",
-		help = "NexAlert %s: /nalert (Optionen), /nalert test, /nalert an, /nalert aus",
+		help = "NexAlert %s: /nalert (Optionen), /nalert test, /nalert an, /nalert aus, /nalert lang [auto|de|en|fr]",
+		bannerSub = "NexAlert · Klick schließt",
+		langBtn = "Sprache: %s", langAuto = "Auto",
+		langInfo = "Sprache: %s", langSet = "Sprache gesetzt: %s.",
+		langUsage = "Verwendung: /nalert lang [auto|de|en|fr]",
+	},
+	fr = {
+		title = "NexAlert",
+		colFlash = "Barre des tâches", colBanner = "Bannière",
+		attack = "Attaque", whisper = "Chuchotement", group = "Invitation de groupe", dungeon = "Recherche de groupe", ready = "Vérification de préparation",
+		descAttack = "Vous entrez en combat ou subissez des dégâts d'un autre joueur ou monstre",
+		descWhisper = "Quelqu'un vous chuchote un message (y compris les chuchotements de compte)",
+		descGroup = "Quelqu'un vous invite dans un groupe",
+		descDungeon = "Votre recherche de groupe aboutit, ou une vérification des rôles commence",
+		descReady = "Votre groupe lance une vérification de préparation",
+		bnAttack = "VOUS ÊTES ATTAQUÉ", bnAttackBy = "ATTAQUE : %s",
+		bnWhisper = "CHUCHOTEMENT DE %s",
+		bnGroup = "INVITATION DE GROUPE DE %s",
+		bnDungeon = "RECHERCHE DE GROUPE : VOTRE GROUPE EST PRÊT", bnDungeonProgress = "RECHERCHE DE GROUPE : UNE PLACE DANS UN GROUPE EN COURS",
+		bnRoleCheck = "RECHERCHE DE GROUPE : VÉRIFICATION DES RÔLES",
+		bnReady = "VÉRIFICATION DE PRÉPARATION", bnReadyMsg = "VÉRIFICATION DE PRÉPARATION : %s",
+		bnTest = "TEST NEXALERT : L'ICÔNE DE LA BARRE DES TÂCHES DEVRAIT CLIGNOTER MAINTENANT",
+		someone = "quelqu'un",
+		master = "NexAlert actif",
+		test = "Test dans 5 s",
+		testStarted = "Alarme de test dans %d secondes. Cliquez maintenant dans une autre fenêtre.",
+		on = "NexAlert activé.", off = "NexAlert désactivé. Réactivez-le avec /nalert on.",
+		noApi = "Ce client n'a pas d'Apollo.AlertAppWindow, seule la bannière fonctionne.",
+		hint = "L'icône ne clignote que tant que le jeu est en arrière-plan.",
+		help = "NexAlert %s : /nalert (options), /nalert test, /nalert on, /nalert off, /nalert lang [auto|de|en|fr]",
+		bannerSub = "NexAlert · Cliquez pour fermer",
+		langBtn = "Langue : %s", langAuto = "Auto",
+		langInfo = "Langue : %s", langSet = "Langue réglée sur %s.",
+		langUsage = "Utilisation : /nalert lang [auto|de|en|fr]",
 	},
 }
+
+-- Anzeigenamen der Sprachen (immer in der eigenen Sprache)
+local ktLangNames = { de = "Deutsch", en = "English", fr = "Français" }
+local kaLangCycle = { "auto", "de", "en", "fr" }
 
 local NexAlert = {}
 
@@ -117,6 +158,8 @@ function NexAlert:new(o)
 	o.tLastFired = {}
 	o.nBannerLeft = 0
 	o.nPulse = 0
+	o.strLangSetting = "auto"
+	o.strLang = "en"
 	return o
 end
 
@@ -134,9 +177,28 @@ function NexAlert:Init()
 	Apollo.RegisterAddon(self, true, "NexAlert", {})
 end
 
+-- nur fuer den Smoke-Test: Zugriff auf die Textetabellen
+function NexAlert:GetStrings() return ktStrings end
+
 function NexAlert:L(strKey)
 	local t = ktStrings[self.strLang] or ktStrings.en
 	return t[strKey] or ktStrings.en[strKey] or strKey
+end
+
+-- Sprache aus Einstellung ableiten: "auto" folgt dem Client, sonst de|en|fr.
+function NexAlert:ApplyLanguageSetting()
+	if ktStrings[self.strLangSetting] then
+		self.strLang = self.strLangSetting
+	else
+		self.strLang = DetectLanguage()
+	end
+end
+
+function NexAlert:LangLabel(strSetting)
+	if strSetting == "auto" then
+		return self:L("langAuto") .. " (" .. (ktLangNames[self.strLang] or self.strLang) .. ")"
+	end
+	return ktLangNames[strSetting] or strSetting
 end
 
 function NexAlert:Print(str)
@@ -148,7 +210,7 @@ end
 -----------------------------------------------------------------------------------------------
 
 function NexAlert:OnLoad()
-	self.strLang = DetectLanguage()
+	self:ApplyLanguageSetting()
 	self.xmlDoc = XmlDoc.CreateFromFile("NexAlert.xml")
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
 end
@@ -182,12 +244,18 @@ end
 
 function NexAlert:OnSave(eLevel)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Account then return nil end
-	return { nVersion = 1, tSettings = self.tSettings }
+	return { nVersion = 1, tSettings = self.tSettings, strLang = self.strLangSetting }
 end
 
 function NexAlert:OnRestore(eLevel, tData)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Account then return end
-	if type(tData) ~= "table" or type(tData.tSettings) ~= "table" then return end
+	if type(tData) ~= "table" then return end
+	-- Sprache zuerst: alte Speicherstaende haben sie nicht, dann bleibt es bei "auto"
+	if type(tData.strLang) == "string" and (tData.strLang == "auto" or ktStrings[tData.strLang]) then
+		self.strLangSetting = tData.strLang
+		self:ApplyLanguageSetting()
+	end
+	if type(tData.tSettings) ~= "table" then return end
 	local tIn = tData.tSettings
 	local t = self:DefaultSettings()
 	if tIn.bEnabled ~= nil then t.bEnabled = tIn.bEnabled == true end
@@ -307,6 +375,8 @@ function NexAlert:ShowBanner(tr, strText)
 	wnd:FindChild("Accent"):SetBGColor("ff" .. tr.strColor)
 	wnd:FindChild("AccentRight"):SetBGColor("ff" .. tr.strColor)
 	wnd:FindChild("Glow"):SetBGColor("60" .. tr.strColor)
+	local wndSub = wnd:FindChild("Sub")
+	if wndSub then wndSub:SetText(self:L("bannerSub")) end
 	wnd:Show(true, false)
 	self.nBannerLeft = knBannerSeconds
 	self.nPulse = 0
@@ -353,6 +423,7 @@ function NexAlert:OpenOptions()
 		wnd:FindChild("HeadBanner"):SetText(self:L("colBanner"))
 		wnd:FindChild("MasterCheck"):SetText(self:L("master"))
 		wnd:FindChild("BtnTest"):SetText(self:L("test"))
+		wnd:FindChild("BtnLang"):SetText(string.format(self:L("langBtn"), self:LangLabel(self.strLangSetting)))
 		wnd:FindChild("Hint"):SetText(self.bHasApi and self:L("hint") or self:L("noApi"))
 		wnd:FindChild("Footer"):SetText("NexAlert " .. kstrVersion .. " · /nalert")
 		local wndList = wnd:FindChild("TriggerList")
@@ -405,6 +476,28 @@ function NexAlert:OnTestButton()
 	self:StartTest()
 end
 
+-- Sprache setzen und sofort wirken lassen: Optionsfenster neu aufbauen, Banner-Text kommt
+-- beim naechsten Anzeigen aus der neuen Sprache.
+function NexAlert:SetLanguage(strSetting)
+	self.strLangSetting = strSetting
+	self:ApplyLanguageSetting()
+	local bOpen = self.wndOptions ~= nil and self.wndOptions:IsValid() and self.wndOptions:IsShown()
+	if self.wndOptions ~= nil and self.wndOptions:IsValid() then
+		self.wndOptions:Destroy()
+	end
+	self.wndOptions = nil
+	if bOpen then self:OpenOptions() end
+end
+
+-- Knopf im Optionsfenster: auto -> de -> en -> fr -> auto
+function NexAlert:OnLangButton()
+	local nIdx = 1
+	for i, str in ipairs(kaLangCycle) do
+		if str == self.strLangSetting then nIdx = i end
+	end
+	self:SetLanguage(kaLangCycle[nIdx % #kaLangCycle + 1])
+end
+
 function NexAlert:OnOptionsClose()
 	if self.wndOptions and self.wndOptions:IsValid() then self.wndOptions:Show(false) end
 end
@@ -423,8 +516,19 @@ function NexAlert:OnTestTimer()
 end
 
 function NexAlert:OnSlash(strCmd, strArgs)
-	local strArg = string.lower((strArgs or ""):match("^%s*(%S*)") or "")
-	if strArg == "" then
+	local strArg, strArg2 = string.lower(strArgs or ""):match("^%s*(%S*)%s*(%S*)")
+	strArg = strArg or ""
+	if strArg == "lang" or strArg == "sprache" or strArg == "langue" then
+		if strArg2 == "" then
+			self:Print(string.format(self:L("langInfo"), self:LangLabel(self.strLangSetting)))
+			self:Print(self:L("langUsage"))
+		elseif strArg2 == "auto" or ktStrings[strArg2] then
+			self:SetLanguage(strArg2)
+			self:Print(string.format(self:L("langSet"), self:LangLabel(self.strLangSetting)))
+		else
+			self:Print(self:L("langUsage"))
+		end
+	elseif strArg == "" then
 		self:OpenOptions()
 	elseif strArg == "test" then
 		self:StartTest()

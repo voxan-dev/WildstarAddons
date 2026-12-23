@@ -234,6 +234,87 @@ CHECK(panel():FindChild("Empty").shown and panel():FindChild("Empty").text:find(
 A:Close()
 AMPS = savedAmps
 
+-- 17) languages: detection, key equality en/de/fr, override command, header button
+do
+  local tS = A:GetStrings()
+  CHECK(tS.en and tS.de and tS.fr, "string tables en/de/fr present")
+  local function walk(tEn, tOther, strPath, strLang)
+    for k, v in pairs(tEn) do
+      local o = tOther[k]
+      local strKey = strPath .. "." .. tostring(k)
+      CHECK(o ~= nil, strLang .. " has key " .. strKey)
+      if type(v) == "table" then
+        if type(o) == "table" then walk(v, o, strKey, strLang) else CHECK(false, strLang .. " table " .. strKey) end
+      elseif type(v) == "string" and type(o) == "string" then
+        local _, nEn = v:gsub("%%[ds]", "")
+        local _, nOt = o:gsub("%%[ds]", "")
+        CHECK(nEn == nOt, strLang .. " placeholders " .. strKey)
+      end
+    end
+    for k in pairs(tOther) do CHECK(tEn[k] ~= nil, strLang .. " extra key " .. strPath .. "." .. tostring(k)) end
+  end
+  walk(tS.en, tS.de, "L", "de")
+  walk(tS.en, tS.fr, "L", "fr")
+  for _, tCat in ipairs({ 1, 2, 3, 4, 5, 6 }) do
+    local t = A:GetCategories()[tCat]
+    CHECK(t.fr ~= nil and t.short.fr ~= nil and t.short.de ~= nil and t.short.en ~= nil, "category names en/de/fr " .. tCat)
+  end
+  local function fresh(nId)
+    LANGID = nId
+    local o = getmetatable(A).__index:new()
+    o:ApplyLanguageSetting()
+    return o
+  end
+  CHECK(fresh(3).strLang == "fr", "languageId 3 -> fr")
+  CHECK(fresh(1).strLang == "en", "languageId 1 -> en")
+  CHECK(fresh(2).strLang == "de", "languageId 2 -> de")
+  LANGID = 2
+end
+-- override command, window rebuilt at once, header button, save/restore
+panel():Show(true)
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang")
+CHECK(PRINTED[#PRINTED - 1]:find("Sprache") ~= nil, "/amp lang shows current language")
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang fr")
+CHECK(A.strLangSetting == "fr" and A.strLang == "fr", "/amp lang fr")
+CHECK(panel() and panel():IsShown() and panel():FindChild("Title").text == "RECHERCHE D'AMP", "window rebuilt in French")
+CHECK(panel():FindChild("States") and A.tStateChips.fav.text == "Favoris" and A.tCatChips[3].text == "ASSA", "chips French")
+CHECK(panel():FindChild("Points").text:find("libres") ~= nil, "points line French: " .. panel():FindChild("Points").text)
+CHECK(panel():FindChild("BtnLang").text == "FR", "language button shows FR")
+local nAnyRow
+for nId, w in pairs(A.tRows) do nAnyRow = nAnyRow or nId end
+CHECK(A.tById[nAnyRow].strCat ~= nil and A.tRows[nAnyRow]:FindChild("Meta").text:find("Palier") ~= nil, "row meta French (own category names)")
+search("palier 1")
+CHECK(#visibleRows() > 0, "French tier word 'palier 1' finds AMPs")
+search("")
+local tSaveFr = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
+CHECK(tSaveFr.strLang == "fr", "language saved")
+-- header button cycles fr -> auto (left click), right click goes back
+click(panel():FindChild("BtnLang"))
+CHECK(A.strLangSetting == "auto" and A.strLang == "de" and panel():FindChild("BtnLang").text == "AUTO", "button: fr -> auto (client German)")
+click(panel():FindChild("BtnLang"), GameLib.CodeEnumInputMouse.Right)
+CHECK(A.strLangSetting == "fr", "right click goes back")
+click(panel():FindChild("BtnLang"))
+click(panel():FindChild("BtnLang"))
+CHECK(A.strLangSetting == "de" and panel():FindChild("Title").text == "AMP-FINDER" and panel():FindChild("Points").text:find("frei") ~= nil, "German unchanged")
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang en")
+CHECK(A.strLang == "en" and panel():FindChild("Points").text:find("free") ~= nil, "/amp lang en")
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang xx")
+CHECK(A.strLangSetting == "en" and PRINTED[#PRINTED]:find("/amp lang") ~= nil, "unknown language rejected")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { nVersion = 1, bDim = true })
+CHECK(A.strLangSetting == "en", "old save without language keeps the setting")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, tSaveFr)
+CHECK(A.strLangSetting == "fr" and A.strLang == "fr", "restore language")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { strLang = "xx" })
+CHECK(A.strLangSetting == "fr", "invalid saved language ignored")
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang auto")
+CHECK(A.strLangSetting == "auto" and A.strLang == "de" and A.L.title == "AMP-FINDER", "/amp lang auto follows the client")
+LANGID = 3
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang auto")
+CHECK(A.strLang == "fr", "auto with French client")
+LANGID = 2
+SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "lang auto")
+CHECK(A.strLang == "de", "auto with German client")
+
 -- Preview state
 SLASH.amp[2][SLASH.amp[1]](SLASH.amp[2], "amp", "")
 search(REAL_DATA and "schaden" or "kritisch")

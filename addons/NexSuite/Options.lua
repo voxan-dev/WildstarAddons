@@ -11,20 +11,38 @@ local ktStatusColor = {
 	on = "ff3dd68c", off = "UI_TextHoloBody", legacy = "ffffb347", error = "ffff5c5c",
 }
 
+-- Feste Texte des Optionsfensters setzen (auch beim Sprachwechsel).
+function Suite:LabelOptions()
+	local wnd = self.wndOptions
+	if not (wnd and wnd:IsValid()) then return end
+	local L = self.L
+	wnd:FindChild("HeadModules"):SetText(L.optModules)
+	wnd:FindChild("HeadMenu"):SetText(L.optMenu)
+	wnd:FindChild("GroupCheck"):SetText(L.optGroup)
+	wnd:FindChild("GroupCheck"):SetTooltip(L.optGroupTip)
+	wnd:FindChild("LabelName"):SetText(L.groupName)
+	wnd:FindChild("LabelPrefix"):SetText(L.groupPrefix)
+	wnd:FindChild("BtnAddGroup"):SetText(L.groupAdd)
+	wnd:FindChild("BtnResetGroups"):SetText(L.groupReset)
+	wnd:FindChild("BtnLang"):SetText(L.lang .. ": " .. self:LangName(self.tSettings.strLangSetting))
+	wnd:FindChild("BtnLang"):SetTooltip(L.langTip)
+	wnd:FindChild("Footer"):SetText(string.format(L.footer, self.kstrVersion))
+end
+
+-- Nach einem Sprachwechsel: Fenster neu beschriften und Listen neu aufbauen.
+function Suite:RelabelOptions()
+	local wnd = self.wndOptions
+	if not (wnd and wnd:IsValid()) then return end
+	self:LabelOptions()
+	self:RefreshOptions(true)
+end
+
 function Suite:ToggleOptions(bShow)
 	if not self.xmlDoc then return end
 	if not (self.wndOptions and self.wndOptions:IsValid()) then
 		local wnd = Apollo.LoadForm(self.xmlDoc, "BSOptions", nil, self)
 		self.wndOptions = wnd
-		wnd:FindChild("HeadModules"):SetText(self.L.optModules)
-		wnd:FindChild("HeadMenu"):SetText(self.L.optMenu)
-		wnd:FindChild("GroupCheck"):SetText(self.L.optGroup)
-		wnd:FindChild("GroupCheck"):SetTooltip(self.L.optGroupTip)
-		wnd:FindChild("LabelName"):SetText(self.L.groupName)
-		wnd:FindChild("LabelPrefix"):SetText(self.L.groupPrefix)
-		wnd:FindChild("BtnAddGroup"):SetText(self.L.groupAdd)
-		wnd:FindChild("BtnResetGroups"):SetText(self.L.groupReset)
-		wnd:FindChild("Footer"):SetText(string.format(self.L.footer, self.kstrVersion))
+		self:LabelOptions()
 		wnd:Show(false, true)
 	end
 	if bShow == nil then bShow = not self.wndOptions:IsShown() end
@@ -125,6 +143,14 @@ end
 function Suite:OnModuleUncheck(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
 	self:SetModuleEnabled(wndHandler:GetData(), false)
+end
+
+-- Knopf "Sprache": auto -> de -> en -> fr -> auto
+function Suite:OnLangClick()
+	local arOrder = { "auto", "de", "en", "fr" }
+	local nIndex = 1
+	for i, str in ipairs(arOrder) do if str == self.tSettings.strLangSetting then nIndex = i end end
+	self:SetLanguageSetting(arOrder[nIndex % #arOrder + 1])
 end
 
 function Suite:OnGroupMenuCheck(wndHandler, wndControl)

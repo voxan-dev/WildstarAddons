@@ -1,6 +1,6 @@
 # NexBags – flat bag window for WildStar
 
-**English** · [Deutsch](docs/README.de.md)
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 Replacement for the Carbine bag window for the WildStar client **build 16042** (API 16) on the
 Bezgelor server: one flat window, the client's own item grid, clearer quality frames, a search
@@ -29,7 +29,7 @@ In game the item icons and client fonts are used.*
 - **Footer**: free slots (red when 3 or fewer), money, junk count and value (tooltip lists the
   junk), **Sell junk** – active only while a vendor window is open.
 - Opens with **B**, from the interface menu, at vendors and at the bank. Window position, size and
-  options are saved per character. Languages: English, German.
+  options are saved per character. Languages: English, German, French (follows the client language, switchable in the options).
 
 ## Installation
 
@@ -45,6 +45,10 @@ old bags back, disable NexBags in the addon list.
 | `/nb` or `/nexbags` | Show/hide (same as B) |
 | `/nb options` | Open the options |
 | `/nb reset` | Put the window back to its default position |
+| `/nb lang [auto\|de\|en\|fr]` | Set the language (without an argument: show the current one) |
+
+The language follows the client (`auto`). To change it, click the **Language** row in the options (click: next, right-click: previous) or use
+`/nb lang`. The window is relabelled at once; the name in the interface menu changes after `/reloadui`. Saved per character.
 
 ## Limits
 
@@ -67,4 +71,4 @@ python3 tools/smoke_test.py . preview.html
 ```
 
 Loads NexBags against a mocked client API with made-up items, clicks through search, sorting,
-frames, options, selling, destroying and splitting (70 checks), and writes an HTML preview.
+frames, options, selling, destroying and splitting and language switching (417 checks), and writes an HTML preview.

@@ -83,12 +83,74 @@ function EldanArchive:CreateMainWindow()
 	self.wndContainer = self.wndMain:FindChild("Container")
 	self.wndBack = self.wndMain:FindChild("BackButton")
 	self.wndMain:Show(false, true)
+	self:UpdateLanguageButton()
 	self:CreateHome()
 	self:ShowPanel(kstrHome)
 end
 
-function EldanArchive:OnSlashCommand()
+-- /eldan            Fenster ein-/ausblenden
+-- /eldan lang <auto|de|en|fr>   Sprache setzen (auch: sprache / langue)
+function EldanArchive:OnSlashCommand(strCmd, strArgs)
+	strArgs = string.lower(strArgs or "")
+	local strLangArg = strArgs:match("^lang%s*(%a*)$") or strArgs:match("^sprache%s*(%a*)$") or strArgs:match("^langue%s*(%a*)$")
+	if strLangArg then
+		if EldanArchiveLocale.IsValidSetting(strLangArg) and strLangArg ~= "" then
+			self:SetLanguageSetting(strLangArg)
+		else
+			Print("[Eldan Archive] "..L("Lang_Usage", self:GetLanguageLabel()))
+		end
+		return
+	end
 	self:OnToggle()
+end
+
+-----------------------------------------------------------------------------------------------
+-- Spracheinstellung (auto | de | en | fr), wird mit dem Addon gespeichert
+-----------------------------------------------------------------------------------------------
+local ktLangNames = { de = "Deutsch", en = "English", fr = "Français" }
+
+function EldanArchive:GetLanguageLabel(strSetting)
+	strSetting = strSetting or EldanArchiveLocale.strSetting
+	if strSetting == "auto" then
+		return L("Lang_Auto").." ("..(ktLangNames[EldanArchiveLocale.strLanguage] or "English")..")"
+	end
+	return ktLangNames[strSetting] or strSetting
+end
+
+function EldanArchive:SetLanguageSetting(strSetting)
+	EldanArchiveLocale.SetSetting(strSetting, false)
+	-- Hinweis in der neuen Sprache; bereits gebaute Fenster ändern sich erst nach /reloadui
+	local strNew = strSetting == "auto" and EldanArchiveLocale.Detect() or strSetting
+	Print("[Eldan Archive] "..EldanArchiveLocale.LIn(strNew, "Lang_Set", self:GetLanguageLabel(strSetting)))
+	self:UpdateLanguageButton()
+end
+
+function EldanArchive:UpdateLanguageButton()
+	if not self.wndMain then return end
+	local wndBtn = self.wndMain:FindChild("LangButton")
+	if wndBtn then
+		wndBtn:SetText(EldanArchiveLocale.strSetting == "auto" and "Auto" or string.upper(EldanArchiveLocale.strSetting))
+		wndBtn:SetTooltip(L("Lang_Tip").."\n"..L("Lang_Button", self:GetLanguageLabel()))
+	end
+end
+
+function EldanArchive:OnLangSignal()
+	self:SetLanguageSetting(EldanArchiveLocale.NextSetting())
+end
+
+function EldanArchive:OnSave(eType)
+	if eType ~= GameLib.CodeEnumAddonSaveLevel.General then return nil end
+	return { strLang = EldanArchiveLocale.strSetting, nVersion = 1 }
+end
+
+function EldanArchive:OnRestore(eType, tData)
+	if eType ~= GameLib.CodeEnumAddonSaveLevel.General then return end
+	-- Alte Spielstände ohne strLang bleiben auf "auto"
+	if type(tData) == "table" and EldanArchiveLocale.IsValidSetting(tData.strLang) then
+		-- Texte nur umschalten, solange noch keine Fenster gebaut sind
+		EldanArchiveLocale.SetSetting(tData.strLang, self.wndMain == nil)
+		self:UpdateLanguageButton()
+	end
 end
 
 function EldanArchive:OnToggle()

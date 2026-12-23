@@ -21,12 +21,15 @@
 -----------------------------------------------------------------------------------------------
 
 local M = NexSuite:NewModule("Template", {
-	tTitle = { de = "Vorlage", en = "Template" },
-	tDesc = { de = "Zählt Ziele, die du anklickst. /bstpl", en = "Counts the targets you click. /bstpl" },
+	tTitle = { de = "Vorlage", en = "Template", fr = "Modèle" },
+	tDesc = {
+		de = "Zählt Ziele, die du anklickst. /bstpl", en = "Counts the targets you click. /bstpl",
+		fr = "Compte les cibles que vous sélectionnez. /bstpl",
+	},
 	bDefaultEnabled = false,
 	-- strXml = "Modules/Template.xml",
 	arSlash = { "bstpl" },
-	tMenu = { de = "Vorlage", en = "Template" },
+	tMenu = { de = "Vorlage", en = "Template", fr = "Modèle" },
 	-- strLegacyAddon = "AlterAddonName",
 })
 
@@ -49,8 +52,16 @@ function M:OnTargetUnitChanged(unitTarget)
 end
 
 function M:OnSlash(strCmd, strArgs)
-	self:Print(string.format(self:Text({ de = "%d Ziele angeklickt.", en = "%d targets clicked." }), self.nCount))
+	self:Print(string.format(self:Text({ de = "%d Ziele angeklickt.", en = "%d targets clicked.", fr = "%d cibles sélectionnées." }), self.nCount))
 end
+
+-- Sprache: Die Suite hat EINE Spracheinstellung (/ns lang, Optionen). Texte immer ueber
+-- self:Text({ de = ..., en = ..., fr = ... }) holen, dann folgen sie ihr von selbst. Hat das Modul
+-- eigene Tabellen oder Fenster, meldet der Kern einen Wechsel hier; neu beschriften nicht vergessen:
+-- function M:OnLanguage(strLang)
+--   self.L = ktStrings[strLang] or ktStrings.en
+--   if self.wndMain then --[[ Texte neu setzen ]] end
+-- end
 
 function M:OnMenu()
 	self:OnSlash()

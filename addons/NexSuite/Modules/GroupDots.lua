@@ -35,7 +35,7 @@ local ktDefaultColors = {
 	[GameLib.CodeEnumClass.Spellslinger] = "FFFFFF", -- white
 }
 
--- Names accepted by /nexdots color (English and German)
+-- Names accepted by /nexdots color (English, German and French)
 local ktClassNames = {
 	warrior = GameLib.CodeEnumClass.Warrior,           krieger = GameLib.CodeEnumClass.Warrior,
 	engineer = GameLib.CodeEnumClass.Engineer,         techniker = GameLib.CodeEnumClass.Engineer,
@@ -43,6 +43,9 @@ local ktClassNames = {
 	medic = GameLib.CodeEnumClass.Medic,               sanitaeter = GameLib.CodeEnumClass.Medic,
 	stalker = GameLib.CodeEnumClass.Stalker,           meuchler = GameLib.CodeEnumClass.Stalker,
 	spellslinger = GameLib.CodeEnumClass.Spellslinger, arkanschuetze = GameLib.CodeEnumClass.Spellslinger,
+	guerrier = GameLib.CodeEnumClass.Warrior,          ingenieur = GameLib.CodeEnumClass.Engineer,
+	toubib = GameLib.CodeEnumClass.Medic,              rodeur = GameLib.CodeEnumClass.Stalker,
+	arcanero = GameLib.CodeEnumClass.Spellslinger,
 }
 local ktClassDisplay = {
 	[GameLib.CodeEnumClass.Warrior] = "warrior", [GameLib.CodeEnumClass.Engineer] = "engineer",
@@ -63,24 +66,57 @@ local ktStrings = {
 		Enabled = "Show group members as dots", Size = "Size:", Small = "Small", Medium = "Medium", Normal = "Zoom",
 		Classes = "Click a class, then pick its color:", Hex = "Hex", Reset = "Default color",
 		Classnames = { "Warrior", "Engineer", "Esper", "Medic", "Stalker", "Spellslinger" },
+		On = "on", Off = "off (default icons)", SizeIs = "size: %s",
+		Hooked = "hooked %s", NoMinimap = "no usable minimap found", NoneFound = "none found", None = "none",
+		StatusLine = "%s, size %s, minimap: %s, hooks: %s", StOn = "on", StOff = "off",
+		Seen = "seen: %s", OtherName = "If your minimap addon has another name: /nexdots minimap <AddonName>",
+		ColorUsage = "usage: /nexdots color <warrior|engineer|esper|medic|stalker|spellslinger> <RRGGBB|reset>",
+		ColorDefault = "%s: %s (default)", ColorSet = "%s: %s", ColorOwn = " (own)", ColorBad = "color must be 6 hex digits, e.g. FF8A00",
+		NoDraw = "This minimap has neither DrawGroupMember nor HandleUnitCreated; dots are not possible.",
+		GaveUp = "No usable minimap addon found (see /nexdots status). Dots stay off.",
+		Help = "/nexdots (window) | on | off | small | medium | normal | refresh | rehook | minimap <AddonName> | colors | color <class> <RRGGBB|reset> | status",
 	},
 	de = {
 		Enabled = "Gruppenmitglieder als Punkte zeigen", Size = "Größe:", Small = "Klein", Medium = "Mittel", Normal = "Zoom",
 		Classes = "Klasse anklicken, dann Farbe wählen:", Hex = "Hex", Reset = "Standardfarbe",
 		Classnames = { "Krieger", "Techniker", "Esper", "Sanitäter", "Meuchler", "Arkanschütze" },
+		On = "an", Off = "aus (normale Icons)", SizeIs = "Größe: %s",
+		Hooked = "eingehängt in %s", NoMinimap = "keine nutzbare Minimap gefunden", NoneFound = "keine gefunden", None = "keine",
+		StatusLine = "%s, Größe %s, Minimap: %s, Haken: %s", StOn = "an", StOff = "aus",
+		Seen = "gesehen: %s", OtherName = "Heißt dein Minimap-Addon anders: /nexdots minimap <AddonName>",
+		ColorUsage = "Verwendung: /nexdots color <warrior|engineer|esper|medic|stalker|spellslinger> <RRGGBB|reset>",
+		ColorDefault = "%s: %s (Standard)", ColorSet = "%s: %s", ColorOwn = " (eigene)", ColorBad = "Die Farbe braucht 6 Hex-Ziffern, z. B. FF8A00",
+		NoDraw = "Diese Minimap hat weder DrawGroupMember noch HandleUnitCreated; Punkte sind nicht möglich.",
+		GaveUp = "Kein nutzbares Minimap-Addon gefunden (siehe /nexdots status). Die Punkte bleiben aus.",
+		Help = "/nexdots (Fenster) | on | off | small | medium | normal | refresh | rehook | minimap <AddonName> | colors | color <Klasse> <RRGGBB|reset> | status",
+	},
+	fr = {
+		Enabled = "Afficher les membres du groupe en points", Size = "Taille :", Small = "Petite", Medium = "Moyenne", Normal = "Zoom",
+		Classes = "Cliquez sur une classe, puis choisissez sa couleur :", Hex = "Hex", Reset = "Couleur par défaut",
+		Classnames = { "Guerrier", "Ingénieur", "Esper", "Toubib", "Rôdeur", "Arcanero" },
+		On = "activé", Off = "désactivé (icônes normales)", SizeIs = "taille : %s",
+		Hooked = "accroché à %s", NoMinimap = "aucune minicarte utilisable trouvée", NoneFound = "aucune trouvée", None = "aucun",
+		StatusLine = "%s, taille %s, minicarte : %s, crochets : %s", StOn = "activé", StOff = "désactivé",
+		Seen = "vu : %s", OtherName = "Si votre addon de minicarte porte un autre nom : /nexdots minimap <NomAddon>",
+		ColorUsage = "utilisation : /nexdots color <warrior|engineer|esper|medic|stalker|spellslinger> <RRGGBB|reset>",
+		ColorDefault = "%s : %s (par défaut)", ColorSet = "%s : %s", ColorOwn = " (perso)", ColorBad = "la couleur doit comporter 6 chiffres hexadécimaux, p. ex. FF8A00",
+		NoDraw = "Cette minicarte n'a ni DrawGroupMember ni HandleUnitCreated ; les points sont impossibles.",
+		GaveUp = "Aucun addon de minicarte utilisable trouvé (voir /nexdots status). Les points restent désactivés.",
+		Help = "/nexdots (fenêtre) | on | off | small | medium | normal | refresh | rehook | minimap <NomAddon> | colors | color <classe> <RRGGBB|reset> | status",
 	},
 }
 
 local M = NexSuite:NewModule("GroupDots", {
-	tTitle = { de = "Gruppenpunkte", en = "Group dots" },
+	tTitle = { de = "Gruppenpunkte", en = "Group dots", fr = "Points de groupe" },
 	tDesc = {
 		de = "Gruppen- und Raidmitglieder auf der Minimap als Punkte in Klassenfarbe. /nexdots",
 		en = "Group and raid members as class-colored dots on the minimap. /nexdots",
+		fr = "Membres du groupe et du raid en points aux couleurs de leur classe sur la minicarte. /nexdots",
 	},
 	bDefaultEnabled = true,
 	strXml = "Modules/GroupDots.xml",
 	arSlash = { "nexdots" },
-	tMenu = { de = "Gruppenpunkte", en = "Group dots" },
+	tMenu = { de = "Gruppenpunkte", en = "Group dots", fr = "Points de groupe" },
 	strMenuIcon = kstrDotSprite,
 	strLegacyAddon = "NexGroupDots",
 })
@@ -115,7 +151,7 @@ function M:OnHookTimer()
 	if self:TryHook() or self.nHookTries >= knMaxHookTries then
 		if self.timerHook then self.timerHook:Stop() end
 		if not self.addonMiniMap then
-			self:Print("No usable minimap addon found (see /nexdots status). Dots stay off.")
+			self:Print(self.L.GaveUp)
 		end
 	end
 end
@@ -289,7 +325,7 @@ function M:InstallHooks()
 	end
 
 	if not self.tHooked.DrawGroupMember and not self.tHooked.HandleUnitCreated then
-		self:Print("This minimap has neither DrawGroupMember nor HandleUnitCreated; dots are not possible.")
+		self:Print(self.L.NoDraw)
 	end
 end
 
@@ -337,22 +373,40 @@ function M:Refresh()
 	end
 end
 
-function M:CreateWindow()
+-- feste Texte des Fensters und der Klassenzeilen (auch beim Sprachwechsel)
+function M:LabelWindow()
 	local L = self.L
-	local w = self:LoadForm("GroupDotsForm")
-	self.wndMain = w
+	local w = self.wndMain
 	w:FindChild("EnabledCheck"):SetText(L.Enabled)
 	w:FindChild("SizeLabel"):SetText(L.Size)
 	w:FindChild("SizeSmall"):SetText(L.Small)
-	w:FindChild("SizeSmall"):SetData("small")
 	w:FindChild("SizeMedium"):SetText(L.Medium)
-	w:FindChild("SizeMedium"):SetData("medium")
 	w:FindChild("SizeNormal"):SetText(L.Normal)
-	w:FindChild("SizeNormal"):SetData("normal")
 	w:FindChild("ClassLabel"):SetText(L.Classes)
 	w:FindChild("HexLabel"):SetText(L.Hex)
 	w:FindChild("ResetBtn"):SetText(L.Reset)
 	w:FindChild("Title"):SetText(self:Text(self.tTitle))
+	for i, eClassId in ipairs(ktClassOrder) do
+		local wndRow = self.tClassRows and self.tClassRows[eClassId]
+		if wndRow then wndRow:SetText(L.Classnames[i]) end
+	end
+end
+
+-- Der Kern meldet einen Sprachwechsel der Suite.
+function M:OnLanguage(strLang)
+	self.L = ktStrings[strLang] or ktStrings.en
+	if self.wndMain then self:LabelWindow() end
+end
+
+function M:GetStrings() return ktStrings end
+
+function M:CreateWindow()
+	local L = self.L
+	local w = self:LoadForm("GroupDotsForm")
+	self.wndMain = w
+	w:FindChild("SizeSmall"):SetData("small")
+	w:FindChild("SizeMedium"):SetData("medium")
+	w:FindChild("SizeNormal"):SetData("normal")
 
 	local wndList = w:FindChild("ClassList")
 	self.tClassRows = {}
@@ -364,6 +418,7 @@ function M:CreateWindow()
 		self.tClassRows[eClassId] = wndRow
 	end
 	self.eSelectedClass = self.eSelectedClass or ktClassOrder[1]
+	self:LabelWindow()
 end
 
 function M:UpdateWindow()
@@ -469,17 +524,17 @@ function M:OnSlash(strCmd, strArg)
 		self.tSettings.bEnabled = true
 		self:Refresh()
 		self:UpdateWindow()
-		self:Print("on")
+		self:Print(self.L.On)
 	elseif strOpt == "off" then
 		self.tSettings.bEnabled = false
 		self:Refresh()
 		self:UpdateWindow()
-		self:Print("off (default icons)")
+		self:Print(self.L.Off)
 	elseif ktSizes[strOpt] then
 		self.tSettings.strSize = strOpt
 		self:Refresh()
 		self:UpdateWindow()
-		self:Print("size: " .. strOpt)
+		self:Print(string.format(self.L.SizeIs, strOpt))
 	elseif strOpt == "refresh" then
 		self:Refresh()
 	elseif strOpt == "rehook" or string.match(strOpt, "^minimap%s") then
@@ -487,47 +542,47 @@ function M:OnSlash(strCmd, strArg)
 		if strName then self.strUserMiniMap = strName end
 		self.nHookTries = 0
 		if self:TryHook() then
-			self:Print("hooked " .. tostring(self.strMiniMapName))
+			self:Print(string.format(self.L.Hooked, tostring(self.strMiniMapName)))
 		else
-			self:Print("no usable minimap found")
+			self:Print(self.L.NoMinimap)
 		end
 	elseif strOpt == "" then
 		self:ToggleWindow()
 	elseif strOpt == "colors" then
 		for eClassId, strName in pairs(ktClassDisplay) do
 			self:Print(string.format("%s: %s%s", strName, self:GetHex(eClassId),
-				self.tSettings.tColors[eClassId] and " (own)" or ""))
+				self.tSettings.tColors[eClassId] and self.L.ColorOwn or ""))
 		end
 	elseif string.match(strOpt, "^color%s") then
 		local strClass, strValue = string.match(strOpt, "^color%s+(%S+)%s+#?(%S+)$")
 		local eClassId = strClass and ktClassNames[strClass]
 		if eClassId == nil then
-			self:Print("usage: /nexdots color <warrior|engineer|esper|medic|stalker|spellslinger> <RRGGBB|reset>")
+			self:Print(self.L.ColorUsage)
 		elseif strValue == "reset" then
 			self.tSettings.tColors[eClassId] = nil
 			self:Refresh()
 			self:UpdateWindow()
-			self:Print(ktClassDisplay[eClassId] .. ": " .. self:GetHex(eClassId) .. " (default)")
+			self:Print(string.format(self.L.ColorDefault, ktClassDisplay[eClassId], self:GetHex(eClassId)))
 		elseif string.match(strValue, "^%x%x%x%x%x%x$") then
 			self.tSettings.tColors[eClassId] = string.upper(strValue)
 			self:Refresh()
 			self:UpdateWindow()
-			self:Print(ktClassDisplay[eClassId] .. ": " .. string.upper(strValue))
+			self:Print(string.format(self.L.ColorSet, ktClassDisplay[eClassId], string.upper(strValue)))
 		else
-			self:Print("color must be 6 hex digits, e.g. FF8A00")
+			self:Print(self.L.ColorBad)
 		end
 	else -- "status" or anything unknown
 		local tHooks = {}
 		for k in pairs(self.tHooked) do tHooks[#tHooks + 1] = k end
-		self:Print(string.format("%s, size %s, minimap: %s, hooks: %s",
-			self.tSettings.bEnabled and "on" or "off", self.tSettings.strSize,
-			self.strMiniMapName or "none found",
-			#tHooks > 0 and table.concat(tHooks, ", ") or "none"))
+		self:Print(string.format(self.L.StatusLine,
+			self.tSettings.bEnabled and self.L.StOn or self.L.StOff, self.tSettings.strSize,
+			self.strMiniMapName or self.L.NoneFound,
+			#tHooks > 0 and table.concat(tHooks, ", ") or self.L.None))
 		if self.addonMiniMap == nil then
-			for _, strLine in ipairs(self.tMiniMapReport or {}) do self:Print("seen: " .. strLine) end
-			self:Print("If your minimap addon has another name: /nexdots minimap <AddonName>")
+			for _, strLine in ipairs(self.tMiniMapReport or {}) do self:Print(string.format(self.L.Seen, strLine)) end
+			self:Print(self.L.OtherName)
 		end
-		self:Print("/nexdots (window) | on | off | small | medium | normal | refresh | rehook | minimap <AddonName> | colors | color <class> <RRGGBB|reset> | status")
+		self:Print(self.L.Help)
 	end
 end
 

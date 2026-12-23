@@ -2,6 +2,9 @@
 # Needs: pip install lupa   (runs the addon in Lua 5.1 like the client)
 # Loads NexUnitFrames against mocked Apollo/window APIs, feeds it a player and a target that
 # cast spells, and checks cast bar names and times, the aura rows, options, lock and saving.
+# Languages: client detection (en/de/fr), identical keys and placeholders in all three tables, the
+# /nexuf lang override, the language button, saving (old saves without a language), and building
+# everything in every language. The main run uses English (the original texts).
 import os, sys, xml.etree.ElementTree as ET
 import lupa.lua51 as lupa51
 
@@ -88,7 +91,10 @@ function Wnd:SetUnit(u)
   self.unit = u; self.setUnitCalls = (self.setUnitCalls or 0) + 1
 end
 
+LANGID, CANCEL = 1, nil   -- what the mocked client reports: locale.languageId and CRB_Cancel
 Apollo = {
+  GetConsoleVariable = function() return LANGID end,
+  GetString = function() return CANCEL end,
   RegisterAddon = function(a) ADDON = a end,
   RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
   RegisterEventHandler = function(e, f, o) handlers[e] = { f, o } end,
@@ -321,6 +327,142 @@ CHECK(next(A.tSettings.tScales) == nil and A.wndPlayerCast.scale == A.tSettings.
 CHECK(saved.strNameFont == "Nameplates", "font saved")
 CHECK(saved.nVersion == 2 and saved.tAnchors.PlayerBuffs ~= nil and saved.tAnchors.TargetDebuffs ~= nil, "aura row positions saved")
 CHECK(A:OnSave(GameLib.CodeEnumAddonSaveLevel.Character) == nil, "nothing saved per character")
+
+-- ---- languages -------------------------------------------------------------------------------
+local Loc = NexUnitFramesLocale
+local function placeholders(str)
+  local t = {}
+  for p in string.gmatch((string.gsub(str, "%%%%", "")), "%%[%-%d%.]*%a") do t[#t + 1] = p end
+  return table.concat(t, " ")
+end
+local nKeys = 0
+for k, v in pairs(Loc.tStrings.en) do
+  nKeys = nKeys + 1
+  for _, lg in ipairs({ "de", "fr" }) do
+    local o = Loc.tStrings[lg][k]
+    CHECK(type(o) == "string" and o ~= "", lg .. " has key " .. k)
+    if type(o) == "string" then CHECK(placeholders(o) == placeholders(v), lg .. " placeholders of " .. k) end
+  end
+end
+for _, lg in ipairs({ "de", "fr" }) do
+  for k in pairs(Loc.tStrings[lg]) do CHECK(Loc.tStrings.en[k] ~= nil, lg .. " has no extra key " .. k) end
+end
+CHECK(nKeys > 50, "locale tables are filled")
+-- every class resource name has a key
+for _, k in ipairs({ "ResWarrior", "ResEngineer", "ResEsper", "ResMedic", "ResStalker", "ResSpellslinger" }) do
+  CHECK(Loc.tStrings.en[k] ~= nil, "class resource key " .. k)
+end
+
+-- detection: console variable first, then the text of CRB_Cancel, otherwise English
+LANGID, CANCEL = 1, nil; CHECK(Loc.Detect() == "en", "detect en")
+LANGID, CANCEL = 2, nil; CHECK(Loc.Detect() == "de", "detect de")
+LANGID, CANCEL = 3, nil; CHECK(Loc.Detect() == "fr", "detect fr")
+LANGID, CANCEL = nil, "Annuler"; CHECK(Loc.Detect() == "fr", "detect fr by CRB_Cancel")
+LANGID, CANCEL = nil, "Abbrechen"; CHECK(Loc.Detect() == "de", "detect de by CRB_Cancel")
+LANGID, CANCEL = nil, nil; CHECK(Loc.Detect() == "en", "detect falls back to en")
+LANGID, CANCEL = 1, nil
+
+-- /nexuf lang
+local ow = A.wndOptions
+CHECK(A.tSettings.strLang == "auto", "language defaults to auto")
+CHECK(ow:FindChild("LangButton").text == "Language: auto", "language button: " .. tostring(ow:FindChild("LangButton").text))
+SLASH("nexuf", "lang de")
+CHECK(A.tSettings.strLang == "de" and ow:FindChild("PlayerCheck").text == "Spielerrahmen", "lang de relabels the options")
+CHECK(CHAT[#CHAT]:find("de", 1, true) and CHAT[#CHAT]:find("Sprache", 1, true), "lang de confirmed: " .. tostring(CHAT[#CHAT]))
+CHECK(ow:FindChild("ScaleLabel").text:find("Größe", 1, true), "scale label in de: " .. ow:FindChild("ScaleLabel").text)
+CHECK(ow:FindChild("LangButton").text == "Sprache: DE", "language button in de")
+CHECK(A.wndPlayerBuffs:FindChild("Label").text == "BUFFS  (Rechtsklick bricht ab)", "aura label in de")
+CHECK(ow:FindChild("Help").text:find("/nexuf scale 120", 1, true) and ow:FindChild("Help").text:find("Strg", 1, true), "help keeps commands, translates the rest")
+SLASH("nexuf", "lang fr")
+CHECK(ow:FindChild("PlayerCheck").text == "Cadre du joueur" and ow:FindChild("TargetAurasCheck").text == "Buffs et debuffs de la cible", "lang fr relabels the options")
+CHECK(A.wndTargetBuffs:FindChild("Label").text == "BUFFS DE LA CIBLE", "aura label in fr")
+SLASH("nexuf", "lang")
+CHECK(A.tSettings.strLang == "fr" and CHAT[#CHAT]:find("fr", 1, true), "lang without argument shows the language: " .. tostring(CHAT[#CHAT]))
+SLASH("nexuf", "lang xx")
+CHECK(A.tSettings.strLang == "fr" and CHAT[#CHAT]:find("Utilisation", 1, true), "bad language ignored, usage shown: " .. tostring(CHAT[#CHAT]))
+-- placeholders, shield text and chat messages in French; the slash commands stay the same
+SLASH("nexuf", "unlock")
+CHECK(CHAT[#CHAT] == "NexUnitFrames: Cadres déverrouillés. Faites-les glisser pour les repositionner.", "unlock message in fr")
+CURTARGET = TARGET; PLAYER.target = nil; TICK()
+CHECK(A.wndTargetCast:FindChild("SpellName").text:find("BARRE D'INCANTATION DE LA CIBLE", 1, true), "cast placeholder in fr")
+CHECK(A.wndTargetCast:FindChild("Time").text == "Ctrl+molette" or A.wndTargetCast.shown, "cast bar in fr")
+CHECK(A.wndPlayer:FindChild("ShieldText").text == "Bouclier  100 / 200", "shield text in fr: " .. A.wndPlayer:FindChild("ShieldText").text)
+CHECK(A.wndPlayer:FindChild("Name").text == "Hero  -  50", "unit name stays")
+CHECK(A.wndResource:FindChild("PsiText").text:find("^ÉNERGIE") == nil, "no raw keys in resource text")
+CURTARGET = nil; TICK()
+CHECK(A.wndTarget:FindChild("Name").text == "CIBLE  -  faites-moi glisser" and A.wndTarget:FindChild("HealthText").text == "Ctrl + molette : taille", "target placeholder in fr")
+SLASH("nexuf", "lock")
+CHECK(ow:FindChild("LockButton").text == "Cadres déverrouillés", "lock button in fr")
+SLASH("nexuf", "scale abc")
+CHECK(CHAT[#CHAT] == "NexUnitFrames: Utilisation : /nexuf scale 50-200 (pourcentage)", "scale usage in fr")
+-- the target interrupt badge
+TARGET.cast = { "Magma Shard", 3000, 1000 }; TARGET.iamax = 2; TARGET.ia = 2; TARGET.castType = 2
+CURTARGET = TARGET; TICK()
+CHECK(A.wndTargetCast:FindChild("Badge").text == "AI 2", "badge in fr")
+TARGET.iamax = -1; TICK(); CHECK(A.wndTargetCast:FindChild("Badge").text == "VERROUILLÉE", "locked badge in fr")
+TARGET.cast = nil; TARGET.iamax = 0; TARGET.vuln = 2.5; TICK()
+CHECK(A.wndTargetCast:FindChild("SpellName").text == "VULNÉRABLE", "vulnerable in fr")
+TARGET.vuln = 0; CURTARGET = nil; TICK()
+-- font picker
+local nbf = ow:FindChild("NameFontButton")
+A:OnOpenFontPicker(nbf, nbf)
+CHECK(A.wndFontPicker:FindChild("Title").text == "Police des noms" and A.wndFontPicker:FindChild("List").children[1].text:find("Par défaut", 1, true), "font picker in fr")
+SLASH("nexuf", "lang en")
+CHECK(A.wndFontPicker:FindChild("Title").text == "Name font" and A.wndFontPicker:FindChild("List").children[1].text:find("Default (original fonts)", 1, true), "open font picker relabelled in en")
+CHECK(A.wndFontPicker:FindChild("Count").text == "3 fonts", "font count in en")
+A:OnCloseFontPicker()
+
+-- the language button cycles auto -> de -> en -> fr -> auto
+A.tSettings.strLang = "auto"
+local seq = {}
+for i = 1, 4 do A:OnLangToggle(); seq[#seq + 1] = A.tSettings.strLang end
+CHECK(table.concat(seq, ",") == "de,en,fr,auto", "button cycle: " .. table.concat(seq, ","))
+-- auto follows the client
+LANGID = 3; SLASH("nexuf", "lang auto")
+CHECK(ow:FindChild("PlayerCheck").text == "Cadre du joueur" and CHAT[#CHAT]:find("auto", 1, true) and CHAT[#CHAT]:find("fr", 1, true), "auto follows a French client: " .. tostring(CHAT[#CHAT]))
+LANGID = 1; SLASH("nexuf", "lang auto")
+CHECK(ow:FindChild("PlayerCheck").text == "Player frame", "auto follows an English client")
+
+-- saving: the language is part of the settings; old saves and junk fall back to auto
+SLASH("nexuf", "lang de")
+local sv = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
+CHECK(sv.strLang == "de", "language saved")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { bLocked = true, nVersion = 2, tAnchors = {} })
+CHECK(A.tSettings.strLang == "auto" and ow:FindChild("PlayerCheck").text == "Player frame", "old save without language -> auto")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { strLang = "xx", tAnchors = {} })
+CHECK(A.tSettings.strLang == "auto", "junk language -> auto")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { strLang = 7, tAnchors = {} })
+CHECK(A.tSettings.strLang == "auto", "non-string language -> auto")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, sv)
+CHECK(A.tSettings.strLang == "de" and ow:FindChild("PlayerCheck").text == "Spielerrahmen", "language restored and applied")
+'''
+
+# Build everything from scratch in each language: nothing may error, no raw key may show up.
+LANG_PLAY = r'''
+local A = ADDON
+local Loc = NexUnitFramesLocale
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { bLocked = false, nVersion = 2, tAnchors = {}, strLang = LG })
+local ok, err = pcall(function()
+  A:OnLoad()
+  DOC.cb[2][DOC.cb[1]](DOC.cb[2])
+  PLAYER.cast = { "Shred", 2000, 500 }; CURTARGET = TARGET; PLAYER.target = TARGET; TARGET.target = PLAYER
+  TARGET.cast = { "Magma Shard", 3000, 1000 }; TARGET.iamax = 2; TARGET.ia = 1; TARGET.castType = 2
+  TICK(); TICK()
+  SLASH("nexuf", ""); SLASH("nexuf", "fonts"); SLASH("nexuf", "unlock"); SLASH("nexuf", "lock")
+  PLAYER.cast = nil; TARGET.cast = nil; CURTARGET = nil; TICK()
+  A:OnLockToggle()
+end)
+CHECK(ok, "everything builds and runs in " .. LG .. ": " .. tostring(err))
+local KEYS = {}
+for k in pairs(Loc.tStrings.en) do KEYS[k] = true end
+local function walk(w)
+  CHECK(not (KEYS[w.text] and #w.text > 8), "raw key shown in " .. LG .. ": " .. w.name .. "=" .. w.text)
+  for _, c in ipairs(w.children) do walk(c) end
+end
+walk(A.wndOptions); walk(A.wndFontPicker); walk(A.wndPlayerBuffs); walk(A.wndTargetDebuffs)
+CHECK(A.wndOptions:FindChild("PlayerCheck").text == Loc.tStrings[LG].PlayerCheck, "options text in " .. LG)
+CHECK(A.wndOptions:FindChild("LockButton").text == Loc.tStrings[LG].FramesUnlocked or A.wndOptions:FindChild("LockButton").text == Loc.tStrings[LG].FramesLocked, "lock button in " .. LG)
+CHECK(A.wndPlayerDebuffs:FindChild("Label").text == Loc.tStrings[LG].LblPlayerDebuffs, "aura label in " .. LG)
 '''
 
 # Older forms layout (1.1.0 XML next to the new Lua, e.g. only the .lua was copied): must not crash.
@@ -343,6 +485,7 @@ def run(xml_forms, play):
     lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
     lua.globals().FORMS = tolua(xml_forms)
     lua.execute(MOCK)
+    lua.execute(open(os.path.join(root, 'Locale.lua'), encoding='utf-8').read())
     lua.execute(open(os.path.join(root, 'NexUnitFrames.lua'), encoding='utf-8').read())
     lua.execute(play)
     return lua.globals().CHECKS, lua.globals().ERRORS
@@ -352,5 +495,12 @@ checks, errors = run(forms, PLAY)
 OLD_FORMS = os.path.join(os.path.dirname(__file__), 'old_layout_1.1.0.xml')
 old = {f.get('Name'): conv(f) for f in ET.parse(OLD_FORMS).getroot()}
 c2, e2 = run(old, OLD_PLAY)
-print('checks:', checks + c2, 'errors:', errors + e2)
-sys.exit(1 if errors + e2 else 0)
+c3 = e3 = 0
+for lg in ('en', 'de', 'fr'):
+    c, e = run(forms, 'LG = "%s"\n' % lg + LANG_PLAY)
+    c3, e3 = c3 + c, e3 + e
+    # the same in the old layout (1.1.0 XML): relabelling must not crash on missing windows
+    c, e = run(old, 'LG = "%s"\n' % lg + OLD_PLAY.replace('local A = ADDON', 'local A = ADDON\nA:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { strLang = LG })'))
+    c3, e3 = c3 + c, e3 + e
+print('checks:', checks + c2 + c3, 'errors:', errors + e2 + e3)
+sys.exit(1 if errors + e2 + e3 else 0)

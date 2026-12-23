@@ -1,6 +1,6 @@
 # NexAlert – Taskleisten-Alarm für WildStar
 
-[English](../README.md) · **Deutsch**
+[English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
 Lässt das WildStar-Symbol in der Windows-Taskleiste blinken, wenn dich etwas braucht, während du
 in einem anderen Fenster bist: Du wirst angegriffen, jemand flüstert dich an, du bekommst eine
@@ -12,7 +12,7 @@ Für den WildStar-Client **Build 16042** (API 16) auf dem Bezgelor-Server.
 
 *Vorschau aus Farben und Layout des Addons gezeichnet, kein Spielbild.*
 
-> **Im Spiel noch ungetestet.** Der Smoke-Test (`tools/smoke_test.py`, 50 Prüfungen) lässt das
+> **Im Spiel noch ungetestet.** Der Smoke-Test (`tools/smoke_test.py`, 154 Prüfungen) lässt das
 > Addon gegen einen nachgebauten Client laufen. Ob und wie lange das Symbol blinkt, entscheiden
 > Client und Windows (siehe *So funktioniert es*).
 
@@ -42,8 +42,15 @@ Das Banner pulsiert 8 Sekunden in der Farbe des Alarms, ein Klick schließt es.
 - `/nalert` – Optionen (auch Esc → Addons → NexAlert → Konfigurieren)
 - `/nalert test` – Testalarm nach 5 Sekunden: in ein anderes Fenster klicken und auf die Taskleiste schauen
 - `/nalert an` / `/nalert aus` – alles an oder aus
+- `/nalert lang [auto|de|en|fr]` – Sprache; ohne Argument wird die aktuelle angezeigt
 
 Die Einstellungen gelten für das ganze Konto.
+
+## Sprache
+
+NexAlert spricht Deutsch, Englisch und Französisch. Standardmäßig (`auto`) folgt es der Client-Sprache.
+Um eine Sprache festzulegen, den Knopf **Sprache** im Optionsfenster anklicken (schaltet durch: auto → Deutsch → English → Français)
+oder `/nalert lang de` eingeben. Die Änderung wirkt sofort und wird für das ganze Konto gespeichert.
 
 ## Grenzen
 

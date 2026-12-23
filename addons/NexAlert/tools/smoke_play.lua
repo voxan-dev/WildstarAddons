@@ -124,3 +124,76 @@ A.bHasApi = true
 CLOCK = CLOCK + 30
 ok = pcall(fire, "Group_Invited", "Gus")
 check(ok, "error inside AlertAppWindow is caught")
+
+-- 9 languages: detection, key equality en/de/fr, override command, options button
+local function keys(t) local r = {} for k in pairs(t) do r[#r + 1] = k end table.sort(r) return r end
+local tS = A.GetStrings and A:GetStrings() or nil
+check(tS ~= nil and tS.en and tS.de and tS.fr, "string tables en/de/fr present")
+local kEn = table.concat(keys(tS.en), ",")
+check(table.concat(keys(tS.de), ",") == kEn, "de keys equal en keys")
+check(table.concat(keys(tS.fr), ",") == kEn, "fr keys equal en keys")
+for k, v in pairs(tS.en) do
+	local nEn = select(2, v:gsub("%%[ds]", ""))
+	check(select(2, tS.fr[k]:gsub("%%[ds]", "")) == nEn, "fr placeholders: " .. k)
+	check(select(2, tS.de[k]:gsub("%%[ds]", "")) == nEn, "de placeholders: " .. k)
+end
+local function fresh(nId)
+	LANGID = nId
+	local o = A:new()
+	o.xmlDoc = { IsLoaded = function() return true end }
+	return o
+end
+local oFr = fresh(3); oFr:ApplyLanguageSetting()
+check(oFr.strLang == "fr", "languageId 3 -> fr")
+local oEn = fresh(1); oEn:ApplyLanguageSetting()
+check(oEn.strLang == "en", "languageId 1 -> en")
+check(fresh(2).strLang == "en", "new instance default en before detection")
+local oDe = fresh(2); oDe:ApplyLanguageSetting()
+check(oDe.strLang == "de", "languageId 2 -> de")
+LANGID = 3
+oDe.strLangSetting = "auto"; oDe:ApplyLanguageSetting()
+check(oDe.strLang == "fr", "auto follows client")
+oDe.strLangSetting = "en"; oDe:ApplyLanguageSetting()
+check(oDe.strLang == "en", "fixed setting beats client")
+check(A:L("bnGroup") ~= nil, "L works")
+
+-- override command on the real instance (client is German)
+LANGID = 2
+A.strLangSetting = "auto"; A:ApplyLanguageSetting()
+SLASH.nalert.obj[SLASH.nalert.fn](SLASH.nalert.obj, "nalert", "lang")
+check(PRINTED[#PRINTED - 1]:find("Sprache") ~= nil, "/nalert lang shows current language")
+SLASH.nalert.obj[SLASH.nalert.fn](SLASH.nalert.obj, "nalert", "")
+local wndO2 = A.wndOptions
+check(wndO2:FindChild("BtnLang").text:find("Auto") ~= nil, "lang button shows auto")
+SLASH.nalert.obj[SLASH.nalert.fn](SLASH.nalert.obj, "nalert", "lang fr")
+check(A.strLangSetting == "fr" and A.strLang == "fr", "/nalert lang fr")
+check(not wndO2.valid and A.wndOptions ~= wndO2 and A.wndOptions:IsShown(), "options rebuilt right away")
+check(A.wndOptions:FindChild("HeadBanner").text == "Bannière", "options window now French")
+check(A.wndOptions:FindChild("TriggerList"):GetChildren()[2]:FindChild("Name").text == "Chuchotement", "rows French")
+CLOCK = CLOCK + 30
+fire("Group_Invited", "Hal")
+check(wndText.text == "INVITATION DE GROUPE DE Hal", "banner French: " .. tostring(wndText.text))
+check(A.wndBanner:FindChild("Sub").text:find("Cliquez") ~= nil, "banner hint French")
+local tSave2 = A:OnSave(GameLib.CodeEnumAddonSaveLevel.Account)
+check(tSave2.strLang == "fr", "language saved")
+SLASH.nalert.obj[SLASH.nalert.fn](SLASH.nalert.obj, "nalert", "lang xx")
+check(A.strLangSetting == "fr" and PRINTED[#PRINTED]:find("/nalert lang") ~= nil, "unknown language rejected")
+SLASH.nalert.obj[SLASH.nalert.fn](SLASH.nalert.obj, "nalert", "lang en")
+check(A.strLang == "en" and A.wndOptions:FindChild("HeadBanner").text == "Banner", "/nalert lang en")
+-- button cycles en -> fr -> auto -> de
+A:OnLangButton()
+check(A.strLangSetting == "fr", "button: en -> fr")
+A:OnLangButton()
+check(A.strLangSetting == "auto" and A.strLang == "de", "button: fr -> auto (client German)")
+A:OnLangButton()
+check(A.strLangSetting == "de", "button: auto -> de")
+-- restore: old save without language stays auto, new save restores
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { nVersion = 1, tSettings = A:DefaultSettings() })
+check(A.strLangSetting == "de", "old save keeps current language setting")
+A.strLangSetting = "auto"
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, tSave2)
+check(A.strLangSetting == "fr" and A.strLang == "fr", "restore language")
+A:OnRestore(GameLib.CodeEnumAddonSaveLevel.Account, { strLang = "xx", tSettings = {} })
+check(A.strLangSetting == "fr", "invalid saved language ignored")
+SLASH.nalert.obj[SLASH.nalert.fn](SLASH.nalert.obj, "nalert", "lang de")
+check(A.strLang == "de" and A.wndOptions:FindChild("HeadBanner").text == "Banner", "back to German")

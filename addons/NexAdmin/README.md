@@ -1,6 +1,6 @@
 # NexAdmin – GM toolbox for WildStar on Bezgelor
 
-**English** · [Deutsch](docs/README.de.md)
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 One window for the commands a GM types all day on the Bezgelor server (client **build 16042**,
 API 16): god mode, damage to your target in four steps, quick buttons, saved teleport targets,
@@ -29,7 +29,7 @@ refuses them and nothing happens.
 | **Items** | Item ID + amount + **Get!** (shows the item's name and icon while you type), or paste Datacube commands, **Read**, then get one or all (NexItemAdd built in) | `/c item add <id> [amount]` |
 | **Commands** | Paste any list of commands, one per line (`#` comments a line out); **Read**, then click through them one at a time with **Next ▶**; **Back** steps to the previous one again (for a retry), **Skip** moves on without sending, **Clear** empties it. Shows how many are done, the next command and the one after it | whatever each line says |
 
-Teleports, locs, the loc format and the command route are saved per account.
+Teleports, locs, the loc format, the command route and the language are saved per account.
 
 ## Commands
 
@@ -37,6 +37,17 @@ Teleports, locs, the loc format and the command route are saved per account.
 - `/nza loc` – save a loc without opening the window
 - `/nza god` – toggle god mode
 - `/nza bang` – switch the command route (see below)
+- `/nza lang [auto|de|en|fr]` – set the language (without an argument: show the current one)
+
+## Language
+
+The window comes in **German, English and French**. By default (`auto`) it follows the language
+of the game client (console variable `locale.languageId`: 1 English, 2 German, 3 French; any other
+language falls back to English). To override it, click the **Language** button in the window header
+(cycles auto → de → en → fr) or type `/nza lang de`, `/nza lang en`, `/nza lang fr` or
+`/nza lang auto`. The window is relabelled at once; the choice is saved per account (saves from
+older versions simply stay on `auto`). Only labels and explanations are translated: the GM commands
+themselves (`/c death revive`, …), the instance names and the Datacube item names stay as they are.
 
 ## Command route
 
@@ -56,6 +67,8 @@ python3 tools/smoke_test.py
 
 Loads the addon against a mocked client, clicks through all six pages and checks every command it
 sends, the loc formats, the clipboard text, saving/restoring and that each XML event has a handler.
+It also covers the languages: client detection, identical keys and placeholders in en/de/fr, the
+`/nza lang` command and building the window in every language.
 
 ## Licence
 

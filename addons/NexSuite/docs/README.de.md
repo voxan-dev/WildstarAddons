@@ -1,5 +1,7 @@
 # NexSuite
 
+[English](../README.md) · **Deutsch** · [Français](README.fr.md)
+
 Mehrere Werkzeuge als **ein** Addon. WildStar zeigt jeden Addon-Ordner (jede `toc.xml`) als eigenen
 Eintrag im Addons-Fenster, und die meisten Addons bringen einen eigenen Eintrag im Interface-Menü mit.
 Eine Suite aus kleinen Addons macht beide Listen voll. NexSuite bündelt ihre Werkzeuge stattdessen
@@ -15,11 +17,23 @@ als Module eines einzigen Addons.
   `ForgeUI`, `Candy`) werden zu einem Eintrag mit kleinem Menü. Die Suche im Menü findet weiterhin
   jeden Eintrag, Anpinnen geht wie vorher. Die Gruppen lassen sich in den Optionen ändern.
 
-Module in 0.1.0:
+Module in 0.2.0:
 
 | Modul | Früher | Befehl |
 |---|---|---|
 | ItemAdd | NexItemAdd 1.0.0 | `/bia`, `/itemadd` |
+| GroupDots | NexGroupDots 1.3.1 | `/nexdots` |
+
+## Sprache
+
+NexSuite und alle Module (ItemAdd, GroupDots) gibt es auf Deutsch, Englisch und Französisch. Standard
+ist die Sprache des Spiel-Clients. Es gibt **eine** Spracheinstellung für die ganze Suite:
+
+- der Knopf **Sprache** im Optionsfenster (`/ns`) schaltet durch: Auto → Deutsch → English → Français, oder
+- `/ns lang auto|de|en|fr` im Chat; `/ns lang` ohne Argument zeigt die aktuelle Sprache.
+
+Die Änderung wirkt sofort (Fenster werden neu beschriftet, kein `/reloadui` nötig) und wird mit den
+Konto-Einstellungen gespeichert. Auch die Brücken-Version von NexGroupDots spricht die Sprache der Suite.
 
 ## Was der Client nicht zulässt
 
@@ -41,5 +55,9 @@ behält dann ihren einen Eintrag und sagt das in den Optionen.
 | `docs/ModuleTemplate.lua` | Vorlage mit Vergleich Einzel-Addon ↔ Modul |
 | `docs/MIGRATION.de.md` | welche Addons umziehen und wie, Speicherdaten, Launcher |
 | `tools/` | Smoke-Test ohne Spiel |
+
+## Befehle
+
+`/ns` Optionen · `/ns liste` · `/ns an <Modul>` · `/ns aus <Modul>` · `/ns lang [auto|de|en|fr]` · `/nexsuite` geht auch.
 
 Im Spiel noch ungetestet.
