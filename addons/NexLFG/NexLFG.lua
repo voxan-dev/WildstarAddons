@@ -263,6 +263,7 @@ function NexLFG:OnDocLoaded()
 	Apollo.RegisterEventHandler("NexLFG_Toggle", "OnToggle", self)
 	Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "OnInterfaceMenuListHasLoaded", self)
 	Apollo.RegisterEventHandler("WindowManagementReady", "OnWindowManagementReady", self)
+	Apollo.RegisterEventHandler("WindowManagementAdd", "OnWindowManagementAdd", self)
 	Apollo.RegisterEventHandler("ChatMessage", "OnChatMessage", self)
 	Apollo.RegisterEventHandler("ChatJoin", "OnChatJoin", self)
 	Apollo.RegisterEventHandler("ChatLeave", "OnChatLeave", self)
@@ -1102,26 +1103,31 @@ end
 --     > MatchSelection oder PrimeLevelMatchSelection: MatchBtn (GetData = der Inhalt), SelectMatch
 -----------------------------------------------------------------------------------------------
 
+local kstrFinderForm = "MatchMakerForm"
 local kstrBadge = "NexLFGBadge"
 local ktFinderParents = { MatchTypeContainer = true, PrimeMatchTypeContainer = true, MatchSelectionParent = true, MatchEntries = true }
 local ktFinderRows = { MatchSelection = true, PrimeLevelMatchSelection = true }
 
--- Die Liste des Contentfinders, nil wenn er zu ist (dann gibt es sein Fenster nicht) oder ein
--- anderes Addon ihn ersetzt. Beim ersten Mal hängt sich NexLFG an den Aufbau der Liste.
+-- Beim Öffnen meldet der Contentfinder sein Fenster der Fensterverwaltung. Daher kommt es, denn
+-- Apollo.GetAddon("MatchMaker") hilft nicht: ConfirmRole.lua, Duel.lua und MatchMaker.lua melden sich
+-- alle drei unter diesem Namen an, und man bekommt nicht das Objekt mit der Liste.
+function NexLFG:OnWindowManagementAdd(tData)
+	local wnd = type(tData) == "table" and tData.wnd or nil
+	if wnd == nil then return end
+	local ok, strName = pcall(wnd.GetName, wnd)
+	if ok and strName == kstrFinderForm then self.wndFinder = wnd end
+end
+
+-- Die Liste des Contentfinders, nil wenn er zu ist (dann ist sein Fenster zerstört).
 function NexLFG:FinderList()
-	local tFinder = Apollo.GetAddon("MatchMaker")
-	if type(tFinder) ~= "table" or type(tFinder.tWndRefs) ~= "table" then return nil end
-	if not tFinder.__NexLFGHooked and type(tFinder.BuildMatchList) == "function" then
-		local fnOrig, this = tFinder.BuildMatchList, self
-		tFinder.BuildMatchList = function(...)
-			fnOrig(...)
-			this:UpdateFinder()
-		end
-		tFinder.__NexLFGHooked = true
+	local function list(wnd)
+		if wnd == nil or not wnd:IsValid() then return nil end
+		return wnd:FindChild("TabContent:MatchContent:Controls:MasterList")
 	end
-	local wndMain = tFinder.tWndRefs.wndMain
-	if wndMain == nil then return nil end
-	local ok, wndList = pcall(function() return wndMain:FindChild("TabContent:MatchContent:Controls:MasterList") end)
+	local ok, wndList = pcall(list, self.wndFinder)
+	if ok and wndList then return wndList end
+	self.wndFinder = nil
+	ok, wndList = pcall(function() return list(Apollo.FindWindowByName(kstrFinderForm)) end)
 	return ok and wndList or nil
 end
 
@@ -1131,9 +1137,10 @@ local function FinderRow(tBoard, match)
 	local tInfo = match:GetInfo()
 	local tFound = nil
 	for _, tRow in ipairs(tBoard.tRows) do
-		-- nGameId ist die Welt-ID; Karten-IDs liegen alle darunter und stören nicht
-		local bSame = tRow.map == tInfo.nGameId or (tRow.world == tInfo.nGameId and tRow.type == tInfo.eMatchType
-			and (tRow.veteran and true or false) == (match:IsVeteran() and true or false))
+		-- nGameId ist nirgends beschrieben: Karte oder Welt. Karten-IDs liegen alle unter den Welt-IDs,
+		-- verwechselt werden sie also nicht. Der Name hilft im englischen Client.
+		local bSame = tRow.map == tInfo.nGameId or ((tRow.world == tInfo.nGameId or tRow.name == tInfo.strName)
+			and tRow.type == tInfo.eMatchType and (tRow.veteran and true or false) == (match:IsVeteran() and true or false))
 		if bSame then
 			if tFound then return nil end
 			tFound = tRow
@@ -1159,20 +1166,21 @@ local function FinderTooltip(tRow, tOffers, strMissing)
 end
 
 function NexLFG:MarkFinderRow(wndRow, tRow)
-	local wndBadge = wndRow:FindChild(kstrBadge)
+	local wndBtn = wndRow:FindChild("MatchBtn")
+	local wndBadge = wndBtn:FindChild(kstrBadge)
 	if tRow == nil then
 		if wndBadge then
 			wndBadge:Destroy()
-			wndRow:FindChild("MatchBtn"):SetTooltip("")
+			wndBtn:SetTooltip("")
 		end
 		return
 	end
-	if not wndBadge then wndBadge = Apollo.LoadForm(self.xmlDoc, kstrBadge, wndRow, self) end
+	if not wndBadge then wndBadge = Apollo.LoadForm(self.xmlDoc, kstrBadge, wndBtn, self) end
 	local tOffers = Offers(tRow)
 	local strMissing = tOffers and MissingRoles(tOffers) or ""
 	wndBadge:SetText(tostring(tRow.players))
 	wndBadge:SetTextColor(tOffers and strMissing == "" and kcrGood or kcrWanted)
-	wndRow:FindChild("MatchBtn"):SetTooltip(FinderTooltip(tRow, tOffers, strMissing))
+	wndBtn:SetTooltip(FinderTooltip(tRow, tOffers, strMissing))
 end
 
 function NexLFG:MarkFinderRows(wndParent, tBoard)
@@ -1181,7 +1189,13 @@ function NexLFG:MarkFinderRows(wndParent, tBoard)
 		if ktFinderRows[strName] then
 			local wndBtn = wnd:FindChild("MatchBtn")
 			local match = wndBtn and wndBtn:GetData()
-			if match then self:MarkFinderRow(wnd, tBoard and FinderRow(tBoard, match)) end
+			if match then
+				local tRow = tBoard and FinderRow(tBoard, match) or nil
+				self:MarkFinderRow(wnd, tRow)
+				self.nFinderRows = self.nFinderRows + 1
+				if tRow then self.nFinderMarked = self.nFinderMarked + 1 end
+				self.strFinderSample = self.strFinderSample or tostring(match:GetInfo().nGameId) .. "/" .. tostring(match:GetInfo().eMatchType)
+			end
 		elseif ktFinderParents[strName] then
 			self:MarkFinderRows(wnd, tBoard)
 		end
@@ -1191,7 +1205,20 @@ end
 -- Abgesichert: ein Fehler hier darf den Contentfinder nicht mitreißen.
 function NexLFG:UpdateFinder()
 	local wndList = self:FinderList()
-	if wndList then pcall(self.MarkFinderRows, self, wndList, self.bFinder and self.tBoard or nil) end
+	if not wndList then return false end
+	self.nFinderRows, self.nFinderMarked, self.strFinderSample = 0, 0, nil
+	local ok, strErr = pcall(self.MarkFinderRows, self, wndList, self.bFinder and self.tBoard or nil)
+	self.strFinderError = not ok and tostring(strErr) or nil
+	return true
+end
+
+-- /lfg finder: Zustand für die Fehlersuche, absichtlich nicht übersetzt.
+function NexLFG:PrintFinderInfo()
+	local bOpen = self:UpdateFinder()
+	self:Print(string.format("finder %s, window %s, channel %s, board %s, rows %d, marked %d, id/type %s, error %s",
+		self.bFinder and "on" or "off", bOpen and "found" or "not found", self.strQueueState,
+		self.tBoard and #self.tBoard.tRows or "none", bOpen and self.nFinderRows or 0, bOpen and self.nFinderMarked or 0,
+		bOpen and self.strFinderSample or "-", self.strFinderError or "-"))
 end
 
 function NexLFG:OnWhisper(wndHandler)
@@ -1254,7 +1281,7 @@ end
 -- /lfg                     Fenster
 -- /lfg aus|off|quitter     austragen
 -- /lfg ton an|aus          Hinweise (auch: notify on|off)
--- /lfg finder an|aus       Zahlen im Contentfinder (auch: on|off)
+-- /lfg finder an|aus       Zahlen im Contentfinder (auch: on|off); ohne Zusatz: Zustand
 -- /lfg lang de|en|fr|auto  Sprache
 function NexLFG:OnSlashCommand(strCmd, strArgs)
 	strArgs = (strArgs or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -1270,6 +1297,8 @@ function NexLFG:OnSlashCommand(strCmd, strArgs)
 		end
 	elseif strArgs == "aus" or strArgs == "off" or strArgs == "quitter" then
 		self:OnWithdraw()
+	elseif strArgs == "finder" then
+		self:PrintFinderInfo()
 	elseif strArgs == "finder an" or strArgs == "finder on" or strArgs == "finder aus" or strArgs == "finder off" then
 		self.bFinder = strArgs == "finder an" or strArgs == "finder on"
 		self:UpdateFinder()

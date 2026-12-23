@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 – 2026-12-23
+- The numbers in the Content Finder did not show: its window is now found by what it reports when it
+  opens, not by addon name, which three of the game's scripts share. `/lfg finder` prints the state.
+
 ## 1.3.0 – 2026-12-23
 - Queue numbers in the game's own Content Finder: a number on each dungeon, adventure and
   expedition somebody waits for, green once all roles are covered; the tooltip shows roles, what
