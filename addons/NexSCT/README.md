@@ -4,6 +4,10 @@
 
 Scrolling combat text in the style of MikScrollingBattleText (MSBT), with a WildStar holo look.
 
+![Preview (English)](docs/preview.en.png)
+
+*The image is drawn from the addon's colors and layout with made-up sample values; in game the client's fonts and graphics are used.*
+
 1. Extract the folder NexSCT to `%APPDATA%\NCSOFT\WildStar\Addons\`. The file `toc.xml` must sit directly in the folder NexSCT.
 2. Open "Nex …" → "NexSCT" in the interface menu, or type `/nexsct` or `/sct` in chat. After an update, `/reloadui` loads the new version.
 3. At the top you pick the area (Incoming, Outgoing, Alerts), below it the page (Area, Text, Crits, General). Drag the colored panels to where you want them.
