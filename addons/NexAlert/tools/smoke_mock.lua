@@ -45,6 +45,7 @@ function Wnd:ArrangeChildrenVert() end
 function Wnd:SetOpacity(n) self.opacity = n end
 function Wnd:IsValid() return self.valid end
 function Wnd:ToFront() end
+function Wnd:Destroy() self.valid = false end
 -- click a check box like the client: flip, then call the handler named in the XML
 function Wnd:Click(handler)
 	self.checked = not self.checked
@@ -53,12 +54,13 @@ function Wnd:Click(handler)
 end
 
 -- Apollo
+LANGID = 2  -- 1 en, 2 de, 3 fr
 ADDON, EVENTS, SLASH, ALERTS = nil, {}, {}, 0
 Apollo = {
 	RegisterAddon = function(a) ADDON = a end,
 	RegisterEventHandler = function(ev, fn, obj) EVENTS[ev] = { fn = fn, obj = obj } end,
 	RegisterSlashCommand = function(cmd, fn, obj) SLASH[cmd] = { fn = fn, obj = obj } end,
-	GetConsoleVariable = function() return 2 end,  -- German client
+	GetConsoleVariable = function() return LANGID end,  -- German client by default
 	GetString = function() return "" end,
 	AlertAppWindow = function() ALERTS = ALERTS + 1 end,
 	LoadForm = function(xml, strForm, parent)

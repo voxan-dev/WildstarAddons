@@ -1,6 +1,6 @@
 # NexAlert – taskbar alert for WildStar
 
-**English** · [Deutsch](docs/README.de.md)
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
 Makes the WildStar icon in the Windows taskbar blink when something needs you while you are in
 another window: you get attacked, someone whispers you, you get a group invite, your group
@@ -11,7 +11,7 @@ For the WildStar client **build 16042** (API 16) on the Bezgelor server.
 
 *Preview drawn from the addon's colors and layout, not a game screenshot.*
 
-> **Not tested in game yet.** The smoke test (`tools/smoke_test.py`, 50 checks) runs the addon
+> **Not tested in game yet.** The smoke test (`tools/smoke_test.py`, 154 checks) runs the addon
 > against a mocked client. Whether and how long the icon blinks is decided by the client and
 > Windows (see *How it works*).
 
@@ -41,8 +41,15 @@ The banner pulses in the alarm's color for 8 seconds; a click closes it.
 - `/nalert` – options (also Esc → Addons → NexAlert → Configure)
 - `/nalert test` – test alarm after 5 seconds: click into another window and watch the taskbar
 - `/nalert on` / `/nalert off` – everything on or off
+- `/nalert lang [auto|de|en|fr]` – language; without an argument it shows the current one
 
 Settings are saved per account.
+
+## Language
+
+NexAlert speaks English, German and French. By default (`auto`) it follows the client language.
+To force a language, click the **Language** button in the options window (cycles auto → Deutsch → English → Français)
+or type `/nalert lang fr`. The change takes effect immediately and is saved per account.
 
 ## Limits
 
