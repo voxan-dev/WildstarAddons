@@ -6,7 +6,7 @@ A search panel that docks to the right of the AMP page of the Abilities window, 
 client **build 16042** (API 16) on the Bezgelor server. Type a word and every AMP whose **name or
 tooltip text** contains it lights up, in the list and in the AMP wheel.
 
-![Preview](docs/preview.png)
+![Preview (English)](docs/preview.en.png)
 
 *Preview drawn by the smoke test (`tools/smoke_test.py`) from the addon's own window layout with
 made-up AMPs and a mocked AMP wheel, searching for "kritisch". In game the client's fonts and the
