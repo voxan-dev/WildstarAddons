@@ -29,13 +29,14 @@ Hinweis: Lore- und Archivinhalte zeigt der Client nur so weit an, wie dein Chara
 - Öffnen über das Interface-Menü oder mit `/eldan` bzw. `/ea`.
 - Auf der Startseite einen Bereich wählen, mit **<** zurück zur Übersicht.
 - Den Datenwürfel auf der Startseite kannst du mit gedrückter linker Maustaste drehen.
+- **Sprache:** Standard ist die Client-Sprache (Deutsch, Englisch, Französisch). Umschalten über den Sprach-Knopf oben im Fenster (Auto → DE → EN → FR) oder mit `/eldan lang auto|de|en|fr`. Die Wahl wird gespeichert; vollständig übernommen wird sie nach `/reloadui`.
 
 ## Dateien
 
 | Datei | Zweck |
 |---|---|
 | `toc.xml` | Addon-Beschreibung |
-| `Locale.lua` | Texte (de/en/fr) und Spracherkennung |
+| `Locale.lua` | Texte (de/en/fr) und Spracherkennung und -einstellung |
 | `Core.lua` | Hauptfenster, Startseite, Panel-Verwaltung |
 | `Explorer.lua` | Generisches Listen-/Detail-Panel und die Bereiche Fähigkeiten, Lore, Kreaturen, Karten |
 | `Items.lua` | Gegenstands-Datenbank |

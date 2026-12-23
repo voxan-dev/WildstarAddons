@@ -1,11 +1,17 @@
 -----------------------------------------------------------------------------------------------
 -- Eldan Archive – Lokalisierung (de / en / fr)
--- Sprache wird über einen Client-String erkannt (Methode wie GeminiLocale).
+-- Sprache: Client (locale.languageId) oder per Einstellung auto|de|en|fr (/eldan lang ...).
 -----------------------------------------------------------------------------------------------
 
 local ktStrings = {}
 
 ktStrings.en = {
+	Lang_Button         = "Language: %s",
+	Lang_Auto           = "Auto",
+	Lang_Tip            = "Switch the addon language (Auto / Deutsch / English / Français). Takes full effect after /reloadui.",
+	Lang_Set            = "Language set to: %s. Type /reloadui to apply it everywhere.",
+	Lang_Usage          = "Usage: /eldan lang auto|de|en|fr  (current: %s)",
+	Lang_Missing        = "Panel missing: %s",
 	Items_All           = "All (%d)",
 	Items_NoCategory    = "Uncategorized",
 	Items_Scanning      = "Scanning items …",
@@ -107,6 +113,12 @@ ktStrings.en = {
 }
 
 ktStrings.de = {
+	Lang_Button         = "Sprache: %s",
+	Lang_Auto           = "Auto",
+	Lang_Tip            = "Sprache des Addons umschalten (Auto / Deutsch / English / Français). Vollständig wirksam nach /reloadui.",
+	Lang_Set            = "Sprache gesetzt: %s. Mit /reloadui wird sie überall übernommen.",
+	Lang_Usage          = "Verwendung: /eldan lang auto|de|en|fr  (aktuell: %s)",
+	Lang_Missing        = "Panel fehlt: %s",
 	Items_All           = "Alle (%d)",
 	Items_NoCategory    = "Ohne Kategorie",
 	Items_Scanning      = "Scanne Gegenstände …",
@@ -202,6 +214,12 @@ ktStrings.de = {
 }
 
 ktStrings.fr = {
+	Lang_Button         = "Langue : %s",
+	Lang_Auto           = "Auto",
+	Lang_Tip            = "Changer la langue de l'addon (Auto / Deutsch / English / Français). Effet complet après /reloadui.",
+	Lang_Set            = "Langue définie : %s. Tapez /reloadui pour l'appliquer partout.",
+	Lang_Usage          = "Utilisation : /eldan lang auto|de|en|fr  (actuelle : %s)",
+	Lang_Missing        = "Panneau manquant : %s",
 	Items_All           = "Tous (%d)",
 	Items_NoCategory    = "Sans catégorie",
 	Items_Scanning      = "Analyse des objets …",
@@ -296,12 +314,21 @@ ktStrings.fr = {
 	Map_NoCurrent       = "Zone actuelle introuvable",
 }
 
+-- Client-Sprache: Konsolenvariable locale.languageId (1 en, 2 de, 3 fr); sonst über einen
+-- bekannten lokalisierten Client-String raten; sonst Englisch.
 local function DetectLanguage()
-	local strCancel = Apollo.GetString(1)
-	if strCancel == "Abbrechen" then
-		return "de"
-	elseif strCancel == "Annuler" then
-		return "fr"
+	local bOk, nId = pcall(Apollo.GetConsoleVariable, "locale.languageId")
+	nId = bOk and tonumber(nId) or nil
+	if nId == 2 then return "de" elseif nId == 3 then return "fr" elseif nId == 1 then return "en" end
+	local bOk2, strCancel = pcall(Apollo.GetString, 1)
+	if bOk2 and type(strCancel) == "string" then
+		if strCancel == "Abbrechen" then return "de" end
+		if strCancel == "Annuler" then return "fr" end
+	end
+	local bOk3, strCancel2 = pcall(Apollo.GetString, "CRB_Cancel")
+	if bOk3 and type(strCancel2) == "string" then
+		if strCancel2 == "Abbrechen" then return "de" end
+		if strCancel2 == "Annuler" then return "fr" end
 	end
 	return "en"
 end
@@ -310,8 +337,53 @@ local strLang = DetectLanguage()
 local tActive = ktStrings[strLang] or ktStrings.en
 
 EldanArchiveLocale = {
-	strLanguage = strLang,
+	strLanguage = strLang,    -- aktive Sprache
+	strSetting  = "auto",     -- Einstellung: "auto" | "de" | "en" | "fr"
+	tOrder      = { "auto", "de", "en", "fr" },
 }
+
+function EldanArchiveLocale.Detect()
+	return DetectLanguage()
+end
+
+function EldanArchiveLocale.IsValidSetting(str)
+	return str == "auto" or (type(str) == "string" and ktStrings[str] ~= nil)
+end
+
+-- Einstellung setzen. bApply = true schaltet die Texte sofort um (bereits gebaute Fenster
+-- behalten ihren Text bis /reloadui).
+function EldanArchiveLocale.SetSetting(str, bApply)
+	if not EldanArchiveLocale.IsValidSetting(str) then str = "auto" end
+	EldanArchiveLocale.strSetting = str
+	if bApply then
+		local strNew = (str == "auto") and DetectLanguage() or str
+		strLang = strNew
+		tActive = ktStrings[strNew] or ktStrings.en
+		EldanArchiveLocale.strLanguage = strNew
+	end
+end
+
+-- Nächste Einstellung im Kreis auto → de → en → fr → auto
+function EldanArchiveLocale.NextSetting()
+	local tOrder = EldanArchiveLocale.tOrder
+	for nIndex, str in ipairs(tOrder) do
+		if str == EldanArchiveLocale.strSetting then
+			return tOrder[(nIndex % #tOrder) + 1]
+		end
+	end
+	return tOrder[1]
+end
+
+-- Text in einer bestimmten Sprache (für den Hinweis nach dem Umschalten)
+function EldanArchiveLocale.LIn(strWhich, strKey, ...)
+	local tT = ktStrings[strWhich] or tActive
+	local str = tT[strKey] or ktStrings.en[strKey] or strKey
+	if select("#", ...) > 0 then
+		local bOk, strOut = pcall(string.format, str, ...)
+		if bOk then return strOut end
+	end
+	return str
+end
 
 -- Text holen; fehlt der Schlüssel, Englisch, sonst der Schlüssel selbst.
 -- Zusätzliche Argumente werden per string.format eingesetzt.

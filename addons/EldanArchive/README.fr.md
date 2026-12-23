@@ -29,6 +29,7 @@ Remarque : le client n'affiche que le contenu de lore et d'archives que votre pe
 - Ouvrir via le menu de l'interface ou avec `/eldan` ou `/ea`.
 - Choisir une section sur la page d'accueil ; **<** pour revenir.
 - Maintenir le bouton gauche de la souris pour faire pivoter le datacube sur la page d'accueil.
+- **Langue :** par défaut, la langue du client (allemand, anglais, français). Changement via le bouton de langue en haut de la fenêtre (Auto → DE → EN → FR) ou avec `/eldan lang auto|de|en|fr`. Le choix est enregistré ; il s'applique partout après `/reloadui`.
 
 ## Licence
 

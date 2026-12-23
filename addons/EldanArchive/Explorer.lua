@@ -115,7 +115,7 @@ end
 function EldanArchive:GLX_Setup(strPanelId, tProvider)
 	local tPanel = self:GetPanel(strPanelId, true)
 	if not tPanel then
-		GLPrint("Panel fehlt: "..tostring(strPanelId))
+		GLPrint(L("Lang_Missing", tostring(strPanelId)))
 		return
 	end
 	local wnd = tPanel.wnd
