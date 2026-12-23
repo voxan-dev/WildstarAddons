@@ -58,6 +58,7 @@ Les annonces n'utilisent pas ICComm, car Bezgelor ne le relaie pas entre les jou
 Les nombres de l'onglet **En file** viennent du serveur par le canal ICComm `BezgelorLFG`, une ligne
 entre ce client et le serveur uniquement. L'addon interroge toutes les 10 secondes tant que la fenêtre
 est ouverte, jamais sinon. Qui attend pour plusieurs donjons compte dans chaque ligne, une fois au total.
+« 1 Soigneur/DPS » est un seul joueur qui jouerait l'un ou l'autre ; « Recherché » ne donne qu'une place à chacun.
 
 ## Limites
 

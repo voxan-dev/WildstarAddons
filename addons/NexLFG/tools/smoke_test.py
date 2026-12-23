@@ -55,7 +55,7 @@ class Win:
 
     def SetText(self, v): assert isinstance(v, str), (self.name, v); self.text = v
     def GetText(self): return self.text
-    def SetAML(self, v): ET.fromstring(v); self.aml = v
+    def SetAML(self, v): ET.fromstring('<R>' + v + '</R>'); self.aml = v
     def SetTooltip(self, v): assert isinstance(v, str), (self.name, v)
     def SetTextColor(self, v): self.color = v
     def SetCheck(self, v): assert isinstance(v, bool), (self.name, v); self.checked = v
@@ -68,6 +68,8 @@ class Win:
     def SetData(self, v): self.data = v
     def GetData(self): return self.data
     def GetParent(self): return self.parent
+    def GetAnchorOffsets(self): return tuple(self.ao)
+    def SetAnchorOffsets(self, *v): self.ao = list(v)
     def GetVScrollPos(self): return 0
     def SetVScrollPos(self, _v): pass
     def DestroyChildren(self): self.kids = []
@@ -155,8 +157,10 @@ def boot(state='', shown=True):
 def row(world, name, typ, players, waited, roles=None, veteran=False, map_id=0):
     r = {'map': map_id or world, 'world': world, 'name': name, 'type': typ, 'veteran': veteran,
          'players': players, 'waited': waited}
-    if roles:
-        r.update(zip(('tank', 'healer', 'dps'), roles))
+    if roles:  # wie der Server: {'tank+dps': 1} und dazu die Summen je Rolle
+        r['offers'] = roles
+        for n in ('tank', 'healer', 'dps'):
+            r[n] = sum(c for k, c in roles.items() if n in k.split('+'))
     return r
 
 
@@ -166,11 +170,11 @@ def reply(players, rows):
 
 
 ROWS = [
-    row(382, "Stormtalon's Lair", 1, 5, 400, (1, 0, 5)),
-    row(1336, 'Ruins of Kel Voreth', 1, 6, 1260, (2, 1, 4), veteran=True),
-    row(1263, 'Skullcano', 1, 2, 30, (0, 1, 2)),
+    row(382, "Stormtalon's Lair", 1, 5, 400, {'dps': 4, 'tank+dps': 1}),
+    row(1336, 'Ruins of Kel Voreth', 1, 6, 1260, {'tank': 2, 'healer': 1, 'dps': 3}, veteran=True),
+    row(1263, 'Skullcano', 1, 2, 30, {'dps': 1, 'healer+dps': 1}),
     row(3404, 'Evil from the Éther “X” 😀', 8, 3, 95),
-    row(1393, 'War of the Wilds', 12, 1, 4000, (1, 0, 1)),
+    row(1393, 'War of the Wilds', 12, 1, 4000, {'tank+dps': 1}),
 ]
 
 w = boot()
@@ -196,11 +200,35 @@ if LANG == 2:
           [('6', 'Kel Voreth (Veteran)'), ('5', 'Sturmkralles Hort'), ('3', 'Evil from the Éther “X” 😀'),
            ('2', 'Schädelvulkan'), ('1', 'Krieg der Wildnis (Prime)')])
     check('Fehlt', [cell(r, 'Missing') for r in rows],
-          ['Alle Rollen dabei', 'Gesucht: Heiler', '', 'Gesucht: Tank, 1 DD', 'Gesucht: Heiler, 2 DD'])
+          ['Alle Rollen dabei', 'Gesucht: Heiler', '', 'Gesucht: Tank, 2 DD', 'Gesucht: Heiler, 3 DD'])
     check('Wartezeit', [cell(r, 'Wait') for r in rows],
           ['längste Wartezeit 21 min', 'längste Wartezeit 6 min', 'längste Wartezeit 1 min',
            'wartet seit unter 1 min', 'längste Wartezeit 1 h 6 min'])
-    check('Rollen', re.sub('<[^>]*>', '', rows[0].FindChild('Roles').aml), 'Tank 2   Heiler 1   DD 4')
+    # Der Client verschluckt Leerraum zwischen den Tags, also auch hier
+    shown = lambda r: re.sub('<[^>]*>', '', re.sub(r'>\s+<', '><', r.FindChild('Roles').aml))
+    check('Rollen', [shown(r) for r in rows if r.FindChild('Roles').aml],
+          ['2 Tank · 1 Heiler · 3 DD', '4 DD · 1 Tank/DD', '1 DD · 1 Heiler/DD', '1 Tank/DD'])
+
+    # Jeder Spieler füllt nur einen Platz
+    for roles, want in (({'healer+dps': 1}, 'Gesucht: Tank, 3 DD'),
+                        ({'healer+dps': 5}, 'Gesucht: Tank'),
+                        ({'tank+dps': 2}, 'Gesucht: Heiler, 2 DD'),
+                        ({'tank': 1, 'tank+dps': 1}, 'Gesucht: Heiler, 2 DD'),
+                        ({'tank': 1, 'healer+dps': 4}, 'Alle Rollen dabei'),
+                        ({'tank+healer+dps': 1}, 'Gesucht: Heiler, 3 DD'),
+                        ({'tank+healer+dps': 5}, 'Alle Rollen dabei')):
+        reply(1, [row(382, '', 1, sum(roles.values()), 0, roles)])
+        check(f'Fehlt bei {roles}', cell(find('QueueList').kids[0], 'Missing'), want)
+    reply(6, [row(382, '', 1, 6, 0, {'tank': 1, 'healer': 1, 'dps': 2, 'tank+dps': 1, 'healer+dps': 1}), ROWS[0]])
+    tall = find('QueueList').kids[0]
+    check('zwei Rollenzeilen', shown(tall).replace('DD1', 'DD|1'), '1 Tank · 1 Heiler · 2 DD|1 Tank/DD · 1 Heiler/DD')
+    check('höhere Zeile', (tall.ao[3] - tall.ao[1], find('QueueList').kids[1].ao[1]), (76, 76))
+    old = row(382, '', 1, 2, 0, {'tank': 1, 'dps': 1})
+    del old['offers']
+    reply(2, [old])
+    check('Server ohne offers', shown(find('QueueList').kids[0]), '1 Tank · 1 DD')
+    reply(9, ROWS)
+    rows = find('QueueList').kids
     check('ohne Rollen', rows[2].FindChild('Roles').aml, None)
     check('kein Hinweis', find('Empty').shown, False)
     check('sichtbare Liste', (find('EntryList').shown, find('QueueList').shown), (False, True))
@@ -263,10 +291,11 @@ check('fehlende Texte', G.MISSING, '')
 
 if PREVIEW:
     w = boot('ADDON.tMine.strContent = "STL"; TICK(1); JOINED(5)')
-    rows = [row(382, '', 1, 5, 400, (1, 0, 5)), row(1336, '', 1, 6, 1260, (2, 1, 4), veteran=True),
-            row(1263, '', 1, 2, 30, (0, 1, 2)), row(3404, 'Evil from the Ether', 8, 3, 95),
-            row(1393, '', 2, 1, 4000, (1, 0, 1))]
-    reply(11, rows)
+    rows = [row(382, '', 1, 5, 400, {'dps': 4, 'tank+dps': 1}),
+            row(1336, '', 1, 6, 1260, {'tank': 1, 'healer': 1, 'dps': 2, 'tank+dps': 1, 'healer+dps': 1}, veteran=True),
+            row(1263, '', 1, 1, 30, {'healer+dps': 1}), row(3404, 'Evil from the Ether', 8, 3, 95),
+            row(1393, '', 2, 1, 4000, {'tank': 1})]
+    reply(10, rows)
     lua.execute('ADDON:OnTabQueue()' if TAB == 'queue' else 'ADDON:OnTabEntries()')
     COL = {'UI_WindowTitleYellow': '#ffd24a', 'UI_TextHoloTitle': '#9fe2ff', 'UI_TextHoloBody': '#b9ccd6'}
     out = ['<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;width:800px;height:900px;background:'
@@ -293,7 +322,7 @@ if PREVIEW:
             css = 'border:1px solid #4fb4d8;border-radius:4px;background:%s;' % ('#7d2229' if 'Red' in base else '#1d5f85')
         if win.aml:
             txt = re.sub(r'<T [^>]*TextColor="ff(\w+)">', r'<span style="color:#\1">', win.aml).replace('</T>', '</span>')
-            txt = re.sub('</?P>', '', txt)
+            txt = re.sub('</?P>', '', txt.replace('</P><P>', '<br>'))
         col = COL.get(win.color) or ('#' + win.color[2:] if re.fullmatch('[0-9a-f]{8}', win.color or '') else '#fff')
         size = 26 if 'HeaderLarge' in font else 21 if 'Header' in font else 12 if 'Small' in font else 14
         css += 'color:%s;font-size:%dpx;%s%s' % (col, size, 'font-weight:600;' if '_B' in font or 'Header' in font or 'Button' in font else '',

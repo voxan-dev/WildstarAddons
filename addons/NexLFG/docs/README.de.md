@@ -56,6 +56,7 @@ Die Einträge laufen nicht über ICComm, weil Bezgelor es nicht serverweit zwisc
 Die Zahlen **In der Spielsuche** kommen vom Server über den ICComm-Kanal `BezgelorLFG`, eine Leitung
 nur zwischen diesem Client und dem Server. Das Addon fragt alle 10 Sekunden, solange das Fenster offen
 ist, sonst nie. Wer mehrere Dungeons sucht, zählt in jeder Zeile, in der Summe einmal.
+„1 Heiler/DD“ ist ein Spieler, der beides spielen würde; bei „Gesucht“ füllt jeder nur einen Platz.
 
 ## Grenzen
 

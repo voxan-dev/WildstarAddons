@@ -46,6 +46,7 @@ local kstrQueueChannel = "BezgelorLFG"
 local knQueueEvery = 10               -- s: bei offenem Fenster neu fragen (Server: 10 Fragen/10 s)
 local knQueueTimeout = 25             -- s: ohne Antwort gelten die Zahlen als veraltet
 local knQueueJoinTimeout = 10         -- s: Server antwortet nicht auf den Beitritt
+local knQueueLine = 20                -- Pixel für eine zweite Rollenzeile
 local knQueueJoins = 5                -- so oft wird höchstens (neu) beigetreten
 
 local ROLE_TANK, ROLE_HEAL, ROLE_DPS = 1, 2, 4
@@ -53,6 +54,7 @@ local ROLE_TANK, ROLE_HEAL, ROLE_DPS = 1, 2, 4
 local kcrTank = "ff4fa8ff"
 local kcrHeal = "ff5fe36b"
 local kcrDps = "ffff6a6a"
+local kcrSeparator = "ff7f8c94"
 local kcrGood = "ff7fffb9"
 local kcrBad = "ffff6a6a"
 local kcrInfo = "ff9fe2ff"
@@ -161,11 +163,18 @@ local function HasRole(nRoles, n)
 	return math.floor((nRoles or 0) / n) % 2 == 1
 end
 
+local function ColorText(strText, cr)
+	return "<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"" .. cr .. "\">" .. strText .. "</T>"
+end
+
+-- Der Client verschluckt Leerzeichen zwischen zwei <T>, darum ein sichtbares Trennzeichen.
+local kstrSeparator = ColorText(" · ", kcrSeparator)
+
 local function RolesText(nRoles, bColored)
 	local t = {}
 	local function add(strKey, cr)
 		if bColored then
-			table.insert(t, "<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"" .. cr .. "\">" .. T(strKey) .. "</T>")
+			table.insert(t, ColorText(T(strKey), cr))
 		else
 			table.insert(t, T(strKey))
 		end
@@ -173,7 +182,7 @@ local function RolesText(nRoles, bColored)
 	if HasRole(nRoles, ROLE_TANK) then add("RoleTank", kcrTank) end
 	if HasRole(nRoles, ROLE_HEAL) then add("RoleHeal", kcrHeal) end
 	if HasRole(nRoles, ROLE_DPS) then add("RoleDps", kcrDps) end
-	return table.concat(t, bColored and " " or ", ")
+	return table.concat(t, bColored and kstrSeparator or ", ")
 end
 
 local function AgeText(nSeconds)
@@ -820,7 +829,8 @@ end
 -- ICComm-Kanal (nur dieser Client <-> Server, kein anderer Spieler liest mit):
 --   Frage    {"v":1,"id":7,"op":"queue.status"}
 --   Antwort  {"v":1,"re":7,"ok":true,"data":{"players":3,"maps":[{"world":382,"name":"...",
---             "type":1,"veteran":false,"players":3,"tank":1,"healer":0,"dps":3,"waited":95},...]}}
+--             "type":1,"veteran":false,"players":3,"tank":1,"healer":0,"dps":3,
+--             "offers":{"dps":2,"tank+dps":1},"waited":95},...]}}
 -- Es kommen nur Zahlen, keine Namen. Gefragt wird nur bei offenem Fenster.
 -----------------------------------------------------------------------------------------------
 
@@ -931,18 +941,92 @@ local function MapName(tRow)
 	return strName
 end
 
--- Rollen, die für eine Gruppe (1 Tank, 1 Heiler, 3 DD) noch niemand anbietet.
-local function MissingRoles(tRow)
-	local t = {}
-	if tRow.tank < 1 then table.insert(t, T("RoleTank")) end
-	if tRow.healer < 1 then table.insert(t, T("RoleHeal")) end
-	if tRow.dps < 3 then table.insert(t, (3 - tRow.dps) .. " " .. T("RoleDps")) end
-	return table.concat(t, ", ")
+-- Ober- und Unterkante eines Fensters um so viele Pixel nach unten schieben.
+local function Grow(wnd, nTop, nBottom)
+	local l, t, r, b = wnd:GetAnchorOffsets()
+	wnd:SetAnchorOffsets(l, t + nTop, r, b + nBottom)
 end
 
-local function RoleCount(strKey, nCount, crRole)
-	return string.format("<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"%s\">%s %d</T>",
-		nCount > 0 and crRole or "ff7f8c94", T(strKey), nCount)
+-- Rollenangebote einer Zeile: { { nCount = 1, tRoles = { "healer", "dps" } }, ... }, jeder Spieler
+-- genau einmal. Erst wer nur eine Rolle anbietet, dann die Mehrfachen. nil: der Inhalt hat keine Rollen.
+-- Der Server schickt "offers":{"tank":1,"healer+dps":1}; einer ohne "offers" nur die Summen je Rolle.
+local ktOfferOrder = { "tank", "healer", "dps", "tank+healer", "tank+dps", "healer+dps", "tank+healer+dps" }
+local ktRoleText = {
+	tank = { strKey = "RoleTank", cr = kcrTank },
+	healer = { strKey = "RoleHeal", cr = kcrHeal },
+	dps = { strKey = "RoleDps", cr = kcrDps },
+}
+
+local function Offers(tRow)
+	local tCounts = tRow.offers
+	if type(tCounts) ~= "table" then
+		if not (tRow.tank and tRow.healer and tRow.dps) then return nil end
+		tCounts = tRow
+	end
+	local t = {}
+	for _, strOffer in ipairs(ktOfferOrder) do
+		local nCount = tonumber(tCounts[strOffer]) or 0
+		if nCount > 0 then
+			local tRoles = {}
+			for strRole in string.gmatch(strOffer, "%a+") do table.insert(tRoles, strRole) end
+			table.insert(t, { nCount = nCount, tRoles = tRoles })
+		end
+	end
+	return t
+end
+
+-- Bunt, Mehrfache mit Schrägstrich: "1 Tank · 1 Heiler/DD" sind zwei Spieler.
+-- Zurück kommen eine oder zwei Zeilen: mehr als drei Angebote passen nicht nebeneinander, dann
+-- stehen die Mehrfachen darunter.
+local function OffersText(tOffers)
+	local tSingle, tMulti = {}, {}
+	for _, tOffer in ipairs(tOffers) do
+		local tParts = {}
+		for i, strRole in ipairs(tOffer.tRoles) do
+			local tText = ktRoleText[strRole]
+			table.insert(tParts, ColorText((i == 1 and tOffer.nCount .. " " or "") .. T(tText.strKey), tText.cr))
+		end
+		table.insert(#tParts > 1 and #tOffers > 3 and tMulti or tSingle, table.concat(tParts, ColorText("/", kcrSeparator)))
+	end
+	local strText = "<P>" .. table.concat(tSingle, kstrSeparator) .. "</P>"
+	if #tMulti == 0 then return strText, 1 end
+	return strText .. "<P>" .. table.concat(tMulti, kstrSeparator) .. "</P>", 2
+end
+
+-- Rollen, die für eine Gruppe (1 Tank, 1 Heiler, 3 DD) noch fehlen. Jeder Spieler füllt nur einen
+-- Platz: alle Besetzungen von Tank und Heiler durchgehen, der Rest spielt DD, und die vollste nehmen.
+-- Bei Gleichstand bekommt jemand mit zwei Rollen den selteneren Platz (Tank, dann Heiler).
+local function MissingRoles(tOffers)
+	local function has(tOffer, strWanted)
+		for _, strRole in ipairs(tOffer.tRoles) do
+			if strRole == strWanted then return true end
+		end
+		return false
+	end
+	-- Index des Angebots, das den Platz stellt; 0 = Platz bleibt leer
+	local nBest, nTank, nHealer, nDps = -1, 0, 0, 0
+	for iTank = 0, #tOffers do
+		for iHealer = 0, #tOffers do
+			local bOk = (iTank == 0 or has(tOffers[iTank], "tank")) and (iHealer == 0 or has(tOffers[iHealer], "healer"))
+				and (iTank == 0 or iTank ~= iHealer or tOffers[iTank].nCount >= 2)
+			if bOk then
+				local nFree = 0
+				for i, tOffer in ipairs(tOffers) do
+					if has(tOffer, "dps") then
+						nFree = nFree + tOffer.nCount - (i == iTank and 1 or 0) - (i == iHealer and 1 or 0)
+					end
+				end
+				local t, h, d = iTank > 0 and 1 or 0, iHealer > 0 and 1 or 0, math.min(nFree, 3)
+				local nScore = (t + h + d) * 4 + t * 2 + h
+				if nScore > nBest then nBest, nTank, nHealer, nDps = nScore, t, h, d end
+			end
+		end
+	end
+	local t = {}
+	if nTank < 1 then table.insert(t, T("RoleTank")) end
+	if nHealer < 1 then table.insert(t, T("RoleHeal")) end
+	if nDps < 3 then table.insert(t, (3 - nDps) .. " " .. T("RoleDps")) end
+	return table.concat(t, ", ")
 end
 
 function NexLFG:RedrawQueue()
@@ -975,10 +1059,16 @@ function NexLFG:RedrawQueue()
 		wnd:FindChild("Content"):SetText(e.strName)
 		wnd:FindChild("Wait"):SetText(WaitText(t.waited or 0))
 		-- Expeditionen und PvP haben keine Rollen; dann schickt der Server auch keine.
-		if t.tank and t.healer and t.dps then
-			wnd:FindChild("Roles"):SetAML("<P>" .. RoleCount("RoleTank", t.tank, kcrTank) .. "   "
-				.. RoleCount("RoleHeal", t.healer, kcrHeal) .. "   " .. RoleCount("RoleDps", t.dps, kcrDps) .. "</P>")
-			local strMissing = MissingRoles(t)
+		local tOffers = Offers(t)
+		if tOffers then
+			local strOffers, nLines = OffersText(tOffers)
+			wnd:FindChild("Roles"):SetAML(strOffers)
+			if nLines > 1 then
+				Grow(wnd, 0, knQueueLine)
+				Grow(wnd:FindChild("Roles"), 0, knQueueLine)
+				Grow(wnd:FindChild("Missing"), knQueueLine, knQueueLine)
+			end
+			local strMissing = MissingRoles(tOffers)
 			local wndMissing = wnd:FindChild("Missing")
 			wndMissing:SetText(strMissing ~= "" and T("QueueMissing", strMissing) or T("QueueComplete"))
 			wndMissing:SetTextColor(strMissing ~= "" and kcrWanted or kcrGood)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 – 2026-12-23
+- "In queue": a player who offers several roles is shown as one player ("1 Healer/DPS") instead of
+  once per role, and "Needed" lets each player fill one place only
+- Roles no longer run together ("Tank 0Healer 1"), in both tabs
+
 ## 1.2.0 – 2026-12-23
 - New tab "In queue": how many players wait in the game's own Group Finder, per dungeon,
   adventure or expedition, with roles offered, roles still needed and the longest wait.

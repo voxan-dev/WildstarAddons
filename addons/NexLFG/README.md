@@ -59,6 +59,7 @@ The entries do not use ICComm because Bezgelor does not relay it server-wide bet
 The **In queue** numbers come from the server over the ICComm channel `BezgelorLFG`, a private line
 between this client and the server. The addon asks every 10 seconds while the window is open, and
 never otherwise. A player who queued for several dungeons counts in each row, once in the total.
+"1 Healer/DPS" is one player who would play either; "Needed" gives each player one place only.
 
 ## Limitations
 
