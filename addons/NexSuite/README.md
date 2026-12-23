@@ -4,7 +4,7 @@ Several tools as **one** addon. WildStar lists every addon folder (every `toc.xm
 entry in the Addons window, and most addons add their own entry to the interface menu. A suite of
 small addons fills both lists. NexSuite bundles its tools as modules of a single addon instead.
 
-[Deutsch](docs/README.de.md) · [Migration plan (German)](docs/MIGRATION.de.md)
+**English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md) · [Migration plan (German)](docs/MIGRATION.de.md)
 
 ## What you get
 
@@ -16,11 +16,23 @@ small addons fills both lists. NexSuite bundles its tools as modules of a single
   (default: `Nex`, `ForgeUI`, `Candy`) become one entry with a small menu. Searching the menu still
   finds every entry, and pinning works as before. Groups can be edited in the options.
 
-Modules in 0.1.0:
+Modules in 0.2.0:
 
 | Module | Was | Command |
 |---|---|---|
 | ItemAdd | NexItemAdd 1.0.0 | `/bia`, `/itemadd` |
+| GroupDots | NexGroupDots 1.3.1 | `/nexdots` |
+
+## Language
+
+NexSuite and all its modules (ItemAdd, GroupDots) come in English, German and French. By default
+they follow the game client's language. There is **one** language setting for the whole suite:
+
+- the **Language** button in the options window (`/ns`) cycles Auto → Deutsch → English → Français, or
+- `/ns lang auto|de|en|fr` in chat; `/ns lang` without an argument shows the current language.
+
+The change takes effect immediately (windows are relabeled, no `/reloadui` needed) and is saved
+with the account settings. The bridge version of NexGroupDots speaks the suite's language too.
 
 ## What the client does not allow
 
@@ -33,7 +45,7 @@ then keeps its single entry and says so in the options.
 
 ## Commands
 
-`/ns` options · `/ns list` · `/ns on <module>` · `/ns off <module>` · `/nexsuite` works too.
+`/ns` options · `/ns list` · `/ns on <module>` · `/ns off <module>` · `/ns lang [auto|de|en|fr]` · `/nexsuite` works too.
 
 ## Writing a module
 
@@ -50,6 +62,7 @@ python3 tools/smoke_test.py
 Runs the addon in Lua 5.1 against a mocked client API and a stand-in for the interface menu:
 grouping, popup, search, modules on/off, saving and loading, options window, an old standalone addon
 still installed, the bridge that takes over its settings, a late-loading interface menu and the
-module template.
+module template, plus the language scenario (key equality of the English, German and French
+texts, language detection, `/ns lang`, the options button, modules and the bridge).
 
 Not tested in the game yet.

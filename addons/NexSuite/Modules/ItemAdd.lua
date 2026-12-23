@@ -41,18 +41,26 @@ local ktStrings = {
 		unknown = "Unbekanntes Item", none = "Keine Items gelesen.", status = "%d Items, %d geholt. Weg: %s",
 		noSay = "Sagen-Kanal nicht gefunden.", bang = "Befehle gehen jetzt als %s.",
 	},
+	fr = {
+		title = "Obtenir des objets", hint = "Collez les commandes de Datacube (Ctrl+V), puis « Lire ».",
+		read = "Lire", readTip = "Lire les ID d'objets dans le texte", all = "Tout obtenir", allTip = "Obtenir tous les objets pas encore obtenus, l'un après l'autre",
+		clear = "Effacer", clearTip = "Vider le champ et la liste", get = "Obtenir", got = "Obtenu", getTip = "Obtenir cet objet",
+		unknown = "Objet inconnu", none = "Aucun objet lu.", status = "%d objets, %d obtenus. Méthode : %s",
+		noSay = "Canal Dire introuvable.", bang = "Les commandes passent désormais par %s.",
+	},
 }
 
 local M = NexSuite:NewModule("ItemAdd", {
-	tTitle = { de = "Items holen", en = "Get items" },
+	tTitle = { de = "Items holen", en = "Get items", fr = "Obtenir des objets" },
 	tDesc = {
 		de = "Datacube-Befehle (/c item add) einfügen und die Items per Klick holen. Nur GM-Konten. /bia",
 		en = "Paste Datacube commands (/c item add) and fetch the items with a click. GM accounts only. /bia",
+		fr = "Collez des commandes Datacube (/c item add) et obtenez les objets d'un clic. Comptes MJ uniquement. /bia",
 	},
 	bDefaultEnabled = true,
 	strXml = "Modules/ItemAdd.xml",
 	arSlash = { "bia", "itemadd" },
-	tMenu = { de = "Items holen", en = "Get items" },
+	tMenu = { de = "Items holen", en = "Get items", fr = "Obtenir des objets" },
 	strLegacyAddon = "NexItemAdd",
 })
 
@@ -63,8 +71,8 @@ function M:OnInitialize()
 	self.nQueue = 0
 end
 
-function M:OnEnable()
-	self.wndMain = self:LoadForm("ItemAddForm")
+-- feste Texte des Fensters (auch beim Sprachwechsel)
+function M:LabelWindow()
 	local L = self.L
 	self.wndMain:FindChild("Title"):SetText(L.title)
 	self.wndMain:FindChild("Hint"):SetText(L.hint)
@@ -74,6 +82,23 @@ function M:OnEnable()
 	self.wndMain:FindChild("BtnAll"):SetTooltip(L.allTip)
 	self.wndMain:FindChild("BtnClear"):SetText(L.clear)
 	self.wndMain:FindChild("BtnClear"):SetTooltip(L.clearTip)
+end
+
+-- Der Kern meldet einen Sprachwechsel der Suite.
+function M:OnLanguage(strLang)
+	self.L = ktStrings[strLang] or ktStrings.en
+	if self.wndMain then
+		self:LabelWindow()
+		self:Redraw()
+	end
+end
+
+function M:GetStrings() return ktStrings end
+
+function M:OnEnable()
+	self.wndMain = self:LoadForm("ItemAddForm")
+	self:LabelWindow()
+	self:Redraw()
 	self.wndMain:Show(false, true)
 	self.timer = self:CreateTimer(TICK, true, "OnTick")
 	self.timer:Stop()

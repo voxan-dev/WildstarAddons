@@ -278,4 +278,97 @@ elseif SCENARIO == "groupdots" or SCENARIO == "groupdots-bridge" then
     mm:HandleUnitCreated(GROUP[2])
     CHECK(mm.drawn[#mm.drawn].icon == "smiley", "unser Haken reicht im Aus-Zustand nur durch")
   end
+
+-----------------------------------------------------------------------------------------------
+elseif SCENARIO == "lang" then
+  local mm = MAKE_MINIMAP()
+  Startup()
+  local D = NexSuite.tModules.GroupDots
+  local function KeysOf(t) local k = {}; for key, v in pairs(t) do k[key] = type(v) end; return k end
+  local function Ph(str) local n = {}; for p in str:gmatch("%%[ds]") do n[#n + 1] = p end; return table.concat(n) end
+  -- Schluesselgleichheit en/de/fr, auch in verschachtelten Tabellen; Platzhalter gleich
+  local function Compare(strWhere, tEn, tOther, strLang)
+    for key, kind in pairs(KeysOf(tEn)) do
+      CHECK(type(tOther[key]) == kind, strWhere .. " " .. strLang .. " hat " .. key)
+      if kind == "table" and type(tOther[key]) == "table" then
+        CHECK(#tOther[key] == #tEn[key], strWhere .. " " .. strLang .. "." .. key .. " gleich lang")
+      elseif kind == "string" and type(tOther[key]) == "string" then
+        CHECK(Ph(tOther[key]) == Ph(tEn[key]), strWhere .. " " .. strLang .. "." .. key .. " Platzhalter")
+      end
+    end
+    for key in pairs(KeysOf(tOther)) do CHECK(tEn[key] ~= nil, strWhere .. " " .. strLang .. " ohne ueberzaehliges " .. key) end
+  end
+  for strWhere, tAll in pairs({ Core = NexSuite:GetStrings(), ItemAdd = NexSuite.tModules.ItemAdd:GetStrings(), GroupDots = D:GetStrings() }) do
+    for _, strLang in ipairs({ "de", "fr" }) do Compare(strWhere, tAll.en, tAll[strLang], strLang) end
+  end
+  for _, strName in ipairs(NexSuite.arOrder) do
+    local mod = NexSuite.tModules[strName]
+    for _, strField in ipairs({ "tTitle", "tDesc", "tMenu" }) do
+      if mod[strField] then CHECK(mod[strField].fr ~= nil and mod[strField].de ~= nil and mod[strField].en ~= nil, strName .. "." .. strField .. " in de/en/fr") end
+    end
+  end
+
+  -- Start im deutschen Client, Vorgabe auto
+  CHECK(NexSuite.strLang == "de" and NexSuite.tSettings.strLangSetting == "auto", "auto folgt dem deutschen Client")
+  CHECK(NexSuite.tModules.ItemAdd.L.read == "Lesen", "Modul nutzt die Suite-Sprache (de)")
+  local Mod = NexSuite.tModules.ItemAdd
+
+  -- fr wird erkannt: Konsolenvariable 3 und Rueckfall ueber CRB_Cancel
+  CONSOLE_LANG = 3; NexSuite:ApplyLanguage()
+  CHECK(NexSuite.strLang == "fr" and NexSuite.L.options == "Options" and Mod.L.read == "Lire", "fr ueber locale.languageId 3")
+  CONSOLE_LANG, CANCEL_TEXT = nil, "Annuler"; NexSuite:ApplyLanguage()
+  CHECK(NexSuite.strLang == "fr", "fr ueber CRB_Cancel")
+  CONSOLE_LANG, CANCEL_TEXT = 1, "Cancel"; NexSuite:ApplyLanguage()
+  CHECK(NexSuite.strLang == "en" and Mod.L.read == "Read", "en erkannt")
+  CONSOLE_LANG, CANCEL_TEXT = 2, "Abbrechen"; NexSuite:ApplyLanguage()
+  CHECK(NexSuite.strLang == "de", "de erkannt")
+
+  -- Optionsfenster und Moduldialoge offen, dann umschalten
+  SLASHCMD("ns", "")
+  local wndOpt = NexSuite.wndOptions
+  SLASHCMD("bia", "")
+  SLASHCMD("nexdots", "")
+  CHECK(wndOpt:FindChild("BtnLang"):GetText() == "Sprache: Auto", "Knopf zeigt: " .. wndOpt:FindChild("BtnLang"):GetText())
+  SLASHCMD("ns", "lang fr")
+  CHECK(NexSuite.strLang == "fr" and NexSuite.tSettings.strLangSetting == "fr", "/ns lang fr")
+  CHECK(string.find(LASTPRINT(), "Langue : fr") ~= nil, "Meldung auf fr: " .. LASTPRINT())
+  CHECK(wndOpt:FindChild("HeadModules"):GetText() == "Modules" and wndOpt:FindChild("BtnAddGroup"):GetText() == "Ajouter un groupe", "Optionen neu beschriftet")
+  CHECK(wndOpt:FindChild("BtnLang"):GetText() == "Langue: Français", "Knopf: " .. wndOpt:FindChild("BtnLang"):GetText())
+  CHECK(wndOpt:FindChild("ModuleList"):GetChildren()[1]:FindChild("Check"):GetText() == "Obtenir des objets", "Modulname in fr")
+  CHECK(Mod.wndMain:FindChild("BtnRead"):GetText() == "Lire" and Mod.wndMain:FindChild("Title"):GetText() == "Obtenir des objets", "ItemAdd-Fenster neu beschriftet")
+  CHECK(D.wndMain:FindChild("ResetBtn"):GetText() == "Couleur par défaut" and D.wndMain:FindChild("ClassList"):GetChildren()[4]:GetText() == "Toubib", "GroupDots-Fenster neu beschriftet")
+  SLASHCMD("nexdots", "color esper zzz")
+  CHECK(string.find(LASTPRINT(), "6 chiffres") ~= nil, "GroupDots-Meldung auf fr: " .. LASTPRINT())
+  SLASHCMD("nexdots", "color guerrier 112233")
+  CHECK(string.find(LASTPRINT(), "112233") ~= nil, "franzoesischer Klassenname")
+  SLASHCMD("ns", "liste")
+  CHECK(string.find(LASTPRINT(), "Modules :") ~= nil and string.find(LASTPRINT(), "actif") ~= nil, "/ns liste auf fr")
+  SLASHCMD("ns", "lang")
+  CHECK(string.find(LASTPRINT(), "fr") ~= nil, "/ns lang ohne Argument zeigt die Sprache")
+
+  -- Bruecke NexGroupDots folgt der Suite-Sprache
+  local Bridge = Apollo.GetAddon("NexGroupDots")
+  if Bridge then
+    Bridge:OnHint()
+    CHECK(string.find(SYSTEMCHAT, "NexSuite") ~= nil and string.find(SYSTEMCHAT, "transmis") ~= nil, "Bruecke spricht fr: " .. tostring(SYSTEMCHAT))
+  end
+
+  -- speichern, alte Daten ohne Sprache, Wiederherstellen
+  local tSave = Suite:OnSave(ACC)
+  CHECK(tSave.tSettings.strLang == "fr", "Sprache wird gespeichert")
+  SLASHCMD("ns", "lang en")
+  CHECK(NexSuite.strLang == "en" and Mod.L.read == "Read" and wndOpt:FindChild("BtnLang"):GetText() == "Language: English", "/ns lang en")
+  SLASHCMD("ns", "lang xx")
+  CHECK(NexSuite.strLang == "en" and string.find(LASTPRINT(), "/ns lang") ~= nil, "unbekannte Sprache abgelehnt")
+  Restore(Suite, ACC, tSave)
+  CHECK(NexSuite.strLang == "fr", "Wiederherstellen setzt fr")
+  Restore(Suite, ACC, { nVersion = 1, tSettings = { bGroupMenu = true } })
+  CHECK(NexSuite.tSettings.strLangSetting == "fr", "alte Daten ohne Sprache lassen die Einstellung stehen")
+  SLASHCMD("ns", "lang auto")
+  CHECK(NexSuite.tSettings.strLangSetting == "auto" and NexSuite.strLang == "de", "auto: zurueck zur Client-Sprache")
+
+  -- Knopf im Optionsfenster schaltet durch: auto -> de -> en -> fr -> auto
+  local arSeen = {}
+  for i = 1, 4 do CLICK(wndOpt:FindChild("BtnLang")); arSeen[i] = NexSuite.tSettings.strLangSetting end
+  CHECK(table.concat(arSeen, ",") == "de,en,fr,auto", "Knopf schaltet durch: " .. table.concat(arSeen, ","))
 end

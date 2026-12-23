@@ -12,6 +12,7 @@
 #   template  docs/ModuleTemplate.lua als zusaetzliches Modul
 #   groupdots Modul Gruppenpunkte an einer nachgebauten MiniMap: Punkte, Farben, Haken weg beim Ausschalten
 #   groupdots-bridge  echte Bruecken-Version addons/NexGroupDots reicht Einstellungen weiter
+#   lang      Sprachen: Schluesselgleichheit de/en/fr, Erkennung, /ns lang, Knopf, Module, Bruecke
 # Mit --iml ORDNER wird statt des Nachbaus das echte InterfaceMenuList aus dem Client geladen
 # (Ordner mit toc.xml, InterfaceMenuList.lua/.xml, selbst aus ClientData entpackt; nicht ins Repo).
 import os, sys, xml.etree.ElementTree as ET
@@ -101,7 +102,8 @@ Apollo.RegisterAddon(Bridge, false, "", {})
 total = 0
 for name, kw in [('main', {}), ('replaced', {'with_iml': False}), ('legacy', {'legacy': LEGACY}),
                  ('bridge', {'legacy': BRIDGE}), ('late', {}), ('template', {}),
-                 ('groupdots', {}), ('groupdots-bridge', {'legacy_dir': os.path.join(SUITE, '..', 'NexGroupDots')})]:
+                 ('groupdots', {}), ('groupdots-bridge', {'legacy_dir': os.path.join(SUITE, '..', 'NexGroupDots')}),
+                 ('lang', {'legacy_dir': os.path.join(SUITE, '..', 'NexGroupDots')})]:
     print('== ' + name)
     total += run(name, **kw)
 print('errors:', total)

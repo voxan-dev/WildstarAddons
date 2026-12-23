@@ -82,6 +82,7 @@ function TYPE(w, s) w.text = s; w:Fire("EditBoxChanged", s) end
 -- Apollo, Events, Timer, XML
 -----------------------------------------------------------------------------------------------
 EVENTS, SLASH, TIMERS, ADDONS, DOCQUEUE, LOADORDER = {}, {}, {}, {}, {}, {}
+CONSOLE_LANG, CANCEL_TEXT = 2, "Abbrechen"
 CURRENT_ROOT = nil                 -- Addon-Ordner, dessen Script gerade laeuft
 
 XmlDoc = { CreateFromFile = function(strPath)
@@ -124,8 +125,8 @@ Apollo = {
     for i, h in ipairs(EVENTS[ev] or {}) do if h[2] == obj then table.remove(EVENTS[ev], i); return end end
   end,
   RegisterSlashCommand = function(cmd, fn, obj) assert(type(obj[fn]) == "function", "Slash " .. cmd); SLASH[cmd] = { fn, obj } end,
-  GetConsoleVariable = function() return 2 end,           -- deutscher Client
-  GetString = function(s) return s == "CRB_Cancel" and "Abbrechen" or s end,
+  GetConsoleVariable = function() return CONSOLE_LANG end,   -- Vorgabe: deutscher Client (2)
+  GetString = function(s) return s == "CRB_Cancel" and CANCEL_TEXT or s end,
   GetMouse = function() return { x = 300, y = 700 } end,
   StringToLower = function(s) return string.lower(s) end,
   StringLength = function(s) return string.len(s) end,
@@ -166,7 +167,8 @@ INVOKED_OPTIONS = 0
 function InvokeOptionsScreen() INVOKED_OPTIONS = INVOKED_OPTIONS + 1 end
 SENT = {}
 ChatSystemLib = {
-  ChatChannel_Say = 4,
+  ChatChannel_Say = 4, ChatChannel_System = 1,
+  PostOnChannel = function(nChannel, strText) SYSTEMCHAT = strText end,
   Command = function(s) table.insert(SENT, s) end,
   GetChannels = function() return { { GetType = function() return 4 end, Send = function(_, s) table.insert(SENT, "SAY " .. s) end } } end,
 }

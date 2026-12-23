@@ -37,6 +37,7 @@ local function DetectLanguage()
 	if nId == 2 then return "de" elseif nId == 1 then return "en" elseif nId == 3 then return "fr" end
 	local ok2, strCancel = pcall(Apollo.GetString, "CRB_Cancel")
 	if ok2 and strCancel == "Abbrechen" then return "de" end
+	if ok2 and strCancel == "Annuler" then return "fr" end
 	return "en"
 end
 
@@ -51,7 +52,7 @@ local ktStrings = {
 		legacy = "%s stays off because the separate addon %s is still installed. Remove its folder from the Addons folder, then /reloadui.",
 		imported = "Settings of %s taken over from the separate addon %s. Its folder can now be removed.",
 		failed = "Module %s failed and was turned off: %s",
-		help = "NexSuite %s: /ns (options), /ns list, /ns on <module>, /ns off <module>",
+		help = "NexSuite %s: /ns (options), /ns list, /ns on <module>, /ns off <module>, /ns lang [auto|de|en|fr]",
 		list = "Modules: %s",
 		stOn = "on", stOff = "off", stLegacy = "off (old addon installed)", stError = "error",
 		optModules = "Modules", optMenu = "Interface menu",
@@ -64,6 +65,8 @@ local ktStrings = {
 		groupName = "Name", groupPrefix = "Prefix", groupAdd = "Add group", groupReset = "Defaults",
 		groupDelete = "Remove group", groupCount = "%d entries",
 		footer = "NexSuite %s · /ns · changes apply right away",
+		lang = "Language", langTip = "Language of NexSuite and its modules. Auto follows the game client.",
+		langNow = "Language: %s", langUsage = "Usage: /ns lang auto|de|en|fr",
 	},
 	de = {
 		suite = "NexSuite",
@@ -75,7 +78,7 @@ local ktStrings = {
 		legacy = "%s bleibt aus, weil das einzelne Addon %s noch installiert ist. Seinen Ordner aus dem Addons-Ordner entfernen, dann /reloadui.",
 		imported = "Einstellungen von %s aus dem einzelnen Addon %s übernommen. Dessen Ordner kann jetzt weg.",
 		failed = "Modul %s hatte einen Fehler und wurde ausgeschaltet: %s",
-		help = "NexSuite %s: /ns (Optionen), /ns liste, /ns an <Modul>, /ns aus <Modul>",
+		help = "NexSuite %s: /ns (Optionen), /ns liste, /ns an <Modul>, /ns aus <Modul>, /ns lang [auto|de|en|fr]",
 		list = "Module: %s",
 		stOn = "an", stOff = "aus", stLegacy = "aus (altes Addon installiert)", stError = "Fehler",
 		optModules = "Module", optMenu = "Interface-Menü",
@@ -88,8 +91,40 @@ local ktStrings = {
 		groupName = "Name", groupPrefix = "Präfix", groupAdd = "Gruppe hinzufügen", groupReset = "Vorgabe",
 		groupDelete = "Gruppe entfernen", groupCount = "%d Einträge",
 		footer = "NexSuite %s · /ns · Änderungen wirken sofort",
+		lang = "Sprache", langTip = "Sprache von NexSuite und seinen Modulen. Auto folgt dem Spiel-Client.",
+		langNow = "Sprache: %s", langUsage = "Verwendung: /ns lang auto|de|en|fr",
+	},
+	fr = {
+		suite = "NexSuite",
+		options = "Options",
+		modOff = "Le module %s est désactivé. Activez-le avec /ns on %s ou dans les options (/ns).",
+		modOn = "%s activé.",
+		modOffNow = "%s désactivé.",
+		unknown = "Module inconnu \"%s\". Modules : %s",
+		legacy = "%s reste désactivé car l'addon séparé %s est encore installé. Supprimez son dossier du dossier Addons, puis /reloadui.",
+		imported = "Réglages de %s repris de l'addon séparé %s. Son dossier peut maintenant être supprimé.",
+		failed = "Le module %s a rencontré une erreur et a été désactivé : %s",
+		help = "NexSuite %s : /ns (options), /ns list, /ns on <module>, /ns off <module>, /ns lang [auto|de|en|fr]",
+		list = "Modules : %s",
+		stOn = "actif", stOff = "inactif", stLegacy = "inactif (ancien addon installé)", stError = "erreur",
+		optModules = "Modules", optMenu = "Menu d'interface",
+		optGroup = "Regrouper les entrées du menu d'interface",
+		optGroupTip = "Les entrées dont le nom commence par le préfixe forment une seule entrée avec un petit menu. Un groupe nécessite au moins deux entrées.",
+		menuActive = "Le regroupement est actif.",
+		menuOff = "Le regroupement est désactivé.",
+		menuUnavailable = "Impossible : un autre addon remplace le menu d'interface (p. ex. ForgeUI ou CandyUI). NexSuite conserve tout de même sa propre entrée.",
+		menuFailed = "Regroupement du menu d'interface désactivé après une erreur : %s",
+		groupName = "Nom", groupPrefix = "Préfixe", groupAdd = "Ajouter un groupe", groupReset = "Par défaut",
+		groupDelete = "Supprimer le groupe", groupCount = "%d entrées",
+		footer = "NexSuite %s · /ns · les modifications sont immédiates",
+		lang = "Langue", langTip = "Langue de NexSuite et de ses modules. Auto suit le client du jeu.",
+		langNow = "Langue : %s", langUsage = "Utilisation : /ns lang auto|de|en|fr",
 	},
 }
+
+-- Sprachwahl der Suite: "auto" = Client-Sprache. Die Module nutzen dieselbe Sprache.
+local karLangOrder = { "auto", "de", "en", "fr" }
+local ktLangName = { auto = "Auto", de = "Deutsch", en = "English", fr = "Français" }
 
 -----------------------------------------------------------------------------------------------
 -- Der Kern
@@ -106,6 +141,7 @@ local Suite = {
 	tSettings = {         -- Einstellungen des Kerns (Konto)
 		bGroupMenu = true,
 		arGroups = nil,   -- nil = Vorgabe aus Menu.lua
+		strLangSetting = "auto",   -- "auto" | "de" | "en" | "fr"
 	},
 	nPendingDocs = 0,
 	bLoaded = false,      -- OnLoad gelaufen
@@ -122,6 +158,42 @@ end
 
 function Suite:Print(str)
 	Print("NexSuite: " .. str)
+end
+
+-- Namen der Sprachen fuer die Anzeige (Optionen, /ns lang)
+function Suite:LangName(strSetting)
+	return ktLangName[strSetting] or ktLangName.auto
+end
+
+function Suite:GetStrings() return ktStrings end
+
+-- Sprache bestimmen (Einstellung oder Client), Module benachrichtigen, Fenster neu beschriften.
+-- Wirkt sofort; ohne OnLoad (Skripte laufen noch) bleibt es beim Vormerken.
+function Suite:ApplyLanguage()
+	local strSetting = self.tSettings.strLangSetting
+	if strSetting == "auto" or not ktStrings[strSetting] then
+		self.strLang = DetectLanguage()
+	else
+		self.strLang = strSetting
+	end
+	self.L = ktStrings[self.strLang] or ktStrings.en
+	for _, strName in ipairs(self.arOrder) do
+		local mod = self.tModules[strName]
+		if mod.bInitialized then self:SafeCall(mod, "OnLanguage", self.strLang) end
+	end
+	if self.RelabelOptions then self:RelabelOptions() end
+end
+
+function Suite:SetLanguageSetting(strSetting)
+	if strSetting ~= "auto" and not ktStrings[strSetting] then return false end
+	self.tSettings.strLangSetting = strSetting
+	self:ApplyLanguage()
+	return true
+end
+
+function Suite:LangSummary()
+	if self.tSettings.strLangSetting == "auto" then return "auto → " .. self.strLang end
+	return self.strLang
 end
 
 function Suite:ModuleNames()
@@ -222,8 +294,7 @@ function Suite:Init()
 end
 
 function Suite:OnLoad()
-	self.strLang = DetectLanguage()
-	self.L = ktStrings[self.strLang] or ktStrings.en
+	self:ApplyLanguage()
 	self.bLoaded = true
 
 	for _, strCmd in ipairs(karSuiteSlash) do Apollo.RegisterSlashCommand(strCmd, "OnSuiteSlash", self) end
@@ -393,7 +464,7 @@ function Suite:OnSave(eLevel)
 	end
 	if eLevel == GameLib.CodeEnumAddonSaveLevel.Account then
 		tOut.tEnabled = self.tEnabled
-		tOut.tSettings = { bGroupMenu = self.tSettings.bGroupMenu, arGroups = self.tSettings.arGroups }
+		tOut.tSettings = { bGroupMenu = self.tSettings.bGroupMenu, arGroups = self.tSettings.arGroups, strLang = self.tSettings.strLangSetting }
 	end
 	return tOut
 end
@@ -410,6 +481,11 @@ function Suite:OnRestore(eLevel, tData)
 		if type(tData.tSettings) == "table" then
 			self.tSettings.bGroupMenu = tData.tSettings.bGroupMenu ~= false
 			if type(tData.tSettings.arGroups) == "table" then self.tSettings.arGroups = tData.tSettings.arGroups end
+			local strLang = tData.tSettings.strLang
+			if type(strLang) == "string" and (strLang == "auto" or ktStrings[strLang]) then
+				self.tSettings.strLangSetting = strLang
+				if self.bLoaded then self:ApplyLanguage() end
+			end
 		end
 	end
 	for _, strName in ipairs(self.arOrder) do
@@ -491,6 +567,15 @@ function Suite:OnSuiteSlash(strCmd, strArgs)
 			self:Print(string.format(self.L.modOn, self:Text(mod.tTitle)))
 		elseif not bOn then
 			self:Print(string.format(self.L.modOffNow, self:Text(mod.tTitle)))
+		end
+	elseif strVerb == "lang" or strVerb == "sprache" or strVerb == "langue" then
+		local strArg = string.lower(strRest or "")
+		if strArg == "" then
+			self:Print(string.format(self.L.langNow, self:LangSummary()))
+		elseif self:SetLanguageSetting(strArg) then
+			self:Print(string.format(self.L.langNow, self:LangSummary()))
+		else
+			self:Print(self.L.langUsage)
 		end
 	elseif strVerb == "list" or strVerb == "liste" then
 		local ar = {}
