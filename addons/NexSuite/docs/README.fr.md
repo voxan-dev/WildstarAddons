@@ -7,6 +7,10 @@ comme une entrée distincte dans la fenêtre des addons, et la plupart des addon
 entrée au menu d'interface. Une suite de petits addons remplit les deux listes. NexSuite regroupe
 ses outils en modules d'un seul addon.
 
+![Aperçu de la fenêtre d'options de NexSuite (français)](preview.fr.png)
+
+*Aperçu dessiné à partir de la mise en page et des couleurs de l'addon (pas une capture d'écran) ; la fenêtre d'options avec la liste des modules et le bouton de langue.*
+
 [Plan de migration (en allemand)](MIGRATION.de.md)
 
 ## Ce que vous obtenez
