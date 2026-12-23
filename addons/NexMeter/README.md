@@ -5,7 +5,7 @@
 Clean, flat meter for the WildStar client **build 16042** (API 16) on the Bezgelor server:
 class-colored bars, no heavy frames, resizable and movable.
 
-![Preview](docs/preview.png) ![Graphic views](docs/preview-grafik.png)
+![Preview](docs/preview.en.png) ![Graphic views](docs/preview-grafik.en.png)
 
 *Previews drawn by the smoke test (`tools/smoke_test.py`) from the addon's own window
 layout, with made-up names and numbers; in game the client fonts are used.*
