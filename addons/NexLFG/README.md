@@ -9,6 +9,10 @@ Server-wide group finder addon for the WildStar client **build 16042**, made for
 Bezgelor server emulator. Sign up for a dungeon, adventure or raid with
 your role(s); every player running the addon sees your entry and can whisper or invite you.
 
+![Queue numbers in the game's Content Finder](docs/preview-finder.png)
+
+*In game: how many players wait for a dungeon, right in the Content Finder, with roles and wait in the tooltip.*
+
 ![Preview of NexLFG](docs/preview.en.png)
 
 *Preview drawn from the addon's own window layout and colors with made-up entries. In game the client's fonts, sprites and item icons are used.*

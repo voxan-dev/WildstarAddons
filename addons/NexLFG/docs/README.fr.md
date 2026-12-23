@@ -7,6 +7,10 @@ conçu pour l'émulateur de serveur Bezgelor. Inscrivez-vous pour un donjon, une
 raid avec votre ou vos rôles ; tous les joueurs ayant l'addon voient votre annonce et peuvent
 vous chuchoter ou vous inviter.
 
+![Nombres dans la recherche de contenu du jeu](preview-finder.png)
+
+*En jeu : combien de joueurs attendent pour un donjon, directement dans la recherche de contenu, avec rôles et attente dans l'infobulle.*
+
 ![Aperçu de NexLFG](preview.fr.png)
 
 *Aperçu dessiné à partir de la mise en page et des couleurs de l'addon, avec des entrées inventées. En jeu, ce sont les polices, sprites et icônes d'objets du client qui sont utilisés.*
