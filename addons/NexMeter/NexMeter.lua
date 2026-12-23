@@ -64,9 +64,11 @@ local ktStrings = {
 		viewGraphic = "Graphic", viewList = "List", viewTip = "Switch between the graphic and the classic list",
 		race = "Race", raceVs = "%s · %d %% health", raceShare = "Share", raceTip = "%s\n%s damage · %d %% of %s\n%s%s",
 		ropeTip = "%s\n%s threat · %d %%", tank = "Tank", noEnemy = "No enemy yet",
-		help = "NexMeter %s: /nm (show/hide), /nm reset, /nm lock, /nm threat, /nm report [n], /nm mode damage|heal|taken|threat, /nm view graphic|list",
+		help = "NexMeter %s: /nm (show/hide), /nm reset, /nm lock, /nm threat, /nm report [n], /nm mode damage|heal|taken|threat, /nm view graphic|list, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s):",
 		menu = "NexMeter",
+		btnReset = "New",
+		langNow = "Language: %s", langUsage = "Usage: /nm lang auto|de|en|fr",
 	},
 	de = {
 		damage = "Schaden", heal = "Heilung", taken = "Erlittener Schaden", threat = "Bedrohung",
@@ -82,26 +84,56 @@ local ktStrings = {
 		viewGraphic = "Grafik", viewList = "Liste", viewTip = "Zwischen Grafik und klassischer Liste wechseln",
 		race = "Rennen", raceVs = "%s · %d %% Leben", raceShare = "Anteil", raceTip = "%s\n%s Schaden · %d %% von %s\n%s%s",
 		ropeTip = "%s\n%s Bedrohung · %d %%", tank = "Tank", noEnemy = "Noch kein Gegner",
-		help = "NexMeter %s: /nm (zeigen/verbergen), /nm reset, /nm lock, /nm threat, /nm melden [n], /nm modus schaden|heilung|erlitten|bedrohung, /nm ansicht grafik|liste",
+		help = "NexMeter %s: /nm (zeigen/verbergen), /nm reset, /nm lock, /nm threat, /nm melden [n], /nm modus schaden|heilung|erlitten|bedrohung, /nm ansicht grafik|liste, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s):",
 		menu = "NexMeter",
+		btnReset = "Neu",
+		langNow = "Sprache: %s", langUsage = "Verwendung: /nm lang auto|de|en|fr",
+	},
+	fr = {
+		damage = "Dégâts", heal = "Soins", taken = "Dégâts subis", threat = "Menace",
+		current = "Combat actuel", total = "Total", fight = "Combat", ago = "il y a",
+		noData = "Pas encore de données", noThreat = "La cible n'a pas de liste de menace", noTarget = "Aucune cible",
+		youHaveAggro = "Vous avez l'aggro", warn = "Attention : %d %% de l'aggro",
+		reset = "Effacer tous les combats", lock = "Verrouiller / déverrouiller la position et la taille", close = "Masquer (/nm pour réafficher)",
+		titleTip = "Clic : mode suivant, clic droit : mode précédent",
+		segTip = "Clic : combat suivant, clic droit : combat précédent",
+		rowTip = "Clic : capacités, clic droit : retour", back = "Clic droit : retour",
+		abilities = "capacités", crit = "crit.", hits = "coups", max = "max", overheal = "surplus de soins",
+		persec = "/s", target = "cible",
+		viewGraphic = "Graphique", viewList = "Liste", viewTip = "Basculer entre la vue graphique et la liste classique",
+		race = "Course", raceVs = "%s · %d %% de vie", raceShare = "Part", raceTip = "%s\n%s dégâts · %d %% de %s\n%s%s",
+		ropeTip = "%s\n%s menace · %d %%", tank = "Tank", noEnemy = "Pas encore d'ennemi",
+		help = "NexMeter %s : /nm (afficher/masquer), /nm reset, /nm lock, /nm threat, /nm report [n], /nm mode degats|soins|subis|menace, /nm vue graphique|liste, /nm lang [auto|de|en|fr]",
+		reportHead = "NexMeter %s - %s (%s) :",
+		menu = "NexMeter",
+		btnReset = "RAZ",
+		langNow = "Langue : %s", langUsage = "Utilisation : /nm lang auto|de|en|fr",
 	},
 }
 
 local ktModeAlias = {
 	damage = "damage", schaden = "damage", dmg = "damage",
 	heal = "heal", heilung = "heal", heals = "heal",
-	taken = "taken", erlitten = "taken",
-	threat = "threat", bedrohung = "threat", aggro = "threat",
+	taken = "taken", erlitten = "taken", subis = "taken",
+	threat = "threat", bedrohung = "threat", aggro = "threat", menace = "threat",
+	degats = "damage", ["dégâts"] = "damage", soins = "heal",
 }
 
 local function DetectLanguage()
 	local ok, nId = pcall(Apollo.GetConsoleVariable, "locale.languageId")
 	nId = ok and tonumber(nId) or nil
-	if nId == 2 then return "de" elseif nId == 1 or nId == 3 then return "en" end
+	if nId == 2 then return "de" elseif nId == 3 then return "fr" elseif nId == 1 then return "en" end
 	local ok2, strCancel = pcall(Apollo.GetString, "CRB_Cancel")
 	if ok2 and strCancel == "Abbrechen" then return "de" end
+	if ok2 and strCancel == "Annuler" then return "fr" end
 	return "en"
+end
+
+-- Sprache aufloesen: "auto" = Client-Sprache, sonst de/en/fr.
+local function ResolveLanguage(strSetting)
+	if strSetting ~= nil and strSetting ~= "auto" and ktStrings[strSetting] then return strSetting end
+	return DetectLanguage()
 end
 
 local function Now()
@@ -250,6 +282,7 @@ function NexMeter:new(o)
 	o.tThreat = { strTarget = nil, tList = {} }
 	o.tWindows = {}
 	o.tSettings = {
+		strLangSetting = "auto",   -- "auto" | "de" | "en" | "fr"
 		bLocked = false,
 		tWindows = {
 			{ strMode = "damage", nSegment = 0, bShown = true, bGraphic = false, tOffsets = { 40, 300, 340, 440 } },
@@ -264,7 +297,7 @@ function NexMeter:Init()
 end
 
 function NexMeter:OnLoad()
-	self.L = ktStrings[DetectLanguage()] or ktStrings.en
+	self:ApplyLanguage()
 	Apollo.LoadSprites("NexMeterSprites.xml", "NexMeter")
 	self.xmlDoc = XmlDoc.CreateFromFile("NexMeter.xml")
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
@@ -303,6 +336,32 @@ function NexMeter:OnInterfaceMenuListHasLoaded()
 	Event_FireGenericEvent("InterfaceMenuList_NewAddOn", self.L.menu, { "NexMeter_Toggle", "", "" })
 end
 
+-- Feste Texte und Tooltips eines Fensters setzen (auch beim Sprachwechsel).
+function NexMeter:LabelWindow(wnd)
+	local L = self.L
+	wnd:FindChild("Title"):SetTooltip(L.titleTip)
+	wnd:FindChild("Segment"):SetTooltip(L.segTip)
+	wnd:FindChild("BtnReset"):SetText(L.btnReset)
+	wnd:FindChild("BtnReset"):SetTooltip(L.reset)
+	wnd:FindChild("BtnLock"):SetTooltip(L.lock)
+	wnd:FindChild("BtnView"):SetTooltip(L.viewTip)
+	wnd:FindChild("BtnClose"):SetTooltip(L.close)
+end
+
+-- Sprache aus Einstellung/Client bestimmen und alles neu beschriften.
+function NexMeter:GetStrings() return ktStrings end
+
+function NexMeter:ApplyLanguage()
+	self.strLang = ResolveLanguage(self.tSettings.strLangSetting)
+	self.L = ktStrings[self.strLang] or ktStrings.en
+	if self.tWindows then
+		for _, tWindow in pairs(self.tWindows) do
+			if tWindow.wnd then self:LabelWindow(tWindow.wnd) end
+		end
+		if self.timer then self:RefreshAll() end
+	end
+end
+
 function NexMeter:CreateWindow(nIndex)
 	local wnd = Apollo.LoadForm(self.xmlDoc, "BMWindow", nil, self)
 	wnd:SetData(nIndex)
@@ -310,13 +369,7 @@ function NexMeter:CreateWindow(nIndex)
 	for _, strChild in ipairs({ "Title", "Segment", "BtnView", "BtnReset", "BtnLock", "BtnClose", "List" }) do
 		wnd:FindChild(strChild):SetData(nIndex)
 	end
-	wnd:FindChild("Title"):SetTooltip(self.L.titleTip)
-	wnd:FindChild("Segment"):SetTooltip(self.L.segTip)
-	wnd:FindChild("BtnReset"):SetText(self.L == ktStrings.de and "Neu" or "New")
-	wnd:FindChild("BtnReset"):SetTooltip(self.L.reset)
-	wnd:FindChild("BtnLock"):SetTooltip(self.L.lock)
-	wnd:FindChild("BtnView"):SetTooltip(self.L.viewTip)
-	wnd:FindChild("BtnClose"):SetTooltip(self.L.close)
+	self:LabelWindow(wnd)
 	local wndCanvas = Apollo.LoadForm(self.xmlDoc, "BMCanvas", wnd:FindChild("List"), self)
 	self.tWindows[nIndex] = {
 		wnd = wnd, tRows = {}, strDetail = nil,
@@ -331,7 +384,7 @@ end
 function NexMeter:OnSave(eLevel)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Character then return nil end
 	self:StoreOffsets()
-	local tOut = { nVersion = knSaveVersion, bLocked = self.tSettings.bLocked, tWindows = {} }
+	local tOut = { nVersion = knSaveVersion, bLocked = self.tSettings.bLocked, strLang = self.tSettings.strLangSetting, tWindows = {} }
 	for nIndex, tWin in ipairs(self.tSettings.tWindows) do
 		tOut.tWindows[nIndex] = {
 			strMode = tWin.strMode, bShown = tWin.bShown, bAutoHide = tWin.bAutoHide, bGraphic = tWin.bGraphic,
@@ -344,6 +397,9 @@ end
 function NexMeter:OnRestore(eLevel, tData)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Character or type(tData) ~= "table" then return end
 	self.tSettings.bLocked = tData.bLocked and true or false
+	if type(tData.strLang) == "string" and (tData.strLang == "auto" or ktStrings[tData.strLang]) then
+		self.tSettings.strLangSetting = tData.strLang
+	end
 	if type(tData.tWindows) == "table" then
 		for nIndex, tSaved in ipairs(tData.tWindows) do
 			local tWin = self.tSettings.tWindows[nIndex]
@@ -358,6 +414,7 @@ function NexMeter:OnRestore(eLevel, tData)
 			end
 		end
 	end
+	self:ApplyLanguage()
 	if self.tWindows[1] then
 		self:ApplySettings()
 		self:RefreshAll()
@@ -1188,21 +1245,34 @@ function NexMeter:OnSlashCommand(strCommand, strArgs)
 
 	if strCmd == nil then
 		self:OnToggle()
-	elseif strCmd == "reset" or strCmd == "neu" then
+	elseif strCmd == "lang" or strCmd == "sprache" or strCmd == "langue" then
+		local strArg = tWords[2]
+		if strArg == nil then
+			local strShown = self.tSettings.strLangSetting == "auto" and ("auto → " .. self.strLang) or self.strLang
+			ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, string.format(L.langNow, strShown), "")
+		elseif strArg == "auto" or ktStrings[strArg] then
+			self.tSettings.strLangSetting = strArg
+			self:ApplyLanguage()
+			local strShown = strArg == "auto" and ("auto → " .. self.strLang) or self.strLang
+			ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, string.format(self.L.langNow, strShown), "")
+		else
+			ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, L.langUsage, "")
+		end
+	elseif strCmd == "reset" or strCmd == "neu" or strCmd == "nouveau" then
 		self:Reset()
-	elseif strCmd == "lock" or strCmd == "sperre" then
+	elseif strCmd == "lock" or strCmd == "sperre" or strCmd == "verrou" then
 		self:StoreOffsets()
 		self.tSettings.bLocked = not self.tSettings.bLocked
 		self:ApplySettings()
-	elseif strCmd == "threat" or strCmd == "bedrohung" then
+	elseif strCmd == "threat" or strCmd == "bedrohung" or strCmd == "menace" then
 		local tWin = self.tSettings.tWindows[2]
 		tWin.bShown = not tWin.bShown
 		self:RefreshWindow(2)
-	elseif strCmd == "report" or strCmd == "melden" then
+	elseif strCmd == "report" or strCmd == "melden" or strCmd == "rapport" then
 		self:Report(tonumber(tWords[2] or "") or 5)
-	elseif (strCmd == "view" or strCmd == "ansicht") and tWords[2] ~= nil then
+	elseif (strCmd == "view" or strCmd == "ansicht" or strCmd == "vue") and tWords[2] ~= nil then
 		local tWin = self.tSettings.tWindows[1]
-		tWin.bGraphic = (tWords[2] == "graphic" or tWords[2] == "grafik")
+		tWin.bGraphic = (tWords[2] == "graphic" or tWords[2] == "grafik" or tWords[2] == "graphique")
 		self:RefreshWindow(1)
 	elseif (strCmd == "mode" or strCmd == "modus") and ktModeAlias[tWords[2] or ""] then
 		self.tSettings.tWindows[1].strMode = ktModeAlias[tWords[2]]

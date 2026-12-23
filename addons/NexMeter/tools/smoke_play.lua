@@ -220,3 +220,50 @@ PREVIEW_HTML = PREVIEW(tTop)
 
 ADDON:OnSlashCommand("nm", "reset")
 CHECK(#ADDON.tFights == 0 and ADDON.tTotal == nil, "reset")
+
+-- languages: key equality en/de/fr, fr detection, /nm lang override and save
+local tStr = ADDON.GetStrings and ADDON:GetStrings() or nil
+CHECK(tStr ~= nil, "GetStrings available")
+if tStr then
+  for _, strLang in ipairs({ "de", "fr" }) do
+    for strKey in pairs(tStr.en) do CHECK(tStr[strLang][strKey] ~= nil, strLang .. " lacks key " .. strKey) end
+    for strKey in pairs(tStr[strLang]) do CHECK(tStr.en[strKey] ~= nil, strLang .. " has extra key " .. strKey) end
+  end
+end
+local function Count(str, pat) local n = 0; for _ in str:gmatch(pat) do n = n + 1 end; return n end
+if tStr then
+  for strKey, strEn in pairs(tStr.en) do
+    if type(strEn) == "string" then
+      for _, strLang in ipairs({ "de", "fr" }) do
+        CHECK(Count(strEn, "%%[ds]") == Count(tStr[strLang][strKey], "%%[ds]"), "placeholders differ: " .. strLang .. "." .. strKey)
+      end
+    end
+  end
+end
+CONSOLE_LANG = 3
+ADDON.tSettings.strLangSetting = "auto"; ADDON:ApplyLanguage()
+CHECK(ADDON.strLang == "fr" and ADDON.L.damage == "Dégâts", "fr detected from locale.languageId 3")
+CONSOLE_LANG, CANCEL_TEXT = nil, "Annuler"
+ADDON:ApplyLanguage()
+CHECK(ADDON.strLang == "fr", "fr detected via CRB_Cancel fallback")
+CONSOLE_LANG, CANCEL_TEXT = 1, "Cancel"
+ADDON:ApplyLanguage()
+CHECK(ADDON.strLang == "en", "en detected")
+ADDON:OnSlashCommand("nm", "lang fr")
+CHECK(ADDON.tSettings.strLangSetting == "fr" and ADDON.strLang == "fr", "/nm lang fr sets fr")
+CHECK(ADDON.tWindows[1].wnd:FindChild("BtnReset").text == "RAZ", "fr relabels the window")
+CHECK(PRINTED and PRINTED:find("fr") ~= nil, "lang printed")
+local tSaveLang = ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
+CHECK(tSaveLang.strLang == "fr", "language saved")
+ADDON:OnSlashCommand("nm", "lang de")
+CHECK(ADDON.L.damage == "Schaden" and ADDON.tWindows[1].wnd:FindChild("BtnReset").text == "Neu", "/nm lang de")
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tSaveLang)
+CHECK(ADDON.strLang == "fr", "restore language")
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { bLocked = false })
+CHECK(ADDON.strLang == "fr", "old save without language keeps setting")
+ADDON:OnSlashCommand("nm", "lang xx")
+CHECK(ADDON.strLang == "fr" and PRINTED:find("lang") ~= nil, "bad language ignored")
+ADDON:OnSlashCommand("nm", "lang auto")
+CHECK(ADDON.tSettings.strLangSetting == "auto" and ADDON.strLang == "en", "auto back to client language")
+ADDON:OnSlashCommand("nm", "mode soins")
+CHECK(ADDON.tSettings.tWindows[1].strMode == "heal", "french mode alias")

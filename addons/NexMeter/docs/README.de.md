@@ -1,6 +1,6 @@
 # NexMeter – Schadens-, Heil- und Bedrohungsmeter für WildStar
 
-[English](../README.md) · **Deutsch**
+[English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
 Schlichtes, flaches Meter für den WildStar-Client **Build 16042** (API 16) auf dem
 Bezgelor-Server: Balken in Klassenfarben, keine schweren Rahmen, Größe und Position frei.
@@ -33,7 +33,7 @@ Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften da
   rot. Das Bedrohungsfenster erscheint im Kampf und verschwindet danach.
 - Begleiter zählen für ihren Besitzer. Schaden = Leben + Schild + absorbiert (ohne
   Überschaden), genau wie auf der Kampflog-Seite von datacube.nexus.
-- Position, Größe, Modus und Sperre werden je Charakter gespeichert. Sprachen: Deutsch, Englisch.
+- Position, Größe, Modus und Sperre werden je Charakter gespeichert. Sprachen: Deutsch, Englisch, Französisch – folgt der Client-Sprache, umschaltbar mit `/nm lang`.
 
 ## Installation
 
@@ -51,6 +51,7 @@ Ordner `NexMeter` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, sodass
 | `/nm melden [n]` | Die Top n (Standard 5) aus Fenster 1 in den Gruppenchat |
 | `/nm modus schaden\|heilung\|erlitten\|bedrohung` | Modus von Fenster 1 setzen |
 | `/nm ansicht grafik\|liste` | Grafik oder Liste in Fenster 1 |
+| `/nm lang [auto\|de\|en\|fr]` | Sprache anzeigen oder setzen (`auto` = Client-Sprache, je Charakter gespeichert) |
 
 ## Grenzen
 
