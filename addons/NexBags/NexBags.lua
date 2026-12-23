@@ -50,6 +50,9 @@ local ktCombos = { "ctrl+alt", "ctrl+shift", "alt+shift", "off" }
 local ktBorders = { 1, 2, 3 }
 local ktSquares = { 36, 40, 44, 48 }
 
+local ktLangNames = { de = "Deutsch", en = "English", fr = "Français" }
+local kaLangCycle = { "auto", "de", "en", "fr" }
+
 local ktStrings = {
 	en = {
 		title = "Bags", prompt = "Search bags …", menu = "Bags", bags = "Bags", money = "Money",
@@ -69,7 +72,11 @@ local ktStrings = {
 		comboHint = "Right-click destroys",
 		deleteText = "Destroy %s?", delete = "Destroy", cancel = "Cancel", ok = "Split",
 		close = "Close (B or /nb)",
-		help = "NexBags %s: /nb (show/hide), /nb options, /nb reset (window position)",
+		optLang = "Language: %s", optLangTip = "Click: next language, right-click: previous (auto, Deutsch, English, Français)",
+		langAuto = "Auto",
+		langInfo = "NexBags language: %s", langSet = "NexBags language set to %s. The interface menu name changes after /reloadui.",
+		langUsage = "Usage: /nb lang [auto|de|en|fr]",
+		help = "NexBags %s: /nb (show/hide), /nb options, /nb reset (window position), /nb lang [auto|de|en|fr]",
 		coins = { "p", "g", "s", "c" },
 	},
 	de = {
@@ -90,15 +97,44 @@ local ktStrings = {
 		comboHint = "Rechtsklick zerstört",
 		deleteText = "%s zerstören?", delete = "Zerstören", cancel = "Abbrechen", ok = "Teilen",
 		close = "Schließen (B oder /nb)",
-		help = "NexBags %s: /nb (zeigen/verbergen), /nb optionen, /nb reset (Fensterposition)",
+		optLang = "Sprache: %s", optLangTip = "Klick: nächste Sprache, Rechtsklick: vorherige (auto, Deutsch, English, Français)",
+		langAuto = "Auto",
+		langInfo = "NexBags-Sprache: %s", langSet = "NexBags-Sprache gesetzt: %s. Der Name im Interface-Menü ändert sich nach /reloadui.",
+		langUsage = "Verwendung: /nb lang [auto|de|en|fr]",
+		help = "NexBags %s: /nb (zeigen/verbergen), /nb optionen, /nb reset (Fensterposition), /nb lang [auto|de|en|fr]",
 		coins = { "P", "G", "S", "K" },
+	},
+	fr = {
+		title = "Sacs", prompt = "Rechercher dans les sacs …", menu = "Sacs", bags = "Sacs", money = "Argent",
+		promptTip = "Nom, catégorie ou type. Plusieurs mots : tous doivent correspondre. Échap efface.",
+		sort = { slot = "Ordre des sacs", name = "Nom", quality = "Qualité", category = "Catégorie", value = "Valeur" },
+		sortTip = "Clic : tri suivant, clic droit : tri précédent.\nChange seulement l'affichage, les objets restent à leur place.",
+		free = "Libres %d / %d", freeTip = "Emplacements de sac libres",
+		hits = "%d résultats", hitsNone = "Aucun résultat",
+		junkLine = "Camelote : %d · %s", junkNone = "Pas de camelote",
+		sellJunk = "Vendre la camelote", sellJunkTip = "Vend toute la camelote (seulement quand la fenêtre d'un marchand est ouverte).",
+		needVendor = "Ouvrez d'abord un marchand.",
+		options = "Options", optionsTip = "Touches de destruction, épaisseur du cadre, atténuation, taille des cases, langue",
+		combo = { ["ctrl+alt"] = "Ctrl+Alt", ["ctrl+shift"] = "Ctrl+Maj", ["alt+shift"] = "Alt+Maj", off = "non" },
+		optCombo = "Détruire : %s + clic droit", optComboOff = "Destruction par touches : non",
+		optBorder = "Cadre de qualité : %d px", optDim = "La recherche atténue le reste : %s", optSize = "Taille des cases : %d px",
+		on = "oui", off = "non", optTip = "Clic : valeur suivante, clic droit : valeur précédente",
+		comboHint = "Le clic droit détruit",
+		deleteText = "Détruire %s ?", delete = "Détruire", cancel = "Annuler", ok = "Diviser",
+		close = "Fermer (B ou /nb)",
+		optLang = "Langue : %s", optLangTip = "Clic : langue suivante, clic droit : précédente (auto, Deutsch, English, Français)",
+		langAuto = "Auto",
+		langInfo = "Langue de NexBags : %s", langSet = "Langue de NexBags réglée sur %s. Le nom dans le menu d'interface change après /reloadui.",
+		langUsage = "Utilisation : /nb lang [auto|de|en|fr]",
+		help = "NexBags %s : /nb (afficher/masquer), /nb options, /nb reset (position de la fenêtre), /nb lang [auto|de|en|fr]",
+		coins = { "p", "o", "a", "c" },
 	},
 }
 
 local function DetectLanguage()
 	local ok, nId = pcall(Apollo.GetConsoleVariable, "locale.languageId")
 	nId = ok and tonumber(nId) or nil
-	if nId == 2 then return "de" elseif nId == 1 or nId == 3 then return "en" end
+	if nId == 2 then return "de" elseif nId == 1 then return "en" elseif nId == 3 then return "fr" end
 	local ok2, strCancel = pcall(Apollo.GetString, "CRB_Cancel")
 	if ok2 and strCancel == "Abbrechen" then return "de" end
 	return "en"
@@ -232,7 +268,10 @@ function NexBags:new(o)
 	o.tWords = {}
 	o.bVendorOpen = false
 	o.tCells = {}
-		o.bComboHeld = false
+	o.bComboHeld = false
+	o.strLangSetting = "auto"
+	o.strLang = "en"
+	o.L = ktStrings.en
 	return o
 end
 
@@ -240,8 +279,23 @@ function NexBags:Init()
 	Apollo.RegisterAddon(self, false, "", {})
 end
 
+-- Sprache aus der Einstellung ableiten: "auto" folgt dem Client, sonst de|en|fr.
+function NexBags:ApplyLanguageSetting()
+	local str = ktStrings[self.strLangSetting] and self.strLangSetting or DetectLanguage()
+	self.strLang = str
+	self.L = ktStrings[str]
+end
+
+function NexBags:LangLabel(strSetting)
+	if strSetting == "auto" then return self.L.langAuto .. " (" .. (ktLangNames[self.strLang] or self.strLang) .. ")" end
+	return ktLangNames[strSetting] or strSetting
+end
+
+-- nur fuer den Smoke-Test
+function NexBags:GetStrings() return ktStrings end
+
 function NexBags:OnLoad()
-	self.L = ktStrings[DetectLanguage()]
+	self:ApplyLanguageSetting()
 	self.xmlDoc = XmlDoc.CreateFromFile("NexBags.xml")
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
 end
@@ -258,27 +312,7 @@ function NexBags:OnDocLoaded()
 	self.wndDelete = Apollo.LoadForm(self.xmlDoc, "BBDelete", nil, self)
 	self.wndSplit = Apollo.LoadForm(self.xmlDoc, "BBSplit", nil, self)
 
-	self.wndMain:FindChild("Title"):SetText(L.title)
-	local wndSearch = self.wndMain:FindChild("Search")
-	Call(wndSearch, "SetPrompt", L.prompt)
-	Call(wndSearch, "SetPromptColor", "ff5d6773")
-	wndSearch:SetTooltip(L.promptTip)
-	self.wndMain:FindChild("BagLabel"):SetText(L.bags)
-	self.wndMain:FindChild("CashLabel"):SetText(L.money)
-	self.wndMain:FindChild("BtnSellJunk"):SetText(L.sellJunk)
-	self.wndMain:FindChild("BtnSellJunk"):SetTooltip(L.sellJunkTip)
-	self.wndMain:FindChild("BtnSort"):SetTooltip(L.sortTip)
-	self.wndMain:FindChild("BtnOptions"):SetText(L.options)
-	self.wndMain:FindChild("BtnOptions"):SetTooltip(L.optionsTip)
-	self.wndMain:FindChild("BtnClose"):SetTooltip(L.close)
-	self.wndMain:FindChild("FreeText"):SetTooltip(L.freeTip)
-	for _, strName in ipairs({ "OptCombo", "OptBorder", "OptDim", "OptSize" }) do
-		self.wndOptions:FindChild(strName):SetTooltip(L.optTip)
-	end
-	self.wndDelete:FindChild("DeleteBtn"):SetText(L.delete)
-	self.wndDelete:FindChild("CancelBtn"):SetText(L.cancel)
-	self.wndSplit:FindChild("SplitOk"):SetText(L.ok)
-	self.wndSplit:FindChild("SplitCancel"):SetText(L.cancel)
+	self:ApplyTexts()
 
 	-- Timer: Neuaufbau nach Inventar-Aenderungen (gebuendelt) und schneller Takt fuer Scrollen/Tasten.
 	self.timerRefresh = ApolloTimer.Create(knRefreshDelay, false, "OnRefreshTimer", self)
@@ -307,6 +341,34 @@ function NexBags:OnDocLoaded()
 	self:OnInterfaceMenuListHasLoaded()
 end
 
+-- Alle festen Beschriftungen und Tooltips setzen (beim Laden und nach einem Sprachwechsel).
+function NexBags:ApplyTexts()
+	local L = self.L
+	self.wndMain:FindChild("Title"):SetText(L.title)
+	local wndSearch = self.wndMain:FindChild("Search")
+	Call(wndSearch, "SetPrompt", L.prompt)
+	Call(wndSearch, "SetPromptColor", "ff5d6773")
+	wndSearch:SetTooltip(L.promptTip)
+	self.wndMain:FindChild("BagLabel"):SetText(L.bags)
+	self.wndMain:FindChild("CashLabel"):SetText(L.money)
+	self.wndMain:FindChild("BtnSellJunk"):SetText(L.sellJunk)
+	self.wndMain:FindChild("BtnSellJunk"):SetTooltip(L.sellJunkTip)
+	self.wndMain:FindChild("BtnSort"):SetTooltip(L.sortTip)
+	self.wndMain:FindChild("BtnOptions"):SetText(L.options)
+	self.wndMain:FindChild("BtnOptions"):SetTooltip(L.optionsTip)
+	self.wndMain:FindChild("BtnClose"):SetTooltip(L.close)
+	self.wndMain:FindChild("FreeText"):SetTooltip(L.freeTip)
+	for _, strName in ipairs({ "OptCombo", "OptBorder", "OptDim", "OptSize" }) do
+		self.wndOptions:FindChild(strName):SetTooltip(L.optTip)
+	end
+	self.wndOptions:FindChild("OptLang"):SetTooltip(L.optLangTip)
+	self.wndDelete:FindChild("DeleteBtn"):SetText(L.delete)
+	self.wndDelete:FindChild("CancelBtn"):SetText(L.cancel)
+	self.wndSplit:FindChild("SplitOk"):SetText(L.ok)
+	self.wndSplit:FindChild("SplitCancel"):SetText(L.cancel)
+	self:PaintOptions()
+end
+
 function NexBags:OnInterfaceMenuListHasLoaded()
 	-- Gleicher Eintrag und gleiches Ereignis wie die Carbine-Taschen, damit Menue und Taste B gehen.
 	Event_FireGenericEvent("InterfaceMenuList_NewAddOn", self.L.menu,
@@ -326,7 +388,7 @@ function NexBags:OnSave(eLevel)
 	self:StoreOffsets()
 	local t = self.tSettings
 	return { nVersion = knSaveVersion, strSort = t.strSort, strCombo = t.strCombo, nBorder = t.nBorder,
-		bDim = t.bDim, nSquare = t.nSquare,
+		bDim = t.bDim, nSquare = t.nSquare, strLang = self.strLangSetting,
 		tOffsets = t.tOffsets and { t.tOffsets[1], t.tOffsets[2], t.tOffsets[3], t.tOffsets[4] } or nil }
 end
 
@@ -338,10 +400,15 @@ function NexBags:OnRestore(eLevel, tData)
 	if InList(ktBorders, tData.nBorder) then t.nBorder = tData.nBorder end
 	if InList(ktSquares, tData.nSquare) then t.nSquare = tData.nSquare end
 	if tData.bDim ~= nil then t.bDim = tData.bDim and true or false end
+	-- Sprache: alte Speicherstaende haben sie nicht, dann bleibt es bei "auto"
+	if type(tData.strLang) == "string" and (tData.strLang == "auto" or ktStrings[tData.strLang]) then
+		self.strLangSetting = tData.strLang
+		self:ApplyLanguageSetting()
+	end
 	if type(tData.tOffsets) == "table" and #tData.tOffsets == 4 then
 		t.tOffsets = { tData.tOffsets[1], tData.tOffsets[2], tData.tOffsets[3], tData.tOffsets[4] }
 	end
-	if self.wndMain then self:ApplySettings() end
+	if self.wndMain then self:ApplyTexts() self:ApplySettings() end
 end
 
 function NexBags:StoreOffsets()
@@ -407,8 +474,19 @@ function NexBags:OnWindowClosed(wndHandler, wndControl)
 end
 
 function NexBags:OnSlash(strCmd, strArg)
-	local strSub = Lower(strArg):match("^%s*(%S*)")
-	if strSub == "" then
+	local strSub, strSub2 = Lower(strArg):match("^%s*(%S*)%s*(%S*)")
+	strSub = strSub or ""
+	if strSub == "lang" or strSub == "sprache" or strSub == "langue" then
+		if strSub2 == "" then
+			self:Print(string.format(self.L.langInfo, self:LangLabel(self.strLangSetting)))
+			self:Print(self.L.langUsage)
+		elseif strSub2 == "auto" or ktStrings[strSub2] then
+			self:SetLanguage(strSub2)
+			self:Print(string.format(self.L.langSet, self:LangLabel(self.strLangSetting)))
+		else
+			self:Print(self.L.langUsage)
+		end
+	elseif strSub == "" then
 		self:OnToggle()
 	elseif strSub == "options" or strSub == "optionen" then
 		self:Open()
@@ -419,6 +497,17 @@ function NexBags:OnSlash(strCmd, strArg)
 		self:Open()
 	else
 		self:Print(string.format(self.L.help, kstrVersion))
+	end
+end
+
+-- Sprache setzen und sofort wirken lassen: alle Texte neu setzen, Liste neu aufbauen.
+function NexBags:SetLanguage(strSetting)
+	self.strLangSetting = strSetting
+	self:ApplyLanguageSetting()
+	if self.wndMain then
+		self:ApplyTexts()
+		self:ApplySort()
+		self:RefreshAll()
 	end
 end
 
@@ -728,6 +817,7 @@ function NexBags:PaintOptions()
 	self.wndOptions:FindChild("OptBorder"):SetText("  " .. string.format(L.optBorder, t.nBorder))
 	self.wndOptions:FindChild("OptDim"):SetText("  " .. string.format(L.optDim, t.bDim and L.on or L.off))
 	self.wndOptions:FindChild("OptSize"):SetText("  " .. string.format(L.optSize, t.nSquare))
+	self.wndOptions:FindChild("OptLang"):SetText("  " .. string.format(L.optLang, self:LangLabel(self.strLangSetting)))
 end
 
 function NexBags:OnOptionClick(wndHandler, wndControl, eMouseButton)
@@ -743,6 +833,8 @@ function NexBags:OnOptionClick(wndHandler, wndControl, eMouseButton)
 		t.bDim = not t.bDim
 	elseif strName == "OptSize" then
 		t.nSquare = Cycle(ktSquares, t.nSquare, nStep)
+	elseif strName == "OptLang" then
+		self:SetLanguage(Cycle(kaLangCycle, self.strLangSetting, nStep))
 	end
 	self:PaintOptions()
 	self:RefreshAll()

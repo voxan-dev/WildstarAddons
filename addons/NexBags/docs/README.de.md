@@ -1,6 +1,6 @@
 # NexBags – flaches Taschenfenster für WildStar
 
-[English](../README.md) · **Deutsch**
+[English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
 Ersatz für das Carbine-Taschenfenster für den WildStar-Client **Build 16042** (API 16) auf dem
 Bezgelor-Server: ein flaches Fenster, das eingebaute Raster des Clients, deutlichere
@@ -30,7 +30,7 @@ Im Spiel stehen dort die echten Symbole und Client-Schriften.*
 - **Fußzeile**: freie Plätze (rot ab 3 oder weniger), Geld, Müll mit Anzahl und Wert (Tooltip
   zeigt die Teile), **Müll verkaufen** – nur bei offenem Händlerfenster aktiv.
 - Öffnet mit **B**, über das Interface-Menü, beim Händler und an der Bank. Position, Größe und
-  Optionen werden je Charakter gespeichert. Sprachen: Englisch, Deutsch.
+  Optionen werden je Charakter gespeichert. Sprachen: Englisch, Deutsch, Französisch (folgt der Client-Sprache, in den Optionen umschaltbar).
 
 ## Installation
 
@@ -46,6 +46,10 @@ alten Taschen NexBags in der Addon-Liste abschalten.
 | `/nb` oder `/nexbags` | Zeigen/verbergen (wie B) |
 | `/nb optionen` | Optionen öffnen |
 | `/nb reset` | Fenster auf die Standardposition |
+| `/nb lang [auto\|de\|en\|fr]` | Sprache setzen (ohne Argument: aktuelle anzeigen) |
+
+Die Sprache folgt dem Client (`auto`). Zum Ändern die Zeile **Sprache** in den Optionen anklicken (Klick: nächste, Rechtsklick: vorherige) oder
+`/nb lang` benutzen. Das Fenster wird sofort neu beschriftet; der Name im Interface-Menü ändert sich nach `/reloadui`. Je Charakter gespeichert.
 
 ## Grenzen
 
@@ -69,5 +73,5 @@ python3 tools/smoke_test.py . vorschau.html
 ```
 
 Lädt NexBags gegen eine nachgebaute Client-API mit erfundenen Gegenständen, klickt Suche,
-Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen durch (70 Prüfungen) und schreibt
+Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen und Sprachwechsel durch (417 Prüfungen) und schreibt
 eine HTML-Vorschau.
