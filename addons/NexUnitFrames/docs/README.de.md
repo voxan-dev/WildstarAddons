@@ -5,6 +5,10 @@
 Rahmen für Spieler, Ziel und Ziel des Ziels für den WildStar-Client **Build 16042** (API 16) auf
 dem Bezgelor-Server. Ersetzt das Carbine-Addon „TargetFrame“ (`<ReplaceAddon Name="TargetFrame"/>`).
 
+![Vorschau (Deutsch)](preview.de.png)
+
+*Das Bild ist aus den Farben und dem Layout des Addons gezeichnet, mit ausgedachten Beispielwerten; im Spiel kommen Schriften und Grafiken des Clients zum Einsatz.*
+
 > **Im Spiel noch nicht getestet.** Alles unten läuft im Smoke-Test gegen einen nachgebauten Client.
 
 ## Funktionen
