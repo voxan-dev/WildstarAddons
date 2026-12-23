@@ -4,7 +4,7 @@
 
 Kampftext im Stil von MikScrollingBattleText (MSBT), mit WildStar-Holo-Optik.
 
-![Vorschau (Deutsch)](preview.de.png)
+![Vorschau](preview.en.png)
 
 *Das Bild ist aus den Farben und dem Layout des Addons gezeichnet, mit ausgedachten Beispielwerten; im Spiel kommen Schriften und Grafiken des Clients zum Einsatz.*
 

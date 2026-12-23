@@ -7,11 +7,9 @@ Bezgelor-Server: ein flaches Fenster, das eingebaute Raster des Clients, deutlic
 Qualitätsrahmen, eine Suche wie NexVendorSearch, Zerstören per Tastenkombi und Müll mit einem Klick
 verkaufen.
 
-![Vorschau (Deutsch)](preview.de.png)
+![Vorschau](preview.en.png)
 
-*Vorschau aus dem Smoke-Test (`tools/smoke_test.py`), gezeichnet aus dem Fensteraufbau des Addons
-mit erfundenen Gegenständen: normal, Suche nach "junk", Strg+Alt+Rechtsklick beim Händler.
-Im Spiel stehen dort die echten Symbole und Client-Schriften.*
+*Screenshot aus dem Spielclient.*
 
 > **Im Spiel noch ungetestet.** Alles hier läuft im Smoke-Test gegen einen nachgebauten Client.
 > Bitte zuerst prüfen, ob die Qualitätsrahmen genau auf den Feldern liegen (siehe *Grenzen*).
@@ -28,7 +26,13 @@ Im Spiel stehen dort die echten Symbole und Client-Schriften.*
   halten und Rechtsklick auf einen Gegenstand. Der Knopf **Zerstören** öffnet sich direkt unter der
   Maus, ein zweiter Klick an derselben Stelle zerstört. Ziehen in die Welt fragt wie bei Carbine nach.
 - **Fußzeile**: freie Plätze (rot ab 3 oder weniger), Geld, Müll mit Anzahl und Wert (Tooltip
-  zeigt die Teile), **Müll verkaufen** – nur bei offenem Händlerfenster aktiv.
+  zeigt die Teile), **Verwerten**, **Müll verkaufen** – nur bei offenem Händlerfenster aktiv.
+- **Verwerten**: Der Knopf in der Fußzeile öffnet eine Liste aller verwertbaren Gegenstände in den
+  Taschen, schlechteste Qualität zuerst, mit Symbol, Name in Qualitätsfarbe und Anzahl. **Ein Klick auf
+  eine Zeile verwertet den Gegenstand sofort**, ohne Rückfrage. Verbraucht das Verwerten einen Schlüssel,
+  fragt NexBags vorher nach und zeigt die Schlüsselzahl. Beutel und Kisten, die der Rechtsklick öffnet,
+  stehen nicht in der Liste. Ersetzt Carbines Fenster "Alles verwerten" und öffnet sich auch, wenn ein
+  anderes Addon danach fragt (`RequestSalvageAll`).
 - Öffnet mit **B**, über das Interface-Menü, beim Händler und an der Bank. Position, Größe und
   Optionen werden je Charakter gespeichert. Sprachen: Englisch, Deutsch, Französisch (folgt der Client-Sprache, in den Optionen umschaltbar).
 
@@ -45,6 +49,7 @@ alten Taschen NexBags in der Addon-Liste abschalten.
 |---|---|
 | `/nb` oder `/nexbags` | Zeigen/verbergen (wie B) |
 | `/nb optionen` | Optionen öffnen |
+| `/nb verwerten` | Liste zum Verwerten öffnen (auch `/nb salvage`) |
 | `/nb reset` | Fenster auf die Standardposition |
 | `/nb lang [auto\|de\|en\|fr]` | Sprache setzen (ohne Argument: aktuelle anzeigen) |
 
@@ -62,8 +67,9 @@ Die Sprache folgt dem Client (`auto`). Zum Ändern die Zeile **Sprache** in den 
   legt eigene Rahmen als Kind-Ebene ins Raster, damit sie über den Symbolen liegen und mitscrollen. Der Client verteilt die Felder
   gleichmäßig über die ganze Breite (im Spiel gemessen), deshalb rechnet NexBags mit Breite ÷ Felder pro Zeile. Dieselbe
   Ebene fängt den Zerstören-Klick ab, aber nur solange die Tastenkombi gedrückt ist.
-- Mit "Inventory" fallen auch Carbines Fenster "Alles verwerten" und die Gegenstandsvorschau weg,
-  die zu diesem Addon gehören.
+- **Verwerten geht nur einzeln, ein Klick je Gegenstand**, aus demselben Grund (`ActionConfirmButton`,
+  Typ `SalvageItem`).
+- Mit "Inventory" fällt auch Carbines Gegenstandsvorschau weg, die zu diesem Addon gehört.
 
 ## Test ohne Spiel
 
@@ -73,5 +79,5 @@ python3 tools/smoke_test.py . vorschau.html
 ```
 
 Lädt NexBags gegen eine nachgebaute Client-API mit erfundenen Gegenständen, klickt Suche,
-Sortierung, Rahmen, Optionen, Verkaufen, Zerstören und Teilen und Sprachwechsel durch (417 Prüfungen) und schreibt
+Sortierung, Rahmen, Optionen, Verkaufen, Zerstören, Verwerten, Teilen und Sprachwechsel durch (509 Prüfungen) und schreibt
 eine HTML-Vorschau.

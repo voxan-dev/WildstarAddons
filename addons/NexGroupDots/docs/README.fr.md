@@ -10,7 +10,7 @@
 Affiche les membres du groupe et du raid sur la **minicarte** sous forme de points à la couleur de
 leur classe au lieu des icônes souriantes. Pour le client WildStar final (API 16), p. ex. sur Bezgelor.
 
-![Aperçu (français)](preview.fr.png)
+![Aperçu](preview.en.png)
 
 *L'image est dessinée à partir des couleurs et de la mise en page de l'addon : la minicarte et les points sont une illustration, l'avis en dessous est le texte propre de l'addon.*
 

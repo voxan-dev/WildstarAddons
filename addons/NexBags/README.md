@@ -6,11 +6,9 @@ Replacement for the Carbine bag window for the WildStar client **build 16042** (
 Bezgelor server: one flat window, the client's own item grid, clearer quality frames, a search
 like NexVendorSearch, destroy by key combo and one-click junk selling.
 
-![Preview (English)](docs/preview.en.png)
+![Preview](docs/preview.en.png)
 
-*Preview drawn by the smoke test (`tools/smoke_test.py`) from the addon's own window layout with
-made-up items: normal, searching for "junk", and Ctrl+Alt+right-click on an item at a vendor.
-In game the item icons and client fonts are used.*
+*Screenshot from the game client.*
 
 > **Not tested in game yet.** Everything below runs in the smoke test against a mocked client.
 > Please check first that the quality frames sit exactly on the slots (see *Limits*).
@@ -27,7 +25,12 @@ In game the item icons and client fonts are used.*
   and right-click an item. The **Destroy** button opens right under the mouse – click again on
   the same spot to destroy. Dragging an item into the world asks as well, like Carbine.
 - **Footer**: free slots (red when 3 or fewer), money, junk count and value (tooltip lists the
-  junk), **Sell junk** – active only while a vendor window is open.
+  junk), **Salvage**, **Sell junk** – active only while a vendor window is open.
+- **Salvage**: the footer button opens a list of everything in your bags that can be salvaged, worst
+  quality first, with icon, name in the quality color and count. **One click on a row salvages that item
+  at once**, without asking again. If salvaging uses a key, NexBags asks first and shows your key count.
+  Bags and boxes that a right-click opens are not listed. Replaces Carbine's "Salvage all" window and
+  also opens when another addon asks for it (`RequestSalvageAll`).
 - Opens with **B**, from the interface menu, at vendors and at the bank. Window position, size and
   options are saved per character. Languages: English, German, French (follows the client language, switchable in the options).
 
@@ -44,6 +47,7 @@ old bags back, disable NexBags in the addon list.
 |---|---|
 | `/nb` or `/nexbags` | Show/hide (same as B) |
 | `/nb options` | Open the options |
+| `/nb salvage` | Open the salvage list |
 | `/nb reset` | Put the window back to its default position |
 | `/nb lang [auto\|de\|en\|fr]` | Set the language (without an argument: show the current one) |
 
@@ -60,8 +64,8 @@ The language follows the client (`auto`). To change it, click the **Language** r
   puts its own frames into the grid window as a child layer, so they are drawn above the icons and scroll with them. The client spreads the slots evenly over the full
   grid width (measured in game), so NexBags uses width ÷ slots per row as the spacing. The same layer
   catches the destroy click, but only while the key combo is held.
-- Replacing "Inventory" also removes Carbine's "Salvage all" window and item preview, which are
-  part of that addon.
+- **Salvaging is one click per item**, for the same reason (`ActionConfirmButton`, type `SalvageItem`).
+- Replacing "Inventory" also removes Carbine's item preview, which is part of that addon.
 
 ## Testing without the game
 
@@ -71,4 +75,4 @@ python3 tools/smoke_test.py . preview.html
 ```
 
 Loads NexBags against a mocked client API with made-up items, clicks through search, sorting,
-frames, options, selling, destroying and splitting and language switching (417 checks), and writes an HTML preview.
+frames, options, selling, destroying, salvaging, splitting and language switching (509 checks), and writes an HTML preview.

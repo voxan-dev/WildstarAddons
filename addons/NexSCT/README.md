@@ -4,7 +4,7 @@
 
 Scrolling combat text in the style of MikScrollingBattleText (MSBT), with a WildStar holo look.
 
-![Preview (English)](docs/preview.en.png)
+![Preview](docs/preview.en.png)
 
 *The image is drawn from the addon's colors and layout with made-up sample values; in game the client's fonts and graphics are used.*
 

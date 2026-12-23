@@ -6,7 +6,7 @@ Cadres du joueur, de la cible et de la cible de la cible pour le client WildStar
 (API 16) sur le serveur Bezgelor. Remplace l'addon Carbine « TargetFrame »
 (`<ReplaceAddon Name="TargetFrame"/>`).
 
-![Aperçu (français)](preview.fr.png)
+![Aperçu](preview.en.png)
 
 *L'image est dessinée à partir des couleurs et de la mise en page de l'addon, avec des valeurs d'exemple inventées ; en jeu, ce sont les polices et les graphiques du client qui sont utilisés.*
 

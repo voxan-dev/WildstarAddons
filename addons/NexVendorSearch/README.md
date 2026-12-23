@@ -7,10 +7,6 @@
 Adds a search field to the standard vendor window of the WildStar client **build 16042**
 (Bezgelor). The stock Vendor addon stays untouched.
 
-![Preview of NexVendorSearch](docs/preview.en.png)
-
-*Preview drawn from the addon's own window layout and colors with made-up entries. In game the client's fonts, sprites and item icons are used.*
-
 ## Features
 
 - Search field docked above the vendor window, appears automatically when you talk to a vendor

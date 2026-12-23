@@ -13,7 +13,8 @@
 --         aktiv, solange die Tasten gedrueckt sind; sonst gehen alle Klicks ans Raster.
 --   * Suche wie NexVendorSearch: mehrere Woerter, alle muessen passen (Name, Kategorie, Typ),
 --     Esc leert. Treffer stehen vorn, der Rest wird abgedunkelt.
---   * Fusszeile: freie Plaetze, Geld, Muellwert, "Muell verkaufen" (nur bei offenem Haendler).
+--   * Fusszeile: freie Plaetze, Geld, Muellwert, "Verwerten", "Muell verkaufen" (nur bei offenem Haendler).
+--   * Fenster "Verwerten": Ersatz fuer Carbines ImprovedSalvage, das mit "Inventory" wegfaellt.
 --
 -- Grenzen (API 16, docs/community/lua-api im Bezgelor-Repo):
 --   * Gegenstaende wirklich umsortieren geht nicht: BagWindow:SwapBagItems hat laut Client-Doku
@@ -21,6 +22,8 @@
 --   * Lua kann nichts selbst loeschen. Das darf nur der geschuetzte Knopf ActionConfirmButton
 --     (Typ DeleteItem) nach einem echten Mausklick. Die Loesch-Kombi legt diesen Knopf deshalb
 --     direkt unter die Maus; der zweite Klick an derselben Stelle loescht.
+--   * Dasselbe gilt fuers Verwerten (Typ SalvageItem): jede Zeile der Liste ist so ein Knopf, ein
+--     Klick verwertet genau einen Gegenstand. "Alle auf einmal" geht nicht.
 --   * Die Lage der Felder rechnet NexBags aus Feldgroesse und Felder pro Zeile nach. Dass sie im Spiel genau auf den Feldern des Rasters liegt, ist noch ungeprueft.
 -----------------------------------------------------------------------------------------------
 
@@ -35,8 +38,9 @@ local NexBags = {}
 local kstrVersion = "0.1.1"
 local knSaveVersion = 1
 local knJunkCategory = 94        -- Item-Kategorie "Junk"; dieselbe Pruefung macht Bezgelor in Vendor.sell_junk
-local knMinWidth, knMinHeight = 300, 320
+local knMinWidth, knMinHeight = 340, 320   -- 340: Muelltext + zwei Knoepfe in der Fusszeile
 local knRefreshDelay = 0.25      -- Sekunden: mehrere UpdateInventory-Ereignisse zu einem Neuaufbau buendeln
+local knSalvageRetry = 1.5       -- Sekunden: antwortet der Server nicht aufs Verwerten, Zeile wieder freigeben
 local knTick = 0.1               -- Sekunden: Scrollposition und Tasten der Loesch-Kombi abfragen
 
 -- Qualitaet 1..7 (Item.CodeEnumItemQuality: Inferior .. Artifact). Kraeftiger als die Client-Rahmen.
@@ -64,6 +68,9 @@ local ktStrings = {
 		junkLine = "Junk: %d · %s", junkNone = "No junk",
 		sellJunk = "Sell junk", sellJunkTip = "Sells all junk (only while a vendor window is open).",
 		needVendor = "Open a vendor first.",
+		salvage = "Salvage", salvageTip = "Lists everything in your bags that can be salvaged.",
+		salvageCount = "Salvage (%d)", salvageHint = "Click an item to salvage it.", salvageNone = "Nothing to salvage in your bags.",
+		salvageKeyMark = "Key", salvageKeyText = "Salvaging %s uses a key. Keys: %s", salvageNoKey = "You need a key to salvage %s.",
 		options = "Options", optionsTip = "Delete combo, frame width, dimming, slot size",
 		combo = { ["ctrl+alt"] = "Ctrl+Alt", ["ctrl+shift"] = "Ctrl+Shift", ["alt+shift"] = "Alt+Shift", off = "off" },
 		optCombo = "Destroy: %s + right-click", optComboOff = "Destroy by key combo: off",
@@ -76,7 +83,7 @@ local ktStrings = {
 		langAuto = "Auto",
 		langInfo = "NexBags language: %s", langSet = "NexBags language set to %s. The interface menu name changes after /reloadui.",
 		langUsage = "Usage: /nb lang [auto|de|en|fr]",
-		help = "NexBags %s: /nb (show/hide), /nb options, /nb reset (window position), /nb lang [auto|de|en|fr]",
+		help = "NexBags %s: /nb (show/hide), /nb options, /nb salvage, /nb reset (window position), /nb lang [auto|de|en|fr]",
 		coins = { "p", "g", "s", "c" },
 	},
 	de = {
@@ -89,6 +96,9 @@ local ktStrings = {
 		junkLine = "Müll: %d · %s", junkNone = "Kein Müll",
 		sellJunk = "Müll verkaufen", sellJunkTip = "Verkauft allen Müll (nur bei offenem Händlerfenster).",
 		needVendor = "Erst einen Händler öffnen.",
+		salvage = "Verwerten", salvageTip = "Listet alles in den Taschen auf, was sich verwerten lässt.",
+		salvageCount = "Verwerten (%d)", salvageHint = "Klick auf einen Gegenstand verwertet ihn.", salvageNone = "Nichts zum Verwerten in den Taschen.",
+		salvageKeyMark = "Schlüssel", salvageKeyText = "%s verwerten verbraucht einen Schlüssel. Schlüssel: %s", salvageNoKey = "Zum Verwerten von %s fehlt ein Schlüssel.",
 		options = "Optionen", optionsTip = "Lösch-Kombi, Rahmenstärke, Abdunkeln, Feldgröße",
 		combo = { ["ctrl+alt"] = "Strg+Alt", ["ctrl+shift"] = "Strg+Shift", ["alt+shift"] = "Alt+Shift", off = "aus" },
 		optCombo = "Zerstören: %s + Rechtsklick", optComboOff = "Zerstören per Tasten: aus",
@@ -101,7 +111,7 @@ local ktStrings = {
 		langAuto = "Auto",
 		langInfo = "NexBags-Sprache: %s", langSet = "NexBags-Sprache gesetzt: %s. Der Name im Interface-Menü ändert sich nach /reloadui.",
 		langUsage = "Verwendung: /nb lang [auto|de|en|fr]",
-		help = "NexBags %s: /nb (zeigen/verbergen), /nb optionen, /nb reset (Fensterposition), /nb lang [auto|de|en|fr]",
+		help = "NexBags %s: /nb (zeigen/verbergen), /nb optionen, /nb verwerten, /nb reset (Fensterposition), /nb lang [auto|de|en|fr]",
 		coins = { "P", "G", "S", "K" },
 	},
 	fr = {
@@ -114,6 +124,9 @@ local ktStrings = {
 		junkLine = "Camelote : %d · %s", junkNone = "Pas de camelote",
 		sellJunk = "Vendre la camelote", sellJunkTip = "Vend toute la camelote (seulement quand la fenêtre d'un marchand est ouverte).",
 		needVendor = "Ouvrez d'abord un marchand.",
+		salvage = "Recycler", salvageTip = "Liste tout ce qui peut être recyclé dans vos sacs.",
+		salvageCount = "Recycler (%d)", salvageHint = "Cliquez sur un objet pour le recycler.", salvageNone = "Rien à recycler dans vos sacs.",
+		salvageKeyMark = "Clé", salvageKeyText = "Recycler %s consomme une clé. Clés : %s", salvageNoKey = "Il vous faut une clé pour recycler %s.",
 		options = "Options", optionsTip = "Touches de destruction, épaisseur du cadre, atténuation, taille des cases, langue",
 		combo = { ["ctrl+alt"] = "Ctrl+Alt", ["ctrl+shift"] = "Ctrl+Maj", ["alt+shift"] = "Alt+Maj", off = "non" },
 		optCombo = "Détruire : %s + clic droit", optComboOff = "Destruction par touches : non",
@@ -126,7 +139,7 @@ local ktStrings = {
 		langAuto = "Auto",
 		langInfo = "Langue de NexBags : %s", langSet = "Langue de NexBags réglée sur %s. Le nom dans le menu d'interface change après /reloadui.",
 		langUsage = "Utilisation : /nb lang [auto|de|en|fr]",
-		help = "NexBags %s : /nb (afficher/masquer), /nb options, /nb reset (position de la fenêtre), /nb lang [auto|de|en|fr]",
+		help = "NexBags %s : /nb (afficher/masquer), /nb options, /nb recycler, /nb reset (position de la fenêtre), /nb lang [auto|de|en|fr]",
 		coins = { "p", "o", "a", "c" },
 	},
 }
@@ -176,6 +189,12 @@ end
 
 local function IsJunk(item)
 	return Call(item, "GetItemCategory") == knJunkCategory
+end
+
+-- Gehoert der Gegenstand in die Verwerten-Liste? Dieselbe Auswahl wie bei Carbine: verwertbar, aber
+-- nicht "automatisch" (CanAutoSalvage = Beutel und Kisten, die der Rechtsklick im Raster oeffnet).
+local function IsSalvageable(item)
+	return Call(item, "CanSalvage") == true and not Call(item, "CanAutoSalvage")
 end
 
 -- Verkaufswert eines ganzen Stapels in Kupfer (nur Credits; andere Waehrungen zaehlen nicht mit).
@@ -311,12 +330,16 @@ function NexBags:OnDocLoaded()
 	self.wndOptions = self.wndMain:FindChild("Options")
 	self.wndDelete = Apollo.LoadForm(self.xmlDoc, "BBDelete", nil, self)
 	self.wndSplit = Apollo.LoadForm(self.xmlDoc, "BBSplit", nil, self)
+	self.wndSalvage = Apollo.LoadForm(self.xmlDoc, "BBSalvage", nil, self)
+	self.wndSalvageKey = Apollo.LoadForm(self.xmlDoc, "BBSalvageKey", nil, self)
 
 	self:ApplyTexts()
 
 	-- Timer: Neuaufbau nach Inventar-Aenderungen (gebuendelt) und schneller Takt fuer Scrollen/Tasten.
 	self.timerRefresh = ApolloTimer.Create(knRefreshDelay, false, "OnRefreshTimer", self)
 	self.timerRefresh:Stop()
+	self.timerSalvage = ApolloTimer.Create(knSalvageRetry, false, "OnSalvageRetryTimer", self)
+	self.timerSalvage:Stop()
 	self.timerTick = ApolloTimer.Create(knTick, true, "OnTick", self)
 	self.timerTick:Stop()
 
@@ -334,6 +357,8 @@ function NexBags:OnDocLoaded()
 	Apollo.RegisterEventHandler("PlayerCurrencyChanged", "OnCurrencyChanged", self)
 	Apollo.RegisterEventHandler("CharacterCreated", "OnCurrencyChanged", self)
 	Apollo.RegisterEventHandler("GenericEvent_SplitItemStack", "OnSplitItemStack", self)
+	Apollo.RegisterEventHandler("RequestSalvageAll", "OnSalvageAll", self)
+	Apollo.RegisterEventHandler("SalvageKeyRequiresConfirm", "OnSalvageKeyRequiresConfirm", self)
 	Apollo.RegisterSlashCommand("nb", "OnSlash", self)
 	Apollo.RegisterSlashCommand("nexbags", "OnSlash", self)
 
@@ -353,6 +378,8 @@ function NexBags:ApplyTexts()
 	self.wndMain:FindChild("CashLabel"):SetText(L.money)
 	self.wndMain:FindChild("BtnSellJunk"):SetText(L.sellJunk)
 	self.wndMain:FindChild("BtnSellJunk"):SetTooltip(L.sellJunkTip)
+	self.wndMain:FindChild("BtnSalvage"):SetText(L.salvage)
+	self.wndMain:FindChild("BtnSalvage"):SetTooltip(L.salvageTip)
 	self.wndMain:FindChild("BtnSort"):SetTooltip(L.sortTip)
 	self.wndMain:FindChild("BtnOptions"):SetText(L.options)
 	self.wndMain:FindChild("BtnOptions"):SetTooltip(L.optionsTip)
@@ -366,6 +393,12 @@ function NexBags:ApplyTexts()
 	self.wndDelete:FindChild("CancelBtn"):SetText(L.cancel)
 	self.wndSplit:FindChild("SplitOk"):SetText(L.ok)
 	self.wndSplit:FindChild("SplitCancel"):SetText(L.cancel)
+	self.wndSalvage:FindChild("Hint"):SetText(L.salvageHint)
+	self.wndSalvage:FindChild("Empty"):SetText(L.salvageNone)
+	self.wndSalvageKey:FindChild("SalvageBtn"):SetText(L.salvage)
+	self.wndSalvageKey:FindChild("CancelBtn"):SetText(L.cancel)
+	self.wndSalvageKey:Show(false)   -- Text nennt den Gegenstand; nach einem Sprachwechsel neu fragen
+	self:RefreshSalvage(true)
 	self:PaintOptions()
 end
 
@@ -377,6 +410,7 @@ end
 
 function NexBags:OnWindowManagementReady()
 	Event_FireGenericEvent("WindowManagementAdd", { wnd = self.wndMain, strName = self.L.title })
+	Event_FireGenericEvent("WindowManagementAdd", { wnd = self.wndSalvage, strName = self.L.title .. ": " .. self.L.salvage })
 end
 
 -----------------------------------------------------------------------------------------------
@@ -471,6 +505,7 @@ function NexBags:OnWindowClosed(wndHandler, wndControl)
 	self.wndOptions:Show(false)
 	self.wndDelete:Show(false)
 	self.wndSplit:Show(false)
+	if self.wndSalvage:IsShown() then self.wndSalvage:Close() end
 end
 
 function NexBags:OnSlash(strCmd, strArg)
@@ -491,6 +526,8 @@ function NexBags:OnSlash(strCmd, strArg)
 	elseif strSub == "options" or strSub == "optionen" then
 		self:Open()
 		self.wndOptions:Show(true)
+	elseif strSub == "salvage" or strSub == "verwerten" or strSub == "recycler" then
+		self:OnSalvageAll()
 	elseif strSub == "reset" then
 		self.tSettings.tOffsets = nil
 		self.wndMain:SetAnchorOffsets(-430, -660, -40, -120)
@@ -634,13 +671,14 @@ end
 -----------------------------------------------------------------------------------------------
 
 function NexBags:OnInventoryChanged()
-	if not self.wndMain or not self.wndMain:IsShown() then return end
+	if not self.wndMain or not (self.wndMain:IsShown() or self.wndSalvage:IsShown()) then return end
 	self.timerRefresh:Stop()
 	self.timerRefresh:Start()
 end
 
 function NexBags:OnRefreshTimer()
 	self:RefreshAll()
+	self:RefreshSalvage()
 end
 
 function NexBags:OnCurrencyChanged()
@@ -688,6 +726,13 @@ function NexBags:RefreshAll()
 	local wndSell = self.wndMain:FindChild("BtnSellJunk")
 	wndSell:SetBGColor(bCanSell and "ffff6b5a" or "ff2a2020")
 	wndSell:SetTextColor(bCanSell and "ff2a0905" or "ff7a5a55")
+
+	-- Verwerten: Knopf nur hell, wenn es etwas zu verwerten gibt
+	local bCanSalvage = false
+	for _, t in ipairs(tItems) do if IsSalvageable(t.item) then bCanSalvage = true end end
+	local wndSalvageBtn = self.wndMain:FindChild("BtnSalvage")
+	wndSalvageBtn:SetBGColor(bCanSalvage and "ff1f4a3c" or "ff1d2422")
+	wndSalvageBtn:SetTextColor(bCanSalvage and "ffbff5e3" or "ff5f7a70")
 
 	-- Suchinfo
 	local wndInfo = self.wndMain:FindChild("SearchInfo")
@@ -865,6 +910,148 @@ function NexBags:OnVendorClose()
 end
 
 -----------------------------------------------------------------------------------------------
+-- Verwerten (Ersatz fuer Carbines ImprovedSalvage)
+--   * Jede Zeile ist ein ActionConfirmButton (SalvageItem, Inventar-ID): ein echter Klick verwertet.
+--   * Braucht der Gegenstand einen Schluessel, liegt ein Klickfang ueber der Zeile; er oeffnet die
+--     Rueckfrage mit der Schluesselzahl und legt deren Knopf unter die Maus (wie beim Zerstoeren).
+-----------------------------------------------------------------------------------------------
+
+function NexBags:OnSalvageClick(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	if self.wndSalvage:IsShown() then
+		self.wndSalvage:Close()
+	else
+		self:OnSalvageAll()
+	end
+end
+
+-- Auch Ereignis RequestSalvageAll: so oeffnen andere Addons das Carbine-Fenster.
+function NexBags:OnSalvageAll()
+	self.wndSalvage:Invoke()
+	self:RefreshSalvage(true)
+end
+
+function NexBags:OnSalvageClose(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	self.wndSalvage:Close()
+end
+
+function NexBags:OnSalvageClosed(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	self.timerSalvage:Stop()
+	self.wndSalvageKey:Show(false)
+end
+
+-- Verwertbare Gegenstaende, schlechteste Qualitaet zuerst (wie bei Carbine), dann Name, dann Inventar-ID.
+function NexBags:SalvageItems()
+	local tList = {}
+	for _, t in ipairs(self:Collect()) do
+		if IsSalvageable(t.item) then table.insert(tList, t.item) end
+	end
+	table.sort(tList, function(l, r)
+		local n = Cmp(Call(l, "GetItemQuality") or 0, Call(r, "GetItemQuality") or 0)
+		if n == 0 then n = ByName(l, r) end
+		if n == 0 then n = Cmp(Call(l, "GetInventoryId") or 0, Call(r, "GetInventoryId") or 0) end
+		return n < 0
+	end)
+	return tList
+end
+
+-- Liste nur neu bauen, wenn sich etwas geaendert hat, und dann mit frischen Zeilen. Zeilen umzuwidmen
+-- waere gefaehrlich: wechselt der Gegenstand zwischen Druecken und Loslassen, traefe es den falschen.
+function NexBags:RefreshSalvage(bForce)
+	if not self.wndSalvage or not self.wndSalvage:IsShown() then return end
+	local tList, tKey = self:SalvageItems(), {}
+	for _, item in ipairs(tList) do
+		table.insert(tKey, tostring(Call(item, "GetInventoryId")) .. "x" .. tostring(Call(item, "GetStackCount")))
+	end
+	local strKey = table.concat(tKey, ";")
+	if not bForce and strKey == self.strSalvageKey then return end
+	self.strSalvageKey = strKey
+	self.timerSalvage:Stop()
+
+	local L = self.L
+	self.wndSalvage:FindChild("Title"):SetText(string.format(L.salvageCount, #tList))
+	self.wndSalvage:FindChild("Empty"):Show(#tList == 0)
+	self.wndSalvage:FindChild("Hint"):Show(#tList > 0)
+	local wndList = self.wndSalvage:FindChild("List")
+	local nScroll = wndList:GetVScrollPos()
+	wndList:DestroyChildren()
+	for _, item in ipairs(tList) do
+		local wndRow = Apollo.LoadForm(self.xmlDoc, "BBSalvageRow", wndList, self)
+		local wndBtn, wndKeyHit = wndRow:FindChild("RowBtn"), wndRow:FindChild("KeyHit")
+		local nCount = Call(item, "GetStackCount") or 1
+		local bKey = Call(item, "DoesSalvageRequireKey") == true
+		wndBtn:SetData(item)
+		wndKeyHit:SetData(item)
+		wndKeyHit:Show(bKey)
+		if not bKey then
+			wndBtn:SetActionData(GameLib.CodeEnumConfirmButtonType.SalvageItem, item:GetInventoryId())
+		end
+		wndRow:FindChild("Icon"):SetSprite(Call(item, "GetIcon") or "")
+		wndRow:FindChild("Name"):SetText(Call(item, "GetName") or "?")
+		wndRow:FindChild("Name"):SetTextColor("ff" .. (ktQualityColor[Call(item, "GetItemQuality") or 2] or ktQualityColor[2]))
+		wndRow:FindChild("Count"):SetText(bKey and L.salvageKeyMark or (nCount > 1 and ("×" .. nCount) or ""))
+	end
+	wndList:ArrangeChildrenVert(0)
+	wndList:SetVScrollPos(nScroll)
+end
+
+-- Der Client hat das Verwerten angefordert. Die Zeile bleibt gesperrt stehen, bis der Server die Taschen
+-- aendert (UpdateInventory): so trifft ein Doppelklick nicht den nachrueckenden Gegenstand.
+function NexBags:OnSalvageRequested(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	wndControl:Enable(false)
+	wndControl:SetBGColor("ff101317")
+	self.timerSalvage:Stop()
+	self.timerSalvage:Start()
+end
+
+-- Keine Aenderung vom Server (z. B. Taschen voll): Zeilen wieder freigeben.
+function NexBags:OnSalvageRetryTimer()
+	self:RefreshSalvage(true)
+end
+
+function NexBags:OnSalvageTooltip(wndHandler, wndControl)
+	self:OnGenerateTooltip(wndHandler, wndControl, nil, wndControl:GetData())
+end
+
+function NexBags:OnSalvageKeyClick(wndHandler, wndControl, eMouseButton)
+	if wndHandler ~= wndControl or eMouseButton ~= GameLib.CodeEnumInputMouse.Left then return end
+	self:AskSalvageKey(wndControl:GetData(), true)
+end
+
+-- Ereignis des Clients: ein Gegenstand soll verwertet werden, der einen Schluessel verbraucht.
+function NexBags:OnSalvageKeyRequiresConfirm(item)
+	self:AskSalvageKey(item, false)
+end
+
+function NexBags:AskSalvageKey(item, bAtMouse)
+	local nInvId = Call(item, "GetInventoryId")
+	if not nInvId then return end
+	local L, wnd = self.L, self.wndSalvageKey
+	local nKeys = GameLib.SalvageKeyCount and GameLib.SalvageKeyCount() or nil
+	local bHasKey = nKeys ~= 0   -- nil = Client nennt keine Zahl: nicht sperren, der Server prueft
+	local strName = Call(item, "GetName") or "?"
+	wnd:FindChild("Text"):SetText(bHasKey and string.format(L.salvageKeyText, strName, tostring(nKeys or "?"))
+		or string.format(L.salvageNoKey, strName))
+	local wndBtn = wnd:FindChild("SalvageBtn")
+	wndBtn:Show(bHasKey)
+	if bHasKey then wndBtn:SetActionData(GameLib.CodeEnumConfirmButtonType.SalvageItem, nInvId) end
+	self:PlaceAtMouse(wnd, wndBtn, bAtMouse)
+	wnd:Invoke()
+end
+
+function NexBags:OnSalvageKeyConfirm()
+	self.wndSalvageKey:Close()
+end
+
+function NexBags:OnSalvageKeyCancel(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	self.wndSalvageKey:Close()
+end
+
+-----------------------------------------------------------------------------------------------
 -- Raster: Tooltip, Zerstoeren (Kombi oder Ziehen in die Welt), Stapel teilen
 -----------------------------------------------------------------------------------------------
 
@@ -895,19 +1082,23 @@ function NexBags:AskDelete(item, nActionData, bAtMouse)
 	self.wndDelete:FindChild("Text"):SetText(string.format(self.L.deleteText, Call(item, "GetName") or "?"))
 	self.wndDelete:SetData(nActionData)
 	self.wndDelete:FindChild("DeleteBtn"):SetActionData(GameLib.CodeEnumConfirmButtonType.DeleteItem, nActionData)
-	local tMouse = Apollo.GetMouse and Apollo.GetMouse()
-	if tMouse then
-		local l, t, r, b = self.wndDelete:FindChild("DeleteBtn"):GetAnchorOffsets()
-		local nW, nH = self.wndDelete:GetWidth(), self.wndDelete:GetHeight()
-		if bAtMouse then
-			-- Mitte des Knopfs "Zerstoeren" = Mausposition (Knopf haengt unten links im Fenster)
-			local nBtnX, nBtnY = math.floor((l + r) / 2), nH + math.floor((t + b) / 2)
-			self.wndDelete:Move(tMouse.x - nBtnX, tMouse.y - nBtnY, nW, nH)
-		else
-			self.wndDelete:Move(tMouse.x - math.floor(nW / 2), tMouse.y - nH - 20, nW, nH)
-		end
-	end
+	self:PlaceAtMouse(self.wndDelete, self.wndDelete:FindChild("DeleteBtn"), bAtMouse)
 	self.wndDelete:Invoke()
+end
+
+-- Rueckfrage zur Maus holen. bAtMouse: Mitte des Knopfs = Mausposition (der Knopf haengt unten links
+-- im Fenster), sonst liegt das Fenster ueber der Maus.
+function NexBags:PlaceAtMouse(wnd, wndBtn, bAtMouse)
+	local tMouse = Apollo.GetMouse and Apollo.GetMouse()
+	if not tMouse then return end
+	local nW, nH = wnd:GetWidth(), wnd:GetHeight()
+	if bAtMouse then
+		local l, t, r, b = wndBtn:GetAnchorOffsets()
+		local nBtnX, nBtnY = math.floor((l + r) / 2), nH + math.floor((t + b) / 2)
+		wnd:Move(tMouse.x - nBtnX, tMouse.y - nBtnY, nW, nH)
+	else
+		wnd:Move(tMouse.x - math.floor(nW / 2), tMouse.y - nH - 20, nW, nH)
+	end
 end
 
 function NexBags:OnDeleteConfirm()

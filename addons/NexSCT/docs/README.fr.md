@@ -4,7 +4,7 @@
 
 Texte de combat défilant dans l'esprit de MikScrollingBattleText (MSBT), avec un look holo WildStar.
 
-![Aperçu (français)](preview.fr.png)
+![Aperçu](preview.en.png)
 
 *L'image est dessinée à partir des couleurs et de la mise en page de l'addon, avec des valeurs d'exemple inventées ; en jeu, ce sont les polices et les graphiques du client qui sont utilisés.*
 

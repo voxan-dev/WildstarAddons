@@ -5,7 +5,7 @@
 Schlichtes, flaches Meter für den WildStar-Client **Build 16042** (API 16) auf dem
 Bezgelor-Server: Balken in Klassenfarben, keine schweren Rahmen, Größe und Position frei.
 
-![Vorschau](preview.de.png) ![Grafikansichten](preview-grafik.de.png)
+![Vorschau](preview.en.png) ![Grafikansichten](preview-grafik.en.png)
 
 *Vorschauen aus dem Smoke-Test (`tools/smoke_test.py`), gezeichnet nach dem Fensteraufbau des
 Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften dazu.*

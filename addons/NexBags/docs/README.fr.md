@@ -7,11 +7,9 @@ serveur Bezgelor : une fenêtre à plat, la grille d'objets propre au client, de
 lisibles, une recherche comme NexVendorSearch, la destruction par combinaison de touches et la vente
 de la camelote en un clic.
 
-![Aperçu (français)](preview.fr.png)
+![Aperçu](preview.en.png)
 
-*Aperçu produit par le test de fumée (`tools/smoke_test.py`), dessiné à partir de la mise en page de
-l'addon avec des objets inventés : normal, recherche de « junk », et Ctrl+Alt+clic droit sur un objet
-chez un marchand. En jeu, ce sont les vraies icônes et les polices du client qui sont utilisées.*
+*Capture d'écran du client de jeu.*
 
 > **Pas encore testé en jeu.** Tout ce qui suit tourne dans le test de fumée contre un client simulé.
 > Veuillez d'abord vérifier que les cadres de qualité se superposent exactement aux cases (voir *Limites*).
@@ -31,8 +29,14 @@ chez un marchand. En jeu, ce sont les vraies icônes et les polices du client qu
   cliquez de nouveau au même endroit pour détruire. Faire glisser un objet dans le monde demande
   aussi confirmation, comme chez Carbine.
 - **Pied de fenêtre** : emplacements libres (en rouge à partir de 3 ou moins), argent, camelote avec
-  nombre et valeur (l'infobulle liste les pièces), **Vendre la camelote** – actif uniquement quand la
+  nombre et valeur (l'infobulle liste les pièces), **Recycler**, **Vendre la camelote** – actif uniquement quand la
   fenêtre d'un marchand est ouverte.
+- **Recycler** : le bouton du pied de fenêtre ouvre la liste de tout ce qui peut être recyclé dans vos sacs,
+  la plus basse qualité d'abord, avec icône, nom à la couleur de la qualité et nombre. **Un clic sur une
+  ligne recycle l'objet aussitôt**, sans confirmation. Si le recyclage consomme une clé, NexBags demande
+  d'abord et affiche le nombre de clés. Les sacs et boîtes qu'un clic droit ouvre n'y figurent pas.
+  Remplace la fenêtre « Tout recycler » de Carbine et s'ouvre aussi quand un autre addon la demande
+  (`RequestSalvageAll`).
 - S'ouvre avec **B**, depuis le menu d'interface, chez les marchands et à la banque. La position, la taille
   et les options sont enregistrées par personnage. Langues : anglais, allemand, français (suit la langue
   du client, modifiable dans les options).
@@ -50,6 +54,7 @@ les anciens sacs, désactivez NexBags dans la liste des addons.
 |---|---|
 | `/nb` ou `/nexbags` | Afficher/masquer (comme B) |
 | `/nb options` | Ouvrir les options |
+| `/nb recycler` | Ouvrir la liste de recyclage (aussi `/nb salvage`) |
 | `/nb reset` | Remettre la fenêtre à sa position par défaut |
 | `/nb lang [auto\|de\|en\|fr]` | Règle la langue (sans argument : affiche la langue actuelle) |
 
@@ -70,8 +75,9 @@ d'interface change après `/reloadui`. Enregistré par personnage.
   sur toute la largeur de la grille (mesuré en jeu) ; NexBags utilise donc largeur ÷ cases par ligne comme
   espacement. La même couche intercepte le clic de destruction, mais seulement tant que la combinaison de
   touches est maintenue.
-- En remplaçant « Inventory », les fenêtres « Tout recycler » et l'aperçu d'objet de Carbine disparaissent
-  aussi, car elles font partie de cet addon.
+- **Le recyclage se fait objet par objet, un clic chacun**, pour la même raison (`ActionConfirmButton`,
+  type `SalvageItem`).
+- En remplaçant « Inventory », l'aperçu d'objet de Carbine disparaît aussi, car il fait partie de cet addon.
 
 ## Test sans le jeu
 
@@ -81,5 +87,5 @@ python3 tools/smoke_test.py . apercu.html
 ```
 
 Charge NexBags contre une API client simulée avec des objets inventés, parcourt la recherche, le tri, les
-cadres, les options, la vente, la destruction, la division et le changement de langue (417 vérifications),
+cadres, les options, la vente, la destruction, le recyclage, la division et le changement de langue (509 vérifications),
 et écrit un aperçu HTML.

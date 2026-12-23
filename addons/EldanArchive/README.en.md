@@ -6,7 +6,7 @@ WildStar addon (client 16042, API 16) that brings everything worth knowing about
 
 The addon uses only the original WildStar client art and icons and is available in German, English and French (detected automatically).
 
-![Preview of the Eldan Archive item database (English)](docs/preview.en.png)
+![Preview of the Eldan Archive item database](docs/preview.en.png)
 
 *Preview drawn from the addon's own window layout and colours (not a screenshot); the item database with example rows; the 3D preview is a placeholder.*
 

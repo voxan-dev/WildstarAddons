@@ -5,7 +5,7 @@
 Player, target and target-of-target frames for the WildStar client **build 16042** (API 16) on
 the Bezgelor server. Replaces the Carbine addon "TargetFrame" (`<ReplaceAddon Name="TargetFrame"/>`).
 
-![Preview (English)](docs/preview.en.png)
+![Preview](docs/preview.en.png)
 
 *The image is drawn from the addon's colors and layout with made-up sample values; in game the client's fonts and graphics are used.*
 

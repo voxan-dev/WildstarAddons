@@ -6,7 +6,7 @@ small addons fills both lists. NexSuite bundles its tools as modules of a single
 
 **English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md) · [Migration plan (German)](docs/MIGRATION.de.md)
 
-![Preview of the NexSuite options window (English)](docs/preview.en.png)
+![Preview of the NexSuite options window](docs/preview.en.png)
 
 *Preview drawn from the addon's own window layout and colours (not a screenshot); the options window with the module list and the language button.*
 

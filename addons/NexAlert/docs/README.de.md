@@ -8,7 +8,7 @@ Gruppeneinladung, die Gruppensuche hat einen Platz für dich oder ein Bereitscha
 Ein auffälliges farbiges Banner im Spiel sagt dir, warum.
 Für den WildStar-Client **Build 16042** (API 16) auf dem Bezgelor-Server.
 
-![Vorschau von NexAlert](preview.de.png)
+![Vorschau von NexAlert](preview.en.png)
 
 *Vorschau aus Farben und Layout des Addons gezeichnet, kein Spielbild.*
 

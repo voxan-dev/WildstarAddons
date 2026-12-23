@@ -81,6 +81,18 @@ function W:SetValue(v) self.value = v end
 function W:GetValue() return self.value end
 -- ActionConfirmButton
 function W:SetActionData(eType, n) assert(self.cls == "ActionConfirmButton"); self.action = { eType, n } end
+function W:Enable(b) assert(type(b) == "boolean"); self.enabled = b end
+-- Echter Mausklick auf einen ActionConfirmButton: nur mit Aktionsdaten, sichtbar und nicht gesperrt.
+function W:CLICK()
+  assert(self.cls == "ActionConfirmButton")
+  if not self.action or not self.shown or self.enabled == false then return false end
+  table.insert(REQUESTED, self.action)
+  for _, ev in ipairs({ "SalvageItemRequested", "DeleteItemRequested" }) do
+    local fn = self.def.events[ev]
+    if fn then self.handler[fn](self.handler, self, self) end
+  end
+  return true
+end
 -- BagWindow
 function W:SetSort(b) assert(self.cls == "BagWindow"); self.sort = b end
 function W:SetItemSortComparer(fn) assert(self.cls == "BagWindow" and type(fn) == "function"); self.comparer = fn end
@@ -103,6 +115,7 @@ end }
 KEYS = { ctrl = false, alt = false, shift = false }
 LANGID = 2  -- client language: 1 en, 2 de, 3 fr
 EVENTS, SLASH, TIMERS, PRINTED, FIRED = {}, {}, {}, {}, {}
+REQUESTED = {}   -- ausgeloeste ActionConfirmButtons: { Typ, Wert }
 TOPLEVEL = {}
 Apollo = {
   RegisterAddon = function(addon) ADDON = addon end,
@@ -149,7 +162,8 @@ function ITEM(name, t)
   nNextId = nNextId + 1
   return setmetatable({ name = name, q = t.q or 2, fam = t.fam or 11, cat = t.cat or 1, catName = t.catName or "Misc",
     price = t.price, count = t.count or 1, equip = t.equip or false, id = nNextId, icon = "IconSprites:Icon_" .. nNextId,
-    priceType = t.priceType, slots = t.slots, candelete = t.candelete ~= false }, I)
+    priceType = t.priceType, slots = t.slots, candelete = t.candelete ~= false,
+    salvage = t.salvage or false, autosalvage = t.autosalvage or false, key = t.key or false }, I)
 end
 function I:GetName() return self.name end
 function I:GetItemQuality() return self.q end
@@ -164,6 +178,9 @@ function I:GetInventoryId() return self.id end
 function I:GetIcon() return self.icon end
 function I:GetEquippedItemForItemType() return nil end
 function I:CanDelete() return self.candelete end
+function I:CanSalvage() return self.salvage end
+function I:CanAutoSalvage() return self.autosalvage end
+function I:DoesSalvageRequireKey() return self.key end
 function I:GetBagSlots() return self.slots end
 
 BAGSLOTS = 96
@@ -190,8 +207,10 @@ for i, d in ipairs(tDefs) do INVENTORY[i] = { itemInBag = ITEM(d[1], d[2]), nBag
 
 PLAYER = { GetInventoryItems = function() return INVENTORY end }
 SOLD, SOLDJUNK = {}, 0
+SALVAGEKEYS = 2
 GameLib = {
   GetPlayerUnit = function() return PLAYER end,
+  SalvageKeyCount = function() return SALVAGEKEYS end,
   GetPlayerCurrency = function() return MONEY(12481203) end,
   CodeEnumInputMouse = { Left = 0, Right = 1 },
   CodeEnumAddonSaveLevel = { General = 1, Account = 2, Realm = 3, Character = 4 },

@@ -7,7 +7,7 @@ PENDING_DOC.obj[PENDING_DOC.fn](PENDING_DOC.obj)
 local B = ADDON
 L = B.L
 CHECK(L.title == "Taschen", "German strings picked")
-for _, ev in ipairs({ "ToggleInventory", "InterfaceMenu_ToggleInventory", "InvokeVendorWindow", "CloseVendorWindow", "UpdateInventory", "GenericEvent_SplitItemStack" }) do
+for _, ev in ipairs({ "ToggleInventory", "InterfaceMenu_ToggleInventory", "InvokeVendorWindow", "CloseVendorWindow", "UpdateInventory", "GenericEvent_SplitItemStack", "RequestSalvageAll", "SalvageKeyRequiresConfirm" }) do
   CHECK(EVENTS[ev] ~= nil, "event registered: " .. ev)
 end
 CHECK(SLASH.nb ~= nil, "slash /nb")
@@ -154,6 +154,106 @@ table.insert(INVENTORY, { itemInBag = ITEM("Shiny Gem", { q = 6, fam = 4, catNam
 FIRE("UpdateInventory")
 TICK()
 CHECK(B.tCells[21]:FindChild("EdgeT").bg == "ffff9a1f", "new orange item framed after update")
+
+-- Verwerten: Liste, Klick, Sperre gegen Doppelklick, Schluessel, Ereignisse, Sprachen
+do
+  local SALVAGE = GameLib.CodeEnumConfirmButtonType.SalvageItem
+  local wndBtn, S = W:FindChild("BtnSalvage"), B.wndSalvage
+  local list = S:FindChild("List")
+  CHECK(wndBtn.text == "Verwerten" and wndBtn.tooltip == L.salvageTip, "salvage button labelled")
+  local l1, t1, r1, b1 = wndBtn:Rect()
+  local l2, t2 = W:FindChild("BtnSellJunk"):Rect()
+  local _, _, r0 = W:FindChild("JunkText"):Rect()
+  CHECK(r0 <= l1 and r1 <= l2 and t1 == t2, "salvage button fits between junk text and sell button")
+  CHECK(wndBtn.bg == "ff1d2422", "salvage button dim without salvageable items")
+  B:OnSalvageClick(wndBtn, wndBtn)
+  CHECK(S:IsShown() and #list.children == 0 and S:FindChild("Empty").shown, "empty list says so")
+
+  local nBase = #INVENTORY
+  local function add(name, t) table.insert(INVENTORY, { itemInBag = ITEM(name, t), nBagSlot = 30 + #INVENTORY }); return INVENTORY[#INVENTORY].itemInBag end
+  local itBlue = add("Worn Greaves", { q = 4, salvage = true })
+  local itStack = add("Cloth Scraps", { q = 2, salvage = true, count = 3 })
+  add("Loot Bag", { q = 3, salvage = true, autosalvage = true })
+  local itKey = add("Sealed Cache", { q = 5, salvage = true, key = true })
+  FIRE("UpdateInventory")
+  TICK()
+  CHECK(wndBtn.bg == "ff1f4a3c", "salvage button bright with salvageable items")
+  CHECK(#list.children == 3 and S:FindChild("Title").text == "Verwerten (3)", "three rows, loot bag left out: " .. #list.children)
+  CHECK(not S:FindChild("Empty").shown, "empty text hidden")
+  local r = list.children
+  CHECK(r[1]:FindChild("Name").text == "Cloth Scraps" and r[2]:FindChild("Name").text == "Worn Greaves" and r[3]:FindChild("Name").text == "Sealed Cache", "worst quality first")
+  CHECK(r[2]:FindChild("Name").textcolor == "ff2f8bff" and r[1]:FindChild("Count").text == "×3" and r[2]:FindChild("Count").text == "", "quality color and count")
+  CHECK(r[2]:FindChild("Icon").sprite == itBlue.icon, "row icon")
+  CHECK(r[2].ao[2] == 34, "rows stacked")
+
+  -- Klick: SalvageItem mit Inventar-ID; Zeile gesperrt, bis der Server antwortet
+  local btnBlue = r[2]:FindChild("RowBtn")
+  CHECK(btnBlue:CLICK(), "row click goes through")
+  CHECK(#REQUESTED == 1 and REQUESTED[1][1] == SALVAGE and REQUESTED[1][2] == itBlue.id, "row click requests SalvageItem with the inventory id")
+  CHECK(not btnBlue:CLICK() and #REQUESTED == 1, "double click does nothing")
+  for i, s in ipairs(INVENTORY) do if s.itemInBag == itBlue then table.remove(INVENTORY, i) break end end
+  B.timerSalvage:Stop()
+  FIRE("UpdateInventory")
+  TICK()
+  CHECK(#list.children == 2 and list.children[2]:FindChild("Name").text == "Sealed Cache", "salvaged item leaves the list")
+  local keep = list.children[1]
+  FIRE("UpdateInventory")
+  TICK()
+  CHECK(list.children[1] == keep, "unchanged list is not rebuilt")
+  keep:FindChild("RowBtn"):CLICK()
+  CHECK(REQUESTED[2][2] == itStack.id, "stack row salvages the stack item")
+  TICK()
+  CHECK(list.children[1]:FindChild("RowBtn").enabled ~= false, "row usable again when the server does nothing")
+
+  -- Schluessel: Zeile selbst nicht scharf, Rueckfrage mit Knopf unter der Maus
+  local rowKey, K = list.children[2], B.wndSalvageKey
+  local hit = rowKey:FindChild("KeyHit")
+  CHECK(hit.shown and rowKey:FindChild("RowBtn").action == nil and rowKey:FindChild("Count").text == "Schlüssel", "key row is not armed")
+  CHECK(not list.children[1]:FindChild("KeyHit").shown, "normal row has no key catcher")
+  B:OnSalvageKeyClick(hit, hit, GameLib.CodeEnumInputMouse.Right)
+  CHECK(not K:IsShown(), "right click on key row does nothing")
+  B:OnSalvageKeyClick(hit, hit, GameLib.CodeEnumInputMouse.Left)
+  local kb = K:FindChild("SalvageBtn")
+  CHECK(K:IsShown() and K:FindChild("Text").text:find("Schlüssel: 2") ~= nil, "key question shows the key count")
+  local x1, y1, x2, y2 = kb:Rect()
+  CHECK(math.abs((x1 + x2) / 2 - 600) <= 1 and math.abs((y1 + y2) / 2 - 400) <= 1, "key button under the mouse")
+  CHECK(kb:CLICK() and REQUESTED[3][1] == SALVAGE and REQUESTED[3][2] == itKey.id and not K:IsShown(), "key button requests SalvageItem")
+  SALVAGEKEYS = 0
+  FIRE("SalvageKeyRequiresConfirm", itKey)
+  CHECK(K:IsShown() and not kb.shown and not kb:CLICK(), "no key: no salvage button")
+  B:OnSalvageKeyCancel(K, K)
+  SALVAGEKEYS = 1
+  FIRE("SalvageKeyRequiresConfirm", itKey)
+  CHECK(K:IsShown() and kb.shown and kb.action[2] == itKey.id, "client event opens the key question")
+
+  -- Sprachwechsel bei offenem Fenster
+  for strLang, tWant in pairs({ en = { "Salvage", "Key" }, fr = { "Recycler", "Clé" }, de = { "Verwerten", "Schlüssel" } }) do
+    B:SetLanguage(strLang)
+    CHECK(wndBtn.text == tWant[1] and S:FindChild("Title").text == tWant[1] .. " (2)", strLang .. ": button and title")
+    CHECK(S:FindChild("Hint").text == B.L.salvageHint and S:FindChild("Empty").text == B.L.salvageNone, strLang .. ": hint and empty text")
+    CHECK(kb.text == tWant[1] and list.children[2]:FindChild("Count").text == tWant[2], strLang .. ": key texts")
+  end
+  B:SetLanguage("auto")
+
+  -- Oeffnen: Knopf schaltet um, Ereignis und Befehle oeffnen, auch ohne Taschenfenster
+  B:OnSalvageClick(wndBtn, wndBtn)
+  CHECK(not S:IsShown(), "button closes again")
+  FIRE("RequestSalvageAll")
+  CHECK(S:IsShown() and #list.children == 2, "RequestSalvageAll opens the window")
+  W:Close()
+  CHECK(not S:IsShown(), "closes with the bags")
+  for _, strCmd in ipairs({ "salvage", "verwerten", "recycler" }) do
+    SLASH.nb[2][SLASH.nb[1]](SLASH.nb[2], "nb", strCmd)
+    CHECK(S:IsShown() and not W:IsShown(), "/nb " .. strCmd)
+    if strCmd ~= "recycler" then S:Close() end
+  end
+  while #INVENTORY > nBase do table.remove(INVENTORY) end
+  FIRE("UpdateInventory")
+  TICK()
+  CHECK(#list.children == 0 and S:FindChild("Empty").shown, "list follows bag changes while the bags are closed")
+  S:Close()
+  B:Open()
+end
 
 -- Speichern / Laden
 local tSave = B:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)

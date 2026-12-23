@@ -10,7 +10,7 @@
 Shows group and raid members on the **minimap** as dots in their class color instead of smiley
 icons. For the final WildStar client (API 16), e.g. on Bezgelor.
 
-![Preview (English)](docs/preview.en.png)
+![Preview](docs/preview.en.png)
 
 *The image is drawn from the addon's colors and layout: the minimap and dots are an illustration, the notice below it is the addon's own text.*
 

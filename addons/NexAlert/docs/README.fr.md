@@ -8,7 +8,7 @@ chuchote, vous recevez une invitation de groupe, votre recherche de groupe a tro
 vérification de préparation commence. Une bannière colorée bien visible en jeu vous indique pourquoi.
 Pour le client WildStar **build 16042** (API 16) sur le serveur Bezgelor.
 
-![Aperçu de NexAlert](preview.fr.png)
+![Aperçu de NexAlert](preview.en.png)
 
 *Aperçu dessiné à partir des couleurs et de la mise en page de l'addon, pas une capture du jeu.*
 

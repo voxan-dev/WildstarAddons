@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- NexBags: Hauptfenster (Kopf, Suche, natives Raster mit eigener Rahmen-Ebene, Taschenplaetze, Fusszeile),
-     Feld der Rahmen-Ebene, Optionen, Loeschen-Bestaetigung, Stapel teilen.
+     Feld der Rahmen-Ebene, Optionen, Loeschen-Bestaetigung, Stapel teilen, Verwerten.
      Flach wie NexMeter: BasicSprites:WhiteFill + BGColor. -->
 <Forms>
     <Form Class="Window" Name="BBWindow" LAnchorPoint="1" LAnchorOffset="-430" TAnchorPoint="1" TAnchorOffset="-660" RAnchorPoint="1" RAnchorOffset="-40" BAnchorPoint="1" BAnchorOffset="-120" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="f214161c" TextColor="white" Border="0" SwallowMouseClicks="1" Moveable="1" Sizable="1" Overlapped="1" Escapable="1" Visible="0" TooltipType="OnCursor">
@@ -70,7 +70,10 @@
         <Control Class="Window" Name="FooterLine" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="1" TAnchorOffset="-54" RAnchorPoint="1" RAnchorOffset="-8" BAnchorPoint="1" BAnchorOffset="-53" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff232a33" TextColor="white" IgnoreMouse="1"/>
         <Control Class="Window" Name="CashLabel" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-50" RAnchorPoint="0.4" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="-30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff6b7785" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
         <Control Class="CashWindow" Name="Cash" LAnchorPoint="0.3" LAnchorOffset="0" TAnchorPoint="1" TAnchorOffset="-50" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-30" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffdfe5ea" BGColor="white" DT_VCENTER="1" DT_RIGHT="1" SkipZeroes="1" IgnoreMouse="1"/>
-        <Control Class="Window" Name="JunkText" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-120" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor"/>
+        <Control Class="Window" Name="JunkText" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-196" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" TooltipType="OnCursor"/>
+        <Control Class="Window" Name="BtnSalvage" LAnchorPoint="1" LAnchorOffset="-192" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-120" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1d2422" TextColor="ff5f7a70" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnSalvageClick"/>
+        </Control>
         <Control Class="Window" Name="BtnSellJunk" LAnchorPoint="1" LAnchorOffset="-116" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff3a2424" TextColor="ffff9b8a" DT_VCENTER="1" DT_CENTER="1" TooltipType="OnCursor">
             <Event Name="MouseButtonDown" Function="OnSellJunkClick"/>
         </Control>
@@ -127,6 +130,46 @@
         </Control>
         <Control Class="Window" Name="SplitCancel" LAnchorPoint="0.5" LAnchorOffset="4" TAnchorPoint="1" TAnchorOffset="-28" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-6" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1d232b" TextColor="ffaeb8c3" DT_VCENTER="1" DT_CENTER="1">
             <Event Name="MouseButtonDown" Function="OnSplitCancel"/>
+        </Control>
+    </Form>
+
+    <!-- Verwerten: Liste aller verwertbaren Gegenstaende (Ersatz fuer Carbines ImprovedSalvage) -->
+    <Form Class="Window" Name="BBSalvage" LAnchorPoint="1" LAnchorOffset="-720" TAnchorPoint="1" TAnchorOffset="-460" RAnchorPoint="1" RAnchorOffset="-440" BAnchorPoint="1" BAnchorOffset="-120" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="f214161c" TextColor="white" Border="0" SwallowMouseClicks="1" Moveable="1" Overlapped="1" Escapable="1" Visible="0">
+        <Event Name="WindowClosed" Function="OnSalvageClosed"/>
+        <Control Class="Window" Name="HeadLine" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="30" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="31" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="14ffffff" TextColor="white" IgnoreMouse="1"/>
+        <Control Class="Window" Name="Title" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-28" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceMedium_BO" Text="" Template="Default" TextColor="ffffffff" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="BtnSalvageClose" LAnchorPoint="1" LAnchorOffset="-24" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-4" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="CRB_InterfaceMedium_BO" Text="×" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="MouseButtonDown" Function="OnSalvageClose"/>
+        </Control>
+        <Control Class="Window" Name="Hint" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="32" RAnchorPoint="1" RAnchorOffset="-8" BAnchorPoint="0" BAnchorOffset="52" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
+        <Control Class="Window" Name="List" LAnchorPoint="0" LAnchorOffset="8" TAnchorPoint="0" TAnchorOffset="54" RAnchorPoint="1" RAnchorOffset="-4" BAnchorPoint="1" BAnchorOffset="-8" RelativeToClient="1" Font="Default" Text="" Template="CRB_Scroll_HoloSmall" VScroll="1" HScroll="0" AutoHideScroll="1" BGColor="white" TextColor="white"/>
+        <Control Class="Window" Name="Empty" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="54" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="0" BAnchorOffset="110" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_CENTER="1" DT_WORDBREAK="1" IgnoreMouse="1"/>
+    </Form>
+
+    <!-- Eine Zeile der Verwerten-Liste. Die ganze Zeile ist ein ActionConfirmButton (nur er darf verwerten).
+         KeyHit liegt darueber und ist nur sichtbar, wenn das Verwerten einen Schluessel verbraucht. -->
+    <Form Class="Window" Name="BBSalvageRow" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="0" BAnchorOffset="34" RelativeToClient="1" Font="Default" Text="" Template="Default" BGColor="white" TextColor="white">
+        <Control Class="ActionConfirmButton" Name="RowBtn" ButtonType="PushButton" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="-2" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1d232b" TextColor="white" TooltipType="OnCursor">
+            <Event Name="SalvageItemRequested" Function="OnSalvageRequested"/>
+            <Event Name="GenerateTooltip" Function="OnSalvageTooltip"/>
+            <Control Class="Window" Name="Icon" LAnchorPoint="0" LAnchorOffset="2" TAnchorPoint="0" TAnchorOffset="2" RAnchorPoint="0" RAnchorOffset="30" BAnchorPoint="0" BAnchorOffset="30" RelativeToClient="1" Font="Default" Text="" Template="Default" Picture="1" BGColor="white" TextColor="white" IgnoreMouse="1"/>
+            <Control Class="Window" Name="Name" LAnchorPoint="0" LAnchorOffset="36" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-64" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffe8ecef" BGColor="white" DT_VCENTER="1" IgnoreMouse="1"/>
+            <Control Class="Window" Name="Count" LAnchorPoint="1" LAnchorOffset="-62" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="-6" BAnchorPoint="1" BAnchorOffset="0" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ff8a96a3" BGColor="white" DT_VCENTER="1" DT_RIGHT="1" IgnoreMouse="1"/>
+        </Control>
+        <Control Class="Window" Name="KeyHit" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="1" RAnchorOffset="0" BAnchorPoint="1" BAnchorOffset="-2" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="00000000" TextColor="white" Visible="0" TooltipType="OnCursor">
+            <Event Name="MouseButtonDown" Function="OnSalvageKeyClick"/>
+            <Event Name="GenerateTooltip" Function="OnSalvageTooltip"/>
+        </Control>
+    </Form>
+
+    <!-- Verwerten mit Schluessel bestaetigen (Aufbau wie BBDelete) -->
+    <Form Class="Window" Name="BBSalvageKey" LAnchorPoint="0" LAnchorOffset="0" TAnchorPoint="0" TAnchorOffset="0" RAnchorPoint="0" RAnchorOffset="280" BAnchorPoint="0" BAnchorOffset="84" RelativeToClient="1" Font="Default" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="f8121519" TextColor="white" Border="0" SwallowMouseClicks="1" Overlapped="1" Escapable="1" Visible="0">
+        <Control Class="Window" Name="Text" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="0" TAnchorOffset="6" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="0" BAnchorOffset="44" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" TextColor="ffe8ecef" BGColor="white" DT_VCENTER="1" DT_CENTER="1" DT_WORDBREAK="1" IgnoreMouse="1"/>
+        <Control Class="ActionConfirmButton" Name="SalvageBtn" ButtonType="PushButton" LAnchorPoint="0" LAnchorOffset="10" TAnchorPoint="1" TAnchorOffset="-34" RAnchorPoint="0" RAnchorOffset="136" BAnchorPoint="1" BAnchorOffset="-8" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1f4a3c" TextColor="ffbff5e3" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="SalvageItemRequested" Function="OnSalvageKeyConfirm"/>
+        </Control>
+        <Control Class="Window" Name="CancelBtn" LAnchorPoint="0" LAnchorOffset="144" TAnchorPoint="1" TAnchorOffset="-34" RAnchorPoint="1" RAnchorOffset="-10" BAnchorPoint="1" BAnchorOffset="-8" RelativeToClient="1" Font="CRB_InterfaceSmall" Text="" Template="Default" Sprite="BasicSprites:WhiteFill" Picture="1" BGColor="ff1d232b" TextColor="ffaeb8c3" DT_VCENTER="1" DT_CENTER="1">
+            <Event Name="MouseButtonDown" Function="OnSalvageKeyCancel"/>
         </Control>
     </Form>
 </Forms>

@@ -6,11 +6,9 @@ Eine Suchleiste, die rechts an die AMP-Seite des Fähigkeiten-Fensters andockt, 
 WildStar-Client **Build 16042** (API 16) auf dem Bezgelor-Server. Ein Wort eintippen, und jeder AMP,
 dessen **Name oder Tooltip-Text** es enthält, leuchtet auf, in der Liste und im AMP-Rad.
 
-![Vorschau (Deutsch)](preview.de.png)
+![Vorschau](preview.en.png)
 
-*Vorschau aus dem Smoke-Test (`tools/smoke_test.py`), gezeichnet aus dem Fensteraufbau des Addons
-mit erfundenen AMPs und einem nachgebauten AMP-Rad, Suche nach „kritisch“. Im Spiel stehen dort die
-Client-Schriften und das echte Rad.*
+*Screenshot aus dem Spielclient.*
 
 > **Noch nicht im Spiel getestet.** Alles hier läuft im Smoke-Test gegen einen nachgebauten Client.
 

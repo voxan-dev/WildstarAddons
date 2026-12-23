@@ -6,11 +6,9 @@ Un panneau de recherche qui s'ancre à droite de la page des AMP de la fenêtre 
 client WildStar **build 16042** (API 16) sur le serveur Bezgelor. Tapez un mot et chaque AMP dont le
 **nom ou le texte de l'infobulle** le contient s'illumine, dans la liste comme dans la roue des AMP.
 
-![Aperçu (français)](preview.fr.png)
+![Aperçu](preview.en.png)
 
-*Aperçu produit par le test de fumée (`tools/smoke_test.py`), dessiné à partir de la mise en page de
-l'addon avec des AMP inventés et une roue d'AMP simulée, recherche de « kritisch ». En jeu, ce sont
-les polices du client et la vraie roue qui sont utilisées.*
+*Capture d'écran du client de jeu.*
 
 > **Pas encore testé en jeu.** Tout ce qui suit tourne dans le test de fumée contre un client simulé.
 

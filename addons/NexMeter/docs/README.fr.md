@@ -5,7 +5,7 @@
 Compteur sobre et plat pour le client WildStar **build 16042** (API 16) sur le serveur
 Bezgelor : barres aux couleurs des classes, pas de cadres lourds, taille et position libres.
 
-![Aperçu](preview.fr.png) ![Vues graphiques](preview-grafik.fr.png)
+![Aperçu](preview.en.png) ![Vues graphiques](preview-grafik.en.png)
 
 *Aperçus générés par le test smoke (`tools/smoke_test.py`) à partir de la disposition des fenêtres
 de l'addon, avec des noms et des chiffres inventés ; en jeu, les polices du client s'y ajoutent.*

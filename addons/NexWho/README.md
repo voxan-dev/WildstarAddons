@@ -8,10 +8,6 @@
 Filterable list of online players for the WildStar client **build 16042** on the Bezgelor
 server emulator. Shows level, class, guild, status and current location.
 
-![Preview of NexWho](docs/preview.en.png)
-
-*Preview drawn from the addon's own window layout and colors with made-up entries. In game the client's fonts, sprites and item icons are used.*
-
 ## Features
 
 - **Scan server**: queries all online players with several `/who` searches
