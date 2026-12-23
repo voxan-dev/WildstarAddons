@@ -7,7 +7,7 @@ Une seule fenêtre pour les commandes qu'un MJ tape toute la journée sur le ser
 rapides, destinations de téléportation mémorisées, positions enregistrées (« locs ») à copier-coller
 et objets par ID ou par commandes Datacube collées.
 
-![Aperçu](preview.png)
+![Aperçu de NexAdmin](preview.fr.png)
 
 *Aperçu dessiné à partir de la mise en page de la fenêtre de l'addon, avec des entrées inventées.
 En jeu, ce sont les polices, les graphismes et les icônes d'objets du client qui sont utilisés.*

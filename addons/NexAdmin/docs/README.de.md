@@ -7,7 +7,7 @@ Ein Fenster für die Befehle, die ein GM auf dem Bezgelor-Server ständig tippt 
 Teleport-Ziele, gespeicherte Positionen (Locs) zum Kopieren und Items per ID oder eingefügten
 Datacube-Befehlen.
 
-![Vorschau](preview.png)
+![Vorschau von NexAdmin](preview.de.png)
 
 *Vorschau aus dem Fenster-Layout des Addons mit ausgedachten Einträgen. Im Spiel nutzt es die
 Schriften, Grafiken und Item-Icons des Clients.*

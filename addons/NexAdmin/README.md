@@ -6,7 +6,7 @@ One window for the commands a GM types all day on the Bezgelor server (client **
 API 16): god mode, damage to your target in four steps, quick buttons, saved teleport targets,
 saved positions (locs) to copy and paste, and items by ID or pasted Datacube commands.
 
-![Preview](docs/preview.png)
+![Preview of NexAdmin](docs/preview.en.png)
 
 *Preview drawn from the addon's own window layout with made-up entries. In game the client's
 fonts, sprites and item icons are used.*
