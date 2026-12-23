@@ -3,6 +3,9 @@
 # Loads NexAdmin against mocked Apollo/window APIs, clicks through every page and checks the
 # commands it sends (god mode, damage tiers, quick buttons, teleports, items, the command queue),
 # the loc formats, the clipboard text, saving and restoring, and that every XML event has a handler.
+# Languages: client detection (en/de/fr), identical keys and placeholders in all three tables, the
+# /nza lang override, the language button, saving, and building the window in every language.
+# The main run uses German (the original texts); the language section at the end covers the rest.
 import os, sys, xml.etree.ElementTree as ET
 import lupa.lua51 as lupa51
 
@@ -87,7 +90,10 @@ function FIRE(w, ev)
 end
 function CLICK(w) FIRE(w, "ButtonSignal") end
 
+LANGID, CANCEL = 2, nil   -- what the mocked client reports: locale.languageId and CRB_Cancel
 Apollo = {
+  GetConsoleVariable = function() return LANGID end,
+  GetString = function() return CANCEL end,
   RegisterAddon = function(a) ADDON = a end,
   RegisterSlashCommand = function(c, f, o) slash[c] = { f, o } end,
   RegisterEventHandler = function() end,
@@ -130,6 +136,7 @@ Item = { GetDataFromId = function(id)
            GetItemQuality = function() return 4 end } end }
 '''
 lua.execute(MOCK)
+lua.execute(open(os.path.join(root, 'Locale.lua'), encoding='utf-8').read())
 src = open(os.path.join(root, 'NexAdmin.lua'), encoding='utf-8').read()
 lua.execute(src)
 
@@ -333,7 +340,149 @@ B:OnRestore(3, { nLocFmt = 99, nPage = "x" }); CHECK(B.nLocFmt == 1 and B.nPage 
 -- slash toggles
 A:OnSlash("nza", ""); CHECK(not W:IsShown(), "/nza closes")
 '''
+
+LANG = r'''
+local A = ADDON
+local Loc = NexAdminLocale
+local W = A.wndMain
+local function last() return SENT[#SENT] end
+local function said() return SAID[#SAID] end
+
+-- same keys and same placeholders in en, de and fr
+local function placeholders(str)
+  local t = {}
+  for p in string.gmatch((string.gsub(str, "%%%%", "")), "%%[%-%d%.]*%a") do t[#t + 1] = p end
+  return table.concat(t, " ")
+end
+local nKeys = 0
+for k, v in pairs(Loc.tStrings.en) do
+  nKeys = nKeys + 1
+  for _, lg in ipairs({ "de", "fr" }) do
+    local o = Loc.tStrings[lg][k]
+    CHECK(type(o) == "string" and o ~= "", lg .. " has key " .. k)
+    if type(o) == "string" then CHECK(placeholders(o) == placeholders(v), lg .. " placeholders of " .. k) end
+  end
+end
+for _, lg in ipairs({ "de", "fr" }) do
+  for k in pairs(Loc.tStrings[lg]) do CHECK(Loc.tStrings.en[k] ~= nil, lg .. " has no extra key " .. k) end
+end
+CHECK(nKeys > 100, "locale tables are filled")
+CHECK(Loc.tStrings.fr.TabAdmin ~= Loc.tStrings.en.TabAdmin and Loc.tStrings.fr.GodOff ~= Loc.tStrings.de.GodOff, "fr differs from en and de")
+
+-- detection: console variable first, then the text of CRB_Cancel, otherwise English
+LANGID, CANCEL = 1, nil; CHECK(Loc.Detect() == "en", "detect en")
+LANGID, CANCEL = 2, nil; CHECK(Loc.Detect() == "de", "detect de")
+LANGID, CANCEL = 3, nil; CHECK(Loc.Detect() == "fr", "detect fr")
+LANGID, CANCEL = nil, "Annuler"; CHECK(Loc.Detect() == "fr", "detect fr by CRB_Cancel")
+LANGID, CANCEL = nil, "Abbrechen"; CHECK(Loc.Detect() == "de", "detect de by CRB_Cancel")
+LANGID, CANCEL = nil, "Cancel"; CHECK(Loc.Detect() == "en", "detect en by CRB_Cancel")
+LANGID, CANCEL = nil, nil; CHECK(Loc.Detect() == "en", "detect falls back to en")
+LANGID, CANCEL = 7, nil; CHECK(Loc.Detect() == "en", "unknown language id -> en")
+LANGID, CANCEL = 2, nil
+
+A.bGod = false; A:UpdateGod()   -- the main run leaves god mode on
+local function tabText() return W:FindChild("TabAdmin"):FindChild("Btn"):GetText() end
+CHECK(A.strLangSetting == "auto" and tabText() == "KONTROLLE", "default auto follows the client (de)")
+CHECK(W:FindChild("BtnLang"):GetText() == "Sprache: auto", "language button in de: " .. W:FindChild("BtnLang"):GetText())
+
+-- original German texts stay (tooltips of the damage buttons are formatted from the key)
+CHECK(W:FindChild("Dmg1"):FindChild("Btn").tip == "/c script damage 1: dein Ziel verliert 1 % seiner maximalen HP (von dir, mit Kill-Credit).", "de damage tip unchanged")
+CHECK(W:FindChild("GodPanel"):FindChild("State"):GetText() == "AUS – klick zum Einschalten", "de god text unchanged")
+
+-- /nza lang
+A:OnSlash("nza", "lang fr")
+CHECK(A.strLangSetting == "fr" and tabText() == "CONTRÔLE", "lang fr switches the open window")
+CHECK(string.find(said(), "fr", 1, true), "lang fr is confirmed: " .. tostring(said()))
+CHECK(W:FindChild("BtnLang"):GetText() == "Langue : FR", "language button in fr: " .. W:FindChild("BtnLang"):GetText())
+CHECK(W:FindChild("Status"):GetText() == "Prêt.", "status in fr")
+CHECK(W:FindChild("GodPanel"):FindChild("State"):GetText() == "DÉSACTIVÉ – cliquez pour activer", "god state in fr")
+CHECK(W:FindChild("Dmg100"):FindChild("Word"):GetText() == "K.O." and W:FindChild("Dmg10"):FindChild("Btn").tip:find("votre cible perd 10 %%"), "damage tip in fr")
+CHECK(W:FindChild("QuickGrid").children[1]:FindChild("Label"):GetText() == "Ressusciter", "quick label in fr")
+CHECK(W:FindChild("InstList").children[1]:FindChild("Info"):GetText() == "Expédition  ·  Monde 1232", "instance info in fr")
+CHECK(W:FindChild("ZoneQuickGrid").children[1]:FindChild("Btn").tip:find("/c teleport transmat Thayd", 1, true), "zone tip keeps the command")
+-- the GM commands themselves are not translated
+local n = #SENT
+CLICK(W:FindChild("QuickGrid").children[1]:FindChild("Btn")); CHECK(last() == "/c death revive", "command stays English in fr: " .. tostring(last()))
+CLICK(W:FindChild("GodPanel"):FindChild("BtnGod")); CHECK(last() == "/c death god on", "god command in fr")
+CHECK(W:FindChild("Status"):GetText() == "Envoyé : /c death god on", "sent status in fr: " .. W:FindChild("Status"):GetText())
+CLICK(W:FindChild("GodPanel"):FindChild("BtnGod"))
+
+A:OnSlash("nza", "lang en")
+CHECK(A.strLangSetting == "en" and tabText() == "CONTROL", "lang en")
+CHECK(W:FindChild("Dmg1"):FindChild("Btn").tip == "/c script damage 1: your target loses 1 % of its maximum HP (dealt by you, with kill credit).", "en damage tip")
+A:OnSlash("nza", "lang"); CHECK(A.strLangSetting == "en" and string.find(said(), "en", 1, true), "lang without argument shows the language")
+A:OnSlash("nza", "lang xx"); CHECK(A.strLangSetting == "en" and string.find(said(), "Usage", 1, true), "bad language ignored, usage shown: " .. tostring(said()))
+A:OnSlash("nza", "lang auto"); LANGID = 3
+A:OnSlash("nza", "lang auto"); CHECK(A.strLangSetting == "auto" and tabText() == "CONTRÔLE", "auto follows a French client")
+CHECK(string.find(said(), "auto", 1, true) and string.find(said(), "fr", 1, true), "auto shows the detected language: " .. tostring(said()))
+LANGID = 2
+A:OnSlash("nza", "lang auto"); CHECK(tabText() == "KONTROLLE", "auto follows a German client again")
+A:OnSlash("nza", "lang DE"); CHECK(A.strLangSetting == "de", "language argument is case-insensitive")
+
+-- language button cycles auto -> de -> en -> fr -> auto
+A.strLangSetting = "auto"
+local seq = {}
+for i = 1, 4 do CLICK(W:FindChild("BtnLang")); seq[#seq + 1] = A.strLangSetting end
+CHECK(table.concat(seq, ",") == "de,en,fr,auto", "button cycle: " .. table.concat(seq, ","))
+
+-- the window is re-labelled with filled lists too
+A.strLangSetting = "de"; A:Relabel()
+W:FindChild("TeleName"):SetText("Bank"); CLICK(W:FindChild("HereCell"):FindChild("Btn"))
+CLICK(W:FindChild("AddCell"):FindChild("Btn"))
+W:FindChild("Input"):SetText("/c item add 1 2"); CLICK(W:FindChild("BtnRead"))
+CLICK(W:FindChild("ItemList").children[1]:FindChild("BtnGet"))
+W:FindChild("CmdInput"):SetText("death revive\nscript where"); CLICK(W:FindChild("BtnCmdRead"))
+CHECK(W:FindChild("ItemList").children[1]:FindChild("BtnGet"):GetText() == "Geholt", "item row de")
+A:OnSlash("nza", "lang fr")
+CHECK(W:FindChild("ItemList").children[1]:FindChild("BtnGet"):GetText() == "Obtenu", "item row relabelled in fr")
+CHECK(W:FindChild("TeleList").children[1]:FindChild("GoCell"):FindChild("Label"):GetText() == "Y aller !", "tele row relabelled in fr")
+CHECK(W:FindChild("LocList").children[1]:FindChild("BtnCopy"):GetText() == "Copier", "loc row relabelled in fr")
+CHECK(W:FindChild("PageCmds"):FindChild("CmdCurrent"):GetText() == "Prochaine :  death revive", "command list relabelled in fr: " .. W:FindChild("PageCmds"):FindChild("CmdCurrent"):GetText())
+CHECK(string.find(W:FindChild("TeleList").children[1]:FindChild("Coords"):GetText(), "Monde 426", 1, true), "tele coords in fr")
+
+-- save / restore of the language, old saves without it, junk
+local sv = A:OnSave(3)
+CHECK(sv.strLang == "fr", "language saved")
+local B = getmetatable(A).__index:new()
+CHECK(B.strLangSetting == "auto", "new instance starts on auto")
+B:OnRestore(3, sv); CHECK(B.strLangSetting == "fr", "language restored")
+B:OnRestore(3, { nVersion = 1, tTele = {}, tLocs = {}, nLocFmt = 1, bBang = false, nPage = 1 })
+CHECK(B.strLangSetting == "auto", "old save without language -> auto")
+B:OnRestore(3, { strLang = "xx" }); CHECK(B.strLangSetting == "auto", "junk language -> auto")
+B:OnRestore(3, { strLang = 5 }); CHECK(B.strLangSetting == "auto", "non-string language -> auto")
+B:OnRestore(3, { strLang = "en" }); CHECK(B.strLangSetting == "en", "restore en")
+
+-- build the window from scratch in every language, click through the pages, no errors
+local KEYS = {}
+for k in pairs(Loc.tStrings.en) do KEYS[k] = true end
+local function walkText(w, found)
+  if KEYS[w.text] and #w.text > 8 then found[#found + 1] = w.name .. "=" .. w.text end
+  for _, c in ipairs(w.children) do walkText(c, found) end
+end
+for _, lg in ipairs({ "de", "en", "fr" }) do
+  local C2 = getmetatable(A).__index:new()
+  C2.strLangSetting = lg
+  local ok, err = pcall(function()
+    C2:OnLoad(); C2:OnDocLoaded()
+    C2.wndMain:Invoke()
+    for i = 1, 6 do C2:ShowPage(i) end
+    C2:OnLocAdd(); C2:OnTeleHere(); C2:RedrawItems(); C2:RedrawCmds()
+    C2:SetLanguageSetting("auto")
+    C2:SetLanguageSetting(lg)
+  end)
+  CHECK(ok, "window builds in " .. lg .. ": " .. tostring(err))
+  if ok then
+    local found = {}
+    walkText(C2.wndMain, found)
+    CHECK(#found == 0, "no raw key left as text in " .. lg .. ": " .. table.concat(found, ", "))
+    CHECK(C2.wndMain:FindChild("TabAdmin"):FindChild("Btn"):GetText() == Loc.tStrings[lg].TabAdmin, "tab text in " .. lg)
+    CHECK(C2.wndMain:FindChild("BtnMode"):GetText() == Loc.tStrings[lg].ModeSlash, "mode button in " .. lg)
+    CHECK(C2.wndMain:FindChild("InstList").children[1]:FindChild("BtnNormal"):GetText() == Loc.tStrings[lg].InstEnter, "instance row in " .. lg)
+  end
+end
+'''
 lua.execute(TEST)
+lua.execute(LANG)
 g = lua.globals()
 print(f"{g.CHECKS} checks, {g.ERRORS} errors")
 sys.exit(1 if g.ERRORS else 0)

@@ -24,6 +24,8 @@ require "Item"
 
 local NexAdmin = {}
 
+local Locale = NexAdminLocale   -- Locale.lua steht in der toc.xml vor diesem Skript
+
 local VERSION = "1.2.0"
 local TICK = 0.6          -- Sekunden zwischen zwei Befehlen bei "Alle holen"
 local MAX_ITEMS = 100     -- mehr nimmt "Lesen" nicht auf
@@ -40,6 +42,23 @@ local C = {
 -- Farben der Qualitaetsstufen 1-7 (Inferior .. Artifact)
 local QUALITY = { "ff9d9d9d", "ffffffff", "ff00e632", "ff0098ff", "ffa335ee", "ffff8000", "ffff3399" }
 
+-- Aktive Sprache. Standard Englisch, bis ApplyLanguageSetting() die richtige wählt.
+local tL = Locale.tStrings.en
+local strLang = "en"
+
+local function SetLanguage(str)
+	if not Locale.tStrings[str] then str = "en" end
+	strLang = str
+	tL = Locale.tStrings[str]
+end
+
+-- Text zu einem Schlüssel; fehlt er in der Sprache, gilt Englisch, sonst der Schlüssel selbst.
+local function L(strKey, ...)
+	local str = tL[strKey] or Locale.tStrings.en[strKey] or strKey
+	if select("#", ...) > 0 then return string.format(str, ...) end
+	return str
+end
+
 -- Seiten: Reiter-Name -> Seite
 local PAGES = {
 	{ tab = "TabAdmin", page = "PageAdmin" },
@@ -50,17 +69,18 @@ local PAGES = {
 	{ tab = "TabCmds",  page = "PageCmds" },
 }
 
--- Schnellbefehle (nur Befehle, die es in Bezgelor gibt; Text ohne "/c")
+-- Schnellbefehle (nur Befehle, die es in Bezgelor gibt; Text ohne "/c").
+-- Beschriftung und Tooltip stehen in Locale.lua als Quick<i> und QuickTip<i>.
 local QUICK = {
-	{ label = "Wiederbeleben",       cmd = "death revive",        color = C.lim, tip = "/c death revive: dich selbst wiederbeleben" },
-	{ label = "Ziel unterbrechen",   cmd = "script interrupt",    color = C.yel, tip = "/c script interrupt: Zauber des Ziels bricht ab, als ginge ein Interrupt durch" },
-	{ label = "Ziel töten + Beute",  cmd = "loot pinata kill",    color = C.red, tip = "/c loot pinata kill: Ziel stirbt durch GM-Schaden, normale Beute fällt" },
-	{ label = "Wo bin ich?",         cmd = "script where",        color = C.cya, tip = "/c script where: deine Position, wie der Server sie hat" },
-	{ label = "Stufe 50",            cmd = "character level 50",  color = C.vio, tip = "/c character level 50" },
-	{ label = "+1 Platin",           cmd = "currency character add credits 1000000", color = C.ora, tip = "/c currency character add credits 1000000 (Betrag in Kupfer)" },
-	{ label = "Absitzen",            cmd = "mount dismount",      color = C.mag, tip = "/c mount dismount" },
-	{ label = "Instanz verlassen",   cmd = "instance leave",      color = C.cya, tip = "/c instance leave" },
-	{ label = "Todesregeln",         cmd = "death status",        color = C.grey, tip = "/c death status" },
+	{ cmd = "death revive",        color = C.lim },
+	{ cmd = "script interrupt",    color = C.yel },
+	{ cmd = "loot pinata kill",    color = C.red },
+	{ cmd = "script where",        color = C.cya },
+	{ cmd = "character level 50",  color = C.vio },
+	{ cmd = "currency character add credits 1000000", color = C.ora },
+	{ cmd = "mount dismount",      color = C.mag },
+	{ cmd = "instance leave",      color = C.cya },
+	{ cmd = "death status",        color = C.grey },
 }
 
 -- Hauptstaedte/Gebiete: Schnellzugriff auf echte, im Spiel benannte Transmat-Terminals
@@ -69,10 +89,10 @@ local QUICK = {
 -- (voxan-dev/bezgelor); Illium (Dominion-Hauptstadt) ist nicht im Repo belegt, aber ein
 -- falscher Name schlaegt nur harmlos fehl ("No Transmat Terminal called ...").
 local ZONES = {
-	{ label = "Thayd (Exile)",      name = "Thayd",    tip = "Exile-Hauptstadt, Algoroc. Bestätigt im Server-Code." },
-	{ label = "Illium (Dominion)",  name = "Illium",   tip = "Dominion-Hauptstadt, Deradune. Name nicht im Repo belegt – schlägt notfalls nur fehl." },
-	{ label = "Gallow, Algoroc",    name = "Gallow",   tip = "Bestätigt im Server-Code." },
-	{ label = "Skywatch",           name = "Skywatch", tip = "Bestätigt im Server-Code." },
+	{ name = "Thayd" },     -- Beschriftung und Tooltip: Zone<i>, ZoneTip<i> in Locale.lua
+	{ name = "Illium" },
+	{ name = "Gallow" },
+	{ name = "Skywatch" },
 }
 
 -- Instanzen: Expeditionen, Dungeons, Abenteuer, Raids mit ihrer Welt-ID, aus
@@ -95,12 +115,12 @@ local INSTANCES = {
 	{ kind = "Dungeon", name = "Ruins of Kel Voreth",                  world = 1336 },
 	{ kind = "Dungeon", name = "Protogames Academy",                   world = 3173 },
 	{ kind = "Dungeon", name = "Ultimate Protogames",                  world = 2980 },
-	{ kind = "Abenteuer", name = "The Malgrave Trail",                 world = 1181 },
-	{ kind = "Abenteuer", name = "The Hycrest Insurrection",           world = 1149 },
-	{ kind = "Abenteuer", name = "Crimelords of Whitevale",            world = 1323 },
-	{ kind = "Abenteuer", name = "The Siege of Tempest Refuge",        world = 1233 },
-	{ kind = "Abenteuer", name = "War of the Wilds",                   world = 1393 },
-	{ kind = "Abenteuer", name = "Bay of Betrayal",                    world = 3176 },
+	{ kind = "Adventure", name = "The Malgrave Trail",                 world = 1181 },
+	{ kind = "Adventure", name = "The Hycrest Insurrection",           world = 1149 },
+	{ kind = "Adventure", name = "Crimelords of Whitevale",            world = 1323 },
+	{ kind = "Adventure", name = "The Siege of Tempest Refuge",        world = 1233 },
+	{ kind = "Adventure", name = "War of the Wilds",                   world = 1393 },
+	{ kind = "Adventure", name = "Bay of Betrayal",                    world = 3176 },
 	{ kind = "Raid", name = "Genetic Archives",                        world = 1462 },
 	{ kind = "Raid", name = "Datascape",                               world = 1333 },
 	{ kind = "Raid", name = "Redmoon Terror",                          world = 3032 },
@@ -219,6 +239,7 @@ function NexAdmin:new(o)
 	o.bBang = false
 	o.bGod = false     -- was wir zuletzt geschickt haben (der Server beendet es beim Ausloggen)
 	o.nPage = 1
+	o.strLangSetting = "auto"   -- "auto" (Client-Sprache), "de", "en" oder "fr"
 	return o
 end
 
@@ -226,7 +247,17 @@ function NexAdmin:Init()
 	Apollo.RegisterAddon(self, false, "", {})
 end
 
+-- Wählt die Sprache aus der Einstellung (auto = Sprache des Clients).
+function NexAdmin:ApplyLanguageSetting()
+	if self.strLangSetting == "auto" or not Locale.tStrings[self.strLangSetting] then
+		SetLanguage(Locale.Detect())
+	else
+		SetLanguage(self.strLangSetting)
+	end
+end
+
 function NexAdmin:OnLoad()
+	self:ApplyLanguageSetting()
 	self.xmlDoc = XmlDoc.CreateFromFile("NexAdmin.xml")
 	self.xmlDoc:RegisterCallback("OnDocLoaded", self)
 end
@@ -235,7 +266,7 @@ function NexAdmin:OnDocLoaded()
 	if not self.xmlDoc or not self.xmlDoc:IsLoaded() then return end
 	self.wndMain = Apollo.LoadForm(self.xmlDoc, "BAMain", nil, self)
 	if not self.wndMain then
-		Print("NexAdmin: Fenster konnte nicht geladen werden.")
+		Print("NexAdmin: " .. L("LoadFail"))
 		return
 	end
 	self.wndMain:Show(false, true)
@@ -247,6 +278,8 @@ function NexAdmin:OnDocLoaded()
 	for _, pct in ipairs(tPct) do
 		self.wndMain:FindChild("Dmg" .. pct):FindChild("Btn"):SetData(pct)
 	end
+	self:ApplyLanguageSetting()
+	self:ApplyTexts()
 	self:BuildQuick()
 	self:BuildZoneQuick()
 	self:BuildInstances()
@@ -278,7 +311,7 @@ end
 function NexAdmin:OnSave(eLevel)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Account then return nil end
 	return { nVersion = 1, tTele = self.tTele, tLocs = self.tLocs, nLocFmt = self.nLocFmt,
-		bBang = self.bBang, nPage = self.nPage }
+		bBang = self.bBang, nPage = self.nPage, strLang = self.strLangSetting }
 end
 
 function NexAdmin:OnRestore(eLevel, t)
@@ -288,6 +321,14 @@ function NexAdmin:OnRestore(eLevel, t)
 	self.nLocFmt = LOC_FORMATS[t.nLocFmt] and t.nLocFmt or 1
 	self.bBang = t.bBang == true
 	self.nPage = PAGES[t.nPage] and t.nPage or 1
+	-- alte Speicherstände haben keine Sprache: dann bleibt es bei "auto"
+	if t.strLang == "auto" or (type(t.strLang) == "string" and Locale.tStrings[t.strLang]) then
+		self.strLangSetting = t.strLang
+	else
+		self.strLangSetting = "auto"
+	end
+	self:ApplyLanguageSetting()
+	if self.wndMain then self:Relabel() end
 end
 
 -----------------------------------------------------------------------------------------------
@@ -295,9 +336,22 @@ end
 -----------------------------------------------------------------------------------------------
 function NexAdmin:OnSlash(strCmd, strArg)
 	local arg = string.lower(Trim(strArg))
-	if arg == "bang" then
+	local strLangArg = string.match(arg, "^lang%s*(%a*)$") or string.match(arg, "^sprache%s*(%a*)$")
+		or string.match(arg, "^langue%s*(%a*)$")
+	if strLangArg then
+		if strLangArg == "" then
+			-- ohne Argument: aktuelle Sprache zeigen
+		elseif strLangArg == "auto" or Locale.tStrings[strLangArg] then
+			self:SetLanguageSetting(strLangArg)
+		else
+			Print("NexAdmin: " .. L("PrLangUsage"))
+			return
+		end
+		Print("NexAdmin: " .. L("PrLang", self.strLangSetting == "auto" and ("auto → " .. strLang) or strLang))
+		return
+	elseif arg == "bang" then
 		self:OnModeToggle()
-		Print("NexAdmin: Befehle gehen jetzt als " .. (self.bBang and "\"!...\" in den Sagen-Kanal." or "\"/c ...\"."))
+		Print("NexAdmin: " .. L(self.bBang and "PrModeBang" or "PrModeSlash"))
 		return
 	elseif arg == "loc" then
 		self:OnLocAdd()
@@ -342,6 +396,159 @@ function NexAdmin:SetStatus(str, color)
 end
 
 -----------------------------------------------------------------------------------------------
+-- Sprache: alle festen Texte des Fensters werden zur Laufzeit aus Locale.lua gesetzt
+-----------------------------------------------------------------------------------------------
+-- { Pfad der Fenster, text = Schlüssel, tip = Schlüssel }; der Pfad geht Kind für Kind
+-- (gleich benannte Fenster wie "Btn" oder "Hint" sind so eindeutig).
+local STATIC = {
+	{ { "Subtitle" }, text = "Subtitle" },
+	{ { "TabAdmin", "Btn" }, text = "TabAdmin" },
+	{ { "TabTele", "Btn" }, text = "TabTele" },
+	{ { "TabLoc", "Btn" }, text = "TabLoc" },
+	{ { "TabItem", "Btn" }, text = "TabItem" },
+	{ { "TabZones", "Btn" }, text = "TabZones" },
+	{ { "TabCmds", "Btn" }, text = "TabCmds" },
+	{ { "Status" }, text = "StatusReady" },
+	{ { "BtnMode" }, tip = "ModeTip" },
+	{ { "BtnLang" }, tip = "LangTip" },
+	-- Kontrolle
+	{ { "GodPanel", "Label" }, text = "GodLabel" },
+	{ { "GodPanel", "Hint" }, text = "GodHint" },
+	{ { "GodPanel", "BtnGodStatus" }, text = "GodStatus", tip = "GodStatusTip" },
+	{ { "DmgHeader" }, text = "DmgHeader" },
+	{ { "Dmg1", "Word" }, text = "DmgWord1" },
+	{ { "Dmg10", "Word" }, text = "DmgWord10" },
+	{ { "Dmg40", "Word" }, text = "DmgWord40" },
+	{ { "Dmg100", "Word" }, text = "DmgWord100" },
+	{ { "QuickHeader" }, text = "QuickHeader" },
+	{ { "CustomLabel" }, text = "CustomLabel" },
+	{ { "CustomCmd" }, tip = "CustomTip" },
+	{ { "BtnCustom" }, text = "CustomSend" },
+	-- Teleports
+	{ { "PageTele", "NameLabel" }, text = "NameLabel" },
+	{ { "TeleName" }, tip = "TeleNameTip" },
+	{ { "HereCell", "Label" }, text = "HereLabel" },
+	{ { "HereCell", "Btn" }, tip = "HereTip" },
+	{ { "PasteLabel" }, text = "PasteLabel" },
+	{ { "TelePaste" }, tip = "PasteTip" },
+	{ { "BtnTelePaste" }, text = "PasteApply" },
+	{ { "PageTele", "Hint" }, text = "TeleHint" },
+	{ { "PageTele", "Empty" }, text = "TeleEmpty" },
+	-- Locs
+	{ { "AddCell", "Label" }, text = "LocAddLabel" },
+	{ { "AddCell", "Btn" }, tip = "LocAddTip" },
+	{ { "BtnLocFmt" }, tip = "LocFmtTip" },
+	{ { "BtnLocCopyAll" }, text = "LocCopyAll", tip = "LocCopyAllTip" },
+	{ { "BtnLocClear" }, text = "LocClear", tip = "LocClearTip" },
+	{ { "PageLoc", "Hint" }, text = "LocHint" },
+	{ { "PageLoc", "Empty" }, text = "LocEmpty" },
+	-- Items
+	{ { "IdLabel" }, text = "IdLabel" },
+	{ { "CountLabel" }, text = "CountLabel" },
+	{ { "QuickCell", "Label" }, text = "ItemGet" },
+	{ { "QuickCell", "Btn" }, tip = "ItemGetTip" },
+	{ { "PageItem", "Hint" }, text = "ItemHint" },
+	{ { "BtnRead" }, text = "Read" },
+	{ { "BtnGetAll" }, text = "GetAll" },
+	{ { "BtnItemClear" }, text = "Clear" },
+	-- Gebiete
+	{ { "ZoneLabel" }, text = "ZoneLabel" },
+	{ { "ZoneName" }, tip = "ZoneNameTip" },
+	{ { "BtnZoneGo" }, text = "ZoneGo", tip = "ZoneGoTip" },
+	{ { "BtnZoneHere" }, text = "ZoneHere", tip = "ZoneHereTip" },
+	{ { "ZoneHint" }, text = "ZoneHint" },
+	{ { "InstHeader" }, text = "InstHeader" },
+	{ { "InstHint" }, text = "InstHint" },
+	-- Befehle
+	{ { "PageCmds", "Hint" }, text = "CmdHint" },
+	{ { "BtnCmdRead" }, text = "Read", tip = "CmdReadTip" },
+	{ { "BtnCmdBack" }, text = "CmdBack", tip = "CmdBackTip" },
+	{ { "NextCell", "Label" }, text = "CmdNext" },
+	{ { "BtnCmdNext" }, tip = "CmdNextTip" },
+	{ { "BtnCmdSkip" }, text = "CmdSkip", tip = "CmdSkipTip" },
+	{ { "BtnCmdClear" }, text = "Clear", tip = "CmdClearTip" },
+	{ { "PageCmds", "Empty" }, text = "CmdListEmpty" },
+}
+
+local function FindPath(wnd, tPath)
+	for _, strName in ipairs(tPath) do
+		if not wnd then return nil end
+		wnd = wnd:FindChild(strName)
+	end
+	return wnd
+end
+
+-- Setzt alle festen Beschriftungen und Tooltips in der aktuellen Sprache.
+function NexAdmin:ApplyTexts()
+	if not self.wndMain then return end
+	for _, e in ipairs(STATIC) do
+		local wnd = FindPath(self.wndMain, e[1])
+		if wnd then
+			if e.text then wnd:SetText(L(e.text)) end
+			if e.tip then wnd:SetTooltip(L(e.tip)) end
+		end
+	end
+	for _, pct in ipairs({ 1, 10, 40, 100 }) do
+		local btn = FindPath(self.wndMain, { "Dmg" .. pct, "Btn" })
+		if btn then btn:SetTooltip(L("DmgTip", pct, pct)) end
+	end
+	self:UpdateLang()
+end
+
+-- Beschriftungen einer neu gebauten Listenzeile (kind = "tele" oder "loc").
+function NexAdmin:LabelRow(wnd, kind)
+	if kind == "tele" then
+		wnd:FindChild("BtnUp"):SetTooltip(L("TeleUpTip"))
+		wnd:FindChild("GoCell"):FindChild("Label"):SetText(L("TeleGo"))
+		wnd:FindChild("BtnDel"):SetTooltip(L("TeleDelTip"))
+	else
+		wnd:FindChild("Text"):SetTooltip(L("LocTextTip"))
+		wnd:FindChild("BtnCopy"):SetText(L("LocCopy"))
+		wnd:FindChild("BtnToTele"):SetTooltip(L("LocToTeleTip"))
+	end
+end
+
+-- Alles neu beschriften (nach einem Sprachwechsel): feste Texte und alle gebauten Listen.
+function NexAdmin:Relabel()
+	if not self.wndMain then return end
+	self:ApplyTexts()
+	self:BuildQuick()
+	self:BuildZoneQuick()
+	self:BuildInstances()
+	self:UpdateGod()
+	self:UpdateMode()
+	self:RedrawTele()
+	self:RedrawLocs()
+	self:RedrawItems()
+	self:RedrawCmds()
+	self:OnItemIdChanged()
+end
+
+function NexAdmin:UpdateLang()
+	local btn = self.wndMain and self.wndMain:FindChild("BtnLang")
+	if not btn then return end
+	local str = self.strLangSetting == "auto" and L("LangAuto") or string.upper(self.strLangSetting)
+	btn:SetText(L("LangLabel", str))
+end
+
+function NexAdmin:SetLanguageSetting(str)
+	if str ~= "auto" and not Locale.tStrings[str] then return end
+	self.strLangSetting = str
+	self:ApplyLanguageSetting()
+	self:Relabel()
+end
+
+-- Knopf im Fensterkopf: auto -> de -> en -> fr -> auto
+local LANG_ORDER = { "auto", "de", "en", "fr" }
+function NexAdmin:OnLangToggle()
+	local nIdx = 1
+	for i, str in ipairs(LANG_ORDER) do
+		if str == self.strLangSetting then nIdx = i end
+	end
+	self:SetLanguageSetting(LANG_ORDER[nIdx % #LANG_ORDER + 1])
+end
+
+-----------------------------------------------------------------------------------------------
 -- Befehl schicken (Weg wie NexItemAdd)
 -----------------------------------------------------------------------------------------------
 function NexAdmin:Send(line)
@@ -353,15 +560,15 @@ function NexAdmin:Send(line)
 		for _, ch in ipairs(ChatSystemLib.GetChannels()) do
 			if ch:GetType() == ChatSystemLib.ChatChannel_Say then
 				ch:Send("!" .. line)
-				self:SetStatus("Gesendet: !" .. line, C.lim)
+				self:SetStatus(L("Sent", "!" .. line), C.lim)
 				return true
 			end
 		end
-		self:SetStatus("Sagen-Kanal nicht gefunden.", C.red)
+		self:SetStatus(L("NoSayChannel"), C.red)
 		return false
 	end
 	ChatSystemLib.Command("/c " .. line)
-	self:SetStatus("Gesendet: /c " .. line, C.lim)
+	self:SetStatus(L("Sent", "/c " .. line), C.lim)
 	return true
 end
 
@@ -372,7 +579,7 @@ end
 
 function NexAdmin:UpdateMode()
 	if not self.wndMain then return end
-	self.wndMain:FindChild("BtnMode"):SetText(self.bBang and "Weg: ! im Sagen" or "Weg: /c")
+	self.wndMain:FindChild("BtnMode"):SetText(L(self.bBang and "ModeBang" or "ModeSlash"))
 end
 
 -----------------------------------------------------------------------------------------------
@@ -397,13 +604,13 @@ function NexAdmin:UpdateGod()
 		p:FindChild("Swatch"):SetBGColor("669dff3a")
 		p:FindChild("Edge"):SetBGColor(C.lim)
 		p:FindChild("Label"):SetTextColor(C.lim)
-		p:FindChild("State"):SetText("AN – du bist unverwundbar. Klick zum Ausschalten")
+		p:FindChild("State"):SetText(L("GodOn"))
 		p:FindChild("State"):SetTextColor("ffffffff")
 	else
 		p:FindChild("Swatch"):SetBGColor("40555566")
 		p:FindChild("Edge"):SetBGColor(C.grey)
 		p:FindChild("Label"):SetTextColor("ffffffff")
-		p:FindChild("State"):SetText("AUS – klick zum Einschalten")
+		p:FindChild("State"):SetText(L("GodOff"))
 		p:FindChild("State"):SetTextColor("ffbbbbcc")
 	end
 end
@@ -413,7 +620,7 @@ function NexAdmin:OnDamage(wndHandler)
 	if not pct then return end
 	local target = GameLib.GetTargetUnit and GameLib.GetTargetUnit()
 	if not target then
-		self:SetStatus("Erst ein Ziel anklicken.", C.ora)
+		self:SetStatus(L("NeedTarget"), C.ora)
 		return
 	end
 	self:Send("script damage " .. pct)
@@ -430,12 +637,12 @@ function NexAdmin:BuildQuick()
 		wnd:SetAnchorPoints(col / nCols, 0, (col + 1) / nCols, 0)
 		wnd:SetAnchorOffsets(col == 0 and 0 or nGap / 2, row * (nRowH + nGap),
 			col == nCols - 1 and 0 or -nGap / 2, row * (nRowH + nGap) + nRowH)
-		wnd:FindChild("Label"):SetText(q.label)
+		wnd:FindChild("Label"):SetText(L("Quick" .. i))
 		wnd:FindChild("Edge"):SetBGColor(q.color)
 		wnd:FindChild("Swatch"):SetBGColor("33" .. string.sub(q.color, 3))
 		local btn = wnd:FindChild("Btn")
 		btn:SetData(i)
-		btn:SetTooltip(q.tip)
+		btn:SetTooltip(L("QuickTip" .. i))
 	end
 end
 
@@ -453,29 +660,29 @@ end
 -- Seite Teleports
 -----------------------------------------------------------------------------------------------
 local function SpotText(t)
-	return string.format("%s  %s  %s%s", t.x, t.y, t.z, t.w and ("   Welt " .. t.w) or "")
+	return string.format("%s  %s  %s%s", t.x, t.y, t.z, t.w and ("   " .. L("SpotWorld", t.w)) or "")
 end
 
 function NexAdmin:AddTele(t)
 	if #self.tTele >= MAX_TELE then
-		self:SetStatus("Höchstens " .. MAX_TELE .. " Ziele. Lösch erst eins.", C.ora)
+		self:SetStatus(L("TeleMax", MAX_TELE), C.ora)
 		return false
 	end
 	self.tTele[#self.tTele + 1] = t
 	self:RedrawTele()
-	self:SetStatus("Ziel gemerkt: " .. t.name, C.cya)
+	self:SetStatus(L("TeleSaved", t.name), C.cya)
 	return true
 end
 
 function NexAdmin:OnTeleHere()
 	local spot = CurrentSpot()
 	if not spot then
-		self:SetStatus("Position nicht lesbar.", C.red)
+		self:SetStatus(L("NoPosition"), C.red)
 		return
 	end
 	local box = self.wndMain:FindChild("TeleName")
 	local name = Trim(box:GetText())
-	if name == "" then name = (spot.zone or "Ziel") .. " #" .. (#self.tTele + 1) end
+	if name == "" then name = (spot.zone or L("DefaultTeleName")) .. " #" .. (#self.tTele + 1) end
 	spot.name = name
 	spot.zone = nil
 	if self:AddTele(spot) then box:SetText("") end
@@ -485,11 +692,11 @@ function NexAdmin:OnTelePaste()
 	local box = self.wndMain:FindChild("TelePaste")
 	local spot = ParseSpot(box:GetText())
 	if not spot then
-		self:SetStatus("Keine Koordinaten erkannt (mindestens drei Zahlen).", C.ora)
+		self:SetStatus(L("NoCoords"), C.ora)
 		return
 	end
 	local name = Trim(self.wndMain:FindChild("TeleName"):GetText())
-	spot.name = name ~= "" and name or ("Ziel #" .. (#self.tTele + 1))
+	spot.name = name ~= "" and name or (L("DefaultTeleName") .. " #" .. (#self.tTele + 1))
 	if self:AddTele(spot) then
 		box:SetText("")
 		self.wndMain:FindChild("TeleName"):SetText("")
@@ -505,6 +712,7 @@ function NexAdmin:RedrawTele()
 		wnd:FindChild("Name"):SetText(t.name or "")
 		wnd:FindChild("Name"):SetData(i)
 		wnd:FindChild("Coords"):SetText(SpotText(t))
+		self:LabelRow(wnd, "tele")
 		wnd:FindChild("GoCell"):FindChild("Btn"):SetData(i)
 		wnd:FindChild("BtnUp"):SetData(i)
 		wnd:FindChild("BtnUp"):Enable(i > 1)
@@ -538,7 +746,7 @@ function NexAdmin:OnTeleDelete(wndHandler)
 	if not t then return end
 	table.remove(self.tTele, i)
 	self:RedrawTele()
-	self:SetStatus("Ziel gelöscht: " .. (t.name or ""), C.ora)
+	self:SetStatus(L("TeleDeleted", t.name or ""), C.ora)
 end
 
 -----------------------------------------------------------------------------------------------
@@ -555,12 +763,12 @@ function NexAdmin:BuildZoneQuick()
 		wnd:SetAnchorPoints(col / nCols, 0, (col + 1) / nCols, 0)
 		wnd:SetAnchorOffsets(col == 0 and 0 or nGap / 2, row * (nRowH + nGap),
 			col == nCols - 1 and 0 or -nGap / 2, row * (nRowH + nGap) + nRowH)
-		wnd:FindChild("Label"):SetText(z.label)
+		wnd:FindChild("Label"):SetText(L("Zone" .. i))
 		wnd:FindChild("Edge"):SetBGColor(C.vio)
 		wnd:FindChild("Swatch"):SetBGColor("33" .. string.sub(C.vio, 3))
 		local btn = wnd:FindChild("Btn")
 		btn:SetData(i)
-		btn:SetTooltip(z.tip .. "  (/c teleport transmat " .. z.name .. ")")
+		btn:SetTooltip(L("ZoneTip" .. i) .. "  (/c teleport transmat " .. z.name .. ")")
 	end
 end
 
@@ -572,7 +780,7 @@ end
 function NexAdmin:OnZoneGo()
 	local name = Trim(self.wndMain:FindChild("ZoneName"):GetText())
 	if name == "" then
-		self:SetStatus("Erst einen Namen eintippen (oder „Hier auflisten“ drücken).", C.ora)
+		self:SetStatus(L("ZoneNeedName"), C.ora)
 		return
 	end
 	self:Send("teleport transmat " .. name)
@@ -589,7 +797,9 @@ function NexAdmin:BuildInstances()
 	for i, inst in ipairs(INSTANCES) do
 		local wnd = Apollo.LoadForm(self.xmlDoc, "BAInstRow", list, self)
 		wnd:FindChild("Name"):SetText(inst.name)
-		wnd:FindChild("Info"):SetText(inst.kind .. "  ·  Welt " .. inst.world)
+		wnd:FindChild("Info"):SetText(L("InstInfo", L("Kind" .. inst.kind), inst.world))
+		wnd:FindChild("BtnNormal"):SetText(L("InstEnter"))
+		wnd:FindChild("BtnVet"):SetText(L("InstVeteran"))
 		local tip = "/c instance enter " .. inst.world
 		wnd:FindChild("BtnNormal"):SetData(i)
 		wnd:FindChild("BtnNormal"):SetTooltip(tip)
@@ -619,13 +829,13 @@ end
 function NexAdmin:OnLocAdd()
 	local spot = CurrentSpot()
 	if not spot then
-		self:SetStatus("Position nicht lesbar.", C.red)
+		self:SetStatus(L("NoPosition"), C.red)
 		return
 	end
 	if #self.tLocs >= MAX_LOCS then table.remove(self.tLocs, 1) end
 	self.tLocs[#self.tLocs + 1] = spot
 	self:RedrawLocs()
-	self:SetStatus("Loc gemerkt: " .. self:LocText(spot), C.lim)
+	self:SetStatus(L("LocSaved", self:LocText(spot)), C.lim)
 end
 
 function NexAdmin:OnLocFormat()
@@ -635,14 +845,15 @@ end
 
 function NexAdmin:RedrawLocs()
 	if not self.wndMain then return end
-	self.wndMain:FindChild("BtnLocFmt"):SetText("Format: " .. LOC_FORMATS[self.nLocFmt].name)
+	self.wndMain:FindChild("BtnLocFmt"):SetText(L("LocFmt", LOC_FORMATS[self.nLocFmt].name))
 	local list = self.wndMain:FindChild("LocList")
 	list:DestroyChildren()
 	for i, l in ipairs(self.tLocs) do
 		local wnd = Apollo.LoadForm(self.xmlDoc, "BALocRow", list, self)
 		wnd:FindChild("Num"):SetText(tostring(i))
 		wnd:FindChild("Text"):SetText(self:LocText(l))
-		if l.zone then wnd:FindChild("Text"):SetTooltip(l.zone .. (l.w and ("  ·  Welt " .. l.w) or "")) end
+		self:LabelRow(wnd, "loc")
+		if l.zone then wnd:FindChild("Text"):SetTooltip(l.zone .. (l.w and ("  ·  " .. L("SpotWorld", l.w)) or "")) end
 		wnd:FindChild("BtnCopy"):SetData(i)
 		wnd:FindChild("BtnToTele"):SetData(i)
 		wnd:FindChild("BtnDel"):SetData(i)
@@ -675,13 +886,13 @@ function NexAdmin:OnLocBeforeCopyAll(wndHandler)
 end
 
 function NexAdmin:OnCopied()
-	self:SetStatus("In der Zwischenablage. Strg+V zum Einfügen.", C.lim)
+	self:SetStatus(L("Copied"), C.lim)
 end
 
 function NexAdmin:OnLocToTele(wndHandler)
 	local l = self.tLocs[wndHandler:GetData()]
 	if not l then return end
-	self:AddTele({ name = (l.zone or "Loc") .. " #" .. (#self.tTele + 1), x = l.x, y = l.y, z = l.z, w = l.w })
+	self:AddTele({ name = (l.zone or L("LocShort")) .. " #" .. (#self.tTele + 1), x = l.x, y = l.y, z = l.z, w = l.w })
 end
 
 function NexAdmin:OnLocDelete(wndHandler)
@@ -694,7 +905,7 @@ end
 function NexAdmin:OnLocClear()
 	self.tLocs = {}
 	self:RedrawLocs()
-	self:SetStatus("Alle Locs gelöscht.", C.ora)
+	self:SetStatus(L("LocsCleared"), C.ora)
 end
 
 -----------------------------------------------------------------------------------------------
@@ -719,7 +930,7 @@ function NexAdmin:OnItemIdChanged()
 		pv:FindChild("Name"):SetTextColor(QUALITY[item:GetItemQuality()] or "ffffffff")
 	else
 		pv:FindChild("Icon"):SetSprite("")
-		pv:FindChild("Name"):SetText(id and "Unbekanntes Item" or "")
+		pv:FindChild("Name"):SetText(id and L("ItemUnknown") or "")
 		pv:FindChild("Name"):SetTextColor("ff9aa0b4")
 	end
 end
@@ -727,7 +938,7 @@ end
 function NexAdmin:OnItemQuick()
 	local id = tonumber(Trim(self.wndMain:FindChild("ItemId"):GetText()))
 	if not id or id <= 0 then
-		self:SetStatus("Item-ID fehlt.", C.ora)
+		self:SetStatus(L("ItemIdMissing"), C.ora)
 		return
 	end
 	self:Send(ItemLine(math.floor(id), self:QuickCount()))
@@ -753,7 +964,7 @@ function NexAdmin:RedrawItems()
 	for i, t in ipairs(self.tItems) do
 		local wnd = Apollo.LoadForm(self.xmlDoc, "BAItemRow", list, self)
 		local item = Item.GetDataFromId(t.id)
-		local name = item and item:GetName() or "Unbekanntes Item"
+		local name = item and item:GetName() or L("ItemUnknown")
 		wnd:FindChild("Name"):SetText(name .. "  (#" .. t.id .. (t.count > 1 and (", " .. t.count .. "x") or "") .. ")")
 		if item then
 			wnd:FindChild("Icon"):SetSprite(item:GetIcon())
@@ -763,7 +974,7 @@ function NexAdmin:RedrawItems()
 		end
 		local btn = wnd:FindChild("BtnGet")
 		btn:SetData(i)
-		btn:SetText(t.done and "Geholt" or "Holen")
+		btn:SetText(L(t.done and "ItemRowDone" or "ItemRowGet"))
 	end
 	list:ArrangeChildrenVert(0)
 end
@@ -781,7 +992,7 @@ end
 
 function NexAdmin:OnItemGetAll()
 	if #self.tItems == 0 then
-		self:SetStatus("Erst Befehle einfügen und „Lesen“.", C.ora)
+		self:SetStatus(L("ItemsNeedRead"), C.ora)
 		return
 	end
 	self.nQueue = 1
@@ -815,7 +1026,7 @@ function NexAdmin:OnCmdRead()
 	self.tCmds = ParseCmds(self.wndMain:FindChild("CmdInput"):GetText())
 	self.nCmdIdx = 1
 	self:RedrawCmds()
-	self:SetStatus(#self.tCmds .. " Befehl(e) gelesen.", C.cya)
+	self:SetStatus(L("CmdReadDone", #self.tCmds), C.cya)
 end
 
 function NexAdmin:OnCmdNext()
@@ -831,7 +1042,7 @@ function NexAdmin:OnCmdSkip()
 	if not self.tCmds[self.nCmdIdx] then return end
 	self.nCmdIdx = self.nCmdIdx + 1
 	self:RedrawCmds()
-	self:SetStatus("Übersprungen.", C.ora)
+	self:SetStatus(L("CmdSkipped"), C.ora)
 end
 
 function NexAdmin:OnCmdBack()
@@ -845,7 +1056,7 @@ function NexAdmin:OnCmdClear()
 	self.nCmdIdx = 1
 	self.wndMain:FindChild("CmdInput"):SetText("")
 	self:RedrawCmds()
-	self:SetStatus("Befehlsliste geleert.", C.ora)
+	self:SetStatus(L("CmdCleared"), C.ora)
 end
 
 function NexAdmin:RedrawCmds()
@@ -857,13 +1068,13 @@ function NexAdmin:RedrawCmds()
 	page:FindChild("CmdCount"):SetText(done .. " / " .. total)
 	local cur, nxt = self.tCmds[pos], self.tCmds[pos + 1]
 	if total == 0 then
-		page:FindChild("CmdCurrent"):SetText("Noch keine Befehle eingefügt.")
+		page:FindChild("CmdCurrent"):SetText(L("CmdNone"))
 	elseif cur then
-		page:FindChild("CmdCurrent"):SetText("Als Nächstes:  " .. cur)
+		page:FindChild("CmdCurrent"):SetText(L("CmdCurrent", cur))
 	else
-		page:FindChild("CmdCurrent"):SetText("Alle Befehle gesendet.")
+		page:FindChild("CmdCurrent"):SetText(L("CmdAllSent"))
 	end
-	page:FindChild("CmdNext"):SetText(nxt and ("Danach:  " .. nxt) or "")
+	page:FindChild("CmdNext"):SetText(nxt and L("CmdAfter", nxt) or "")
 	page:FindChild("BtnCmdNext"):Enable(cur ~= nil)
 	page:FindChild("BtnCmdSkip"):Enable(cur ~= nil)
 	page:FindChild("BtnCmdBack"):Enable(pos > 1)
