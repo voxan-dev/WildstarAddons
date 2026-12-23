@@ -6,6 +6,10 @@ Addon WildStar (client 16042, API 16) qui réunit dans une seule fenêtre tout c
 
 L'addon utilise uniquement les graphismes et icônes d'origine du client WildStar et est disponible en allemand, anglais et français (détection automatique).
 
+![Aperçu de la base d'objets d'Eldan Archive (français)](docs/preview.fr.png)
+
+*Aperçu dessiné à partir de la mise en page et des couleurs de l'addon (pas une capture d'écran) ; la base d'objets avec des lignes d'exemple ; l'aperçu 3D est un emplacement fictif.*
+
 ## Fonctions
 
 | Section | Contenu |
