@@ -1,6 +1,6 @@
 # NexAmps – AMP-Finder für WildStar
 
-[English](../README.md) · **Deutsch**
+[English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
 Eine Suchleiste, die rechts an die AMP-Seite des Fähigkeiten-Fensters andockt, für den
 WildStar-Client **Build 16042** (API 16) auf dem Bezgelor-Server. Ein Wort eintippen, und jeder AMP,
@@ -32,7 +32,7 @@ Client-Schriften und das echte Rad.*
 - Sortierung nach Kategorie, Name, Kosten, Stufe oder Zustand. Punkteleiste mit freien und
   gesamten AMP-Punkten.
 - Dockt am Fähigkeiten-Fenster an und wandert mit. Wegziehen = frei platzieren, **Andocken** holt es
-  zurück. Sprachen: Deutsch, Englisch.
+  zurück. Sprachen: Deutsch, Englisch, Französisch (folgt der Client-Sprache, umschaltbar).
 
 ## Einbau
 
@@ -49,7 +49,12 @@ Den Ordner `NexAmps` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, sodass
 | `/amp andocken` | Wieder an das Fähigkeiten-Fenster heften |
 | `/amp auto` | Automatisches Aufgehen mit dem Reiter AMPs aus- (oder wieder ein-)schalten |
 | `/amp reset` | Andocken und alle Filter zurücksetzen |
+| `/amp lang [auto\|de\|en\|fr]` | Sprache setzen (ohne Argument: aktuelle anzeigen) |
 | `/amp hilfe` | Kurze Hilfe im Chat |
+
+Die Sprache folgt dem Client (`auto`). Zum Ändern den Sprachknopf (**AUTO / DE / EN / FR**) in der Titelleiste des
+Finders anklicken (Linksklick: nächste, Rechtsklick: vorherige) oder `/amp lang` benutzen. Das Fenster wird sofort
+neu aufgebaut; die Einstellung gilt für das ganze Konto.
 
 ## Wie es funktioniert
 
@@ -65,7 +70,7 @@ Den Ordner `NexAmps` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, sodass
 
 ```
 pip install lupa
-python3 tools/smoke_test.py                      # 77 Prüfungen mit erfundenen AMPs
+python3 tools/smoke_test.py                      # 469 Prüfungen mit erfundenen AMPs
 python3 tools/smoke_test.py . vorschau.html las.json 7   # optional: echte AMPs aus Datacubes las.json
 ```
 

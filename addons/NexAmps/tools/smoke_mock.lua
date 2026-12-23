@@ -92,6 +92,7 @@ XmlDoc = { CreateFromFile = function()
   return doc
 end }
 
+LANGID = 2  -- client language: 1 en, 2 de, 3 fr
 EVENTS, SLASH, TIMERS, PRINTED, FIRED, ADDONS = {}, {}, {}, {}, {}, {}
 TOPLEVEL = {}
 Apollo = {
@@ -108,7 +109,7 @@ Apollo = {
     table.insert(EVENTS[ev], { fn, obj })
   end,
   RegisterSlashCommand = function(cmd, fn, obj) assert(obj[fn]); SLASH[cmd] = { fn, obj } end,
-  GetConsoleVariable = function() return 2 end,
+  GetConsoleVariable = function() return LANGID end,
   GetString = function(s)
     local t = { CRB_Cancel = "Abbrechen", AMP_Assault = "Angriff", AMP_Support = "Unterstützung", AMP_Utility = "Nützliches",
       AMP_Hybrid = "Hybrid", AMP_PvPOffense = "PvP-Angriff", AMP_PvPDefense = "PvP-Verteidigung" }

@@ -50,12 +50,12 @@ local karCatOrder = { knAssault, knSupport, knUtility, knHybrid, knPvPOff, knPvP
 
 -- Farben bewusst kräftig; Reihenfolge der Kategorien wie im Rad.
 local ktCat = {
-	[knAssault] = { color = "ff4a5a", key = "AMP_Assault",    en = "Assault",     de = "Angriff",      short = { en = "ASLT", de = "ANGR" } },
-	[knSupport] = { color = "3dff8a", key = "AMP_Support",    en = "Support",     de = "Unterstützung", short = { en = "SUPP", de = "UNT" } },
-	[knUtility] = { color = "ffd23f", key = "AMP_Utility",    en = "Utility",     de = "Nutzen",       short = { en = "UTIL", de = "NUTZ" } },
-	[knHybrid]  = { color = "c86bff", key = "AMP_Hybrid",     en = "Hybrid",      de = "Hybrid",       short = { en = "HYB", de = "HYB" } },
-	[knPvPOff]  = { color = "ff8f2e", key = "AMP_PvPOffense", en = "PvP Offense", de = "PvP-Angriff",  short = { en = "PVP-O", de = "PVP-A" } },
-	[knPvPDef]  = { color = "3fd6ff", key = "AMP_PvPDefense", en = "PvP Defense", de = "PvP-Abwehr",   short = { en = "PVP-D", de = "PVP-V" } },
+	[knAssault] = { color = "ff4a5a", key = "AMP_Assault",    en = "Assault",     de = "Angriff",      short = { en = "ASLT", de = "ANGR", fr = "ASSA" }, fr = "Assaut" },
+	[knSupport] = { color = "3dff8a", key = "AMP_Support",    en = "Support",     de = "Unterstützung", short = { en = "SUPP", de = "UNT", fr = "SOUT" }, fr = "Soutien" },
+	[knUtility] = { color = "ffd23f", key = "AMP_Utility",    en = "Utility",     de = "Nutzen",       short = { en = "UTIL", de = "NUTZ", fr = "UTIL" }, fr = "Utilitaire" },
+	[knHybrid]  = { color = "c86bff", key = "AMP_Hybrid",     en = "Hybrid",      de = "Hybrid",       short = { en = "HYB", de = "HYB", fr = "HYB" }, fr = "Hybride" },
+	[knPvPOff]  = { color = "ff8f2e", key = "AMP_PvPOffense", en = "PvP Offense", de = "PvP-Angriff",  short = { en = "PVP-O", de = "PVP-A", fr = "JCJ-O" }, fr = "JcJ offensif" },
+	[knPvPDef]  = { color = "3fd6ff", key = "AMP_PvPDefense", en = "PvP Defense", de = "PvP-Abwehr",   short = { en = "PVP-D", de = "PVP-V", fr = "JCJ-D" }, fr = "JcJ défensif" },
 }
 
 -- Zustände einer Zeile (eigene Einteilung, angelehnt an AbilityAMPs:RedrawSelections)
@@ -71,6 +71,9 @@ local ktSorts = { "cat", "name", "cost", "tier", "state" }
 -- Kopf-Verlauf (links nach rechts), 12 Bänder
 local karHeaderBands = { "ff4a1d8f", "ff4f23a0", "ff5129b0", "ff4f33bf", "ff4840c9", "ff3b4fd0",
 	"ff2c60d4", "ff1d72d6", "ff1384d6", "ff0c96d3", "ff08a8cf", "ff06b8c9" }
+
+local ktLangNames = { de = "Deutsch", en = "English", fr = "Français" }
+local kaLangCycle = { "auto", "de", "en", "fr" }
 
 local ktStrings = {
 	en = {
@@ -96,7 +99,11 @@ local ktStrings = {
 		dock = "Dock", docked = "Docked", dockTip = "Snap to the right edge of the Abilities window.\nDrag the window to place it freely.",
 		close = "Close (/amp)",
 		requires = "Needs: %s",
-		help = "NexAmps %s: /amp (open AMP finder), /amp <words> (search), /amp dock, /amp auto, /amp reset",
+		title = "AMP-FINDER",
+		langTip = "Language: %s\nClick: next, right-click: previous (auto, Deutsch, English, Français)",
+		langInfo = "NexAmps language: %s", langSet = "NexAmps language set to %s.",
+		langUsage = "Usage: /amp lang [auto|de|en|fr]",
+		help = "NexAmps %s: /amp (open AMP finder), /amp <words> (search), /amp dock, /amp auto, /amp reset, /amp lang [auto|de|en|fr]",
 		autoOn = "NexAmps opens with the AMP tab again.", autoOff = "NexAmps no longer opens by itself. /amp opens it.",
 		noAbilities = "NexAmps: the Abilities window is not available.",
 	},
@@ -123,16 +130,51 @@ local ktStrings = {
 		dock = "Andocken", docked = "Angedockt", dockTip = "Rechts an das Fähigkeiten-Fenster heften.\nFenster ziehen, um es frei zu platzieren.",
 		close = "Schließen (/amp)",
 		requires = "Braucht: %s",
-		help = "NexAmps %s: /amp (AMP-Finder öffnen), /amp <wörter> (suchen), /amp andocken, /amp auto, /amp reset",
+		title = "AMP-FINDER",
+		langTip = "Sprache: %s\nKlick: nächste, Rechtsklick: vorherige (auto, Deutsch, English, Français)",
+		langInfo = "NexAmps-Sprache: %s", langSet = "NexAmps-Sprache gesetzt: %s.",
+		langUsage = "Verwendung: /amp lang [auto|de|en|fr]",
+		help = "NexAmps %s: /amp (AMP-Finder öffnen), /amp <wörter> (suchen), /amp andocken, /amp auto, /amp reset, /amp lang [auto|de|en|fr]",
 		autoOn = "NexAmps geht wieder mit dem Reiter AMPs auf.", autoOff = "NexAmps geht nicht mehr von selbst auf. /amp öffnet es.",
 		noAbilities = "NexAmps: Das Fähigkeiten-Fenster ist nicht verfügbar.",
+	},
+	fr = {
+		points = "%d sur %d points d'AMP libres", pointsAll = "Les %d points d'AMP sont tous dépensés",
+		pointsTip = "Les points libres ne sont enregistrés que lorsque vous cliquez sur Enregistrer dans la fenêtre des Capacités.",
+		prompt = "Nom ou texte de l'infobulle …",
+		promptTip = "Recherche dans les noms ET dans le texte des infobulles.\nPlusieurs mots : tous doivent correspondre.\n-mot exclut.\nLa catégorie et le palier comptent aussi (assaut, p2).\nÉchap efface.",
+		hits = "%d / %d", none = "Aucun AMP ne correspond.\nMoins de mots ou d'autres filtres ?",
+		noData = "Pas encore de données d'AMP.\nLes AMP sont disponibles à partir du niveau 6.",
+		states = { all = "Tous", active = "Actifs", pickable = "Choisissables", locked = "Verrouillés", fav = "Favoris" },
+		stateTips = { all = "Afficher tous les AMP", active = "AMP choisis (y compris les choix non enregistrés)", pickable = "Peut être choisi maintenant",
+			locked = "Palier verrouillé, prérequis manquant ou indisponible", fav = "Vos AMP favoris" },
+		catTip = "Clic : uniquement cette catégorie (re-clic : toutes).\nClic droit : ajouter au filtre ou retirer.",
+		badge = { [ksActive] = "ACTIF", [ksPending] = "CHOISI", [ksPickable] = "LIBRE", [ksNeedsPrereq] = "PRÉREQUIS", [ksLocked] = "VERROUILLÉ", [ksInaccessible] = "N/D" },
+		badgeTip = { [ksPending] = "Choisi, mais pas encore enregistré. Cliquez sur Enregistrer dans la fenêtre des Capacités." },
+		meta = "%s · Palier %d · %d pt", metaPts = "%s · Palier %d · %d pts",
+		pick = "CHOISIR", pickTip = "Choisit cet AMP (comme un clic dans la roue)",
+		fav = "Ajouter aux favoris (enregistré par personnage)", unfav = "Retirer des favoris",
+		sort = "Tri : %s", sortTip = "Clic : suivant, clic droit : précédent",
+		sorts = { cat = "catégorie", name = "nom", cost = "coût", tier = "palier", state = "état" },
+		dim = "Atténuer roue : %s", dimTip = "Estomper dans la roue les AMP qui ne correspondent pas",
+		on = "oui", off = "non",
+		dock = "Ancrer", docked = "Ancré", dockTip = "Se coller au bord droit de la fenêtre des Capacités.\nDéplacez la fenêtre pour la placer librement.",
+		close = "Fermer (/amp)",
+		requires = "Requiert : %s",
+		title = "RECHERCHE D'AMP",
+		langTip = "Langue : %s\nClic : suivante, clic droit : précédente (auto, Deutsch, English, Français)",
+		langInfo = "Langue de NexAmps : %s", langSet = "Langue de NexAmps réglée sur %s.",
+		langUsage = "Utilisation : /amp lang [auto|de|en|fr]",
+		help = "NexAmps %s : /amp (ouvrir la recherche d'AMP), /amp <mots> (chercher), /amp dock, /amp auto, /amp reset, /amp lang [auto|de|en|fr]",
+		autoOn = "NexAmps s'ouvre de nouveau avec l'onglet AMP.", autoOff = "NexAmps ne s'ouvre plus tout seul. /amp l'ouvre.",
+		noAbilities = "NexAmps : la fenêtre des Capacités n'est pas disponible.",
 	},
 }
 
 local function DetectLanguage()
 	local ok, nId = pcall(Apollo.GetConsoleVariable, "locale.languageId")
 	nId = ok and tonumber(nId) or nil
-	if nId == 2 then return "de" elseif nId == 1 or nId == 3 then return "en" end
+	if nId == 2 then return "de" elseif nId == 1 then return "en" elseif nId == 3 then return "fr" end
 	local ok2, strCancel = pcall(Apollo.GetString, "CRB_Cancel")
 	if ok2 and strCancel == "Abbrechen" then return "de" end
 	return "en"
@@ -254,6 +296,9 @@ function NexAmps:new(o)
 	o.tRows = {}
 	o.nSelectedId = nil
 	o.fPulse = 0
+	o.strLangSetting = "auto"
+	o.strLang = "en"
+	o.L = ktStrings.en
 	return o
 end
 
@@ -261,9 +306,39 @@ function NexAmps:Init()
 	Apollo.RegisterAddon(self)
 end
 
+-- Sprache aus der Einstellung ableiten: "auto" folgt dem Client, sonst de|en|fr.
+function NexAmps:ApplyLanguageSetting()
+	local str = ktStrings[self.strLangSetting] and self.strLangSetting or DetectLanguage()
+	self.strLang = str
+	self.L = ktStrings[str]
+end
+
+function NexAmps:LangLabel(strSetting)
+	if strSetting == "auto" then return "Auto (" .. (ktLangNames[self.strLang] or self.strLang) .. ")" end
+	return ktLangNames[strSetting] or strSetting
+end
+
+-- Sprache setzen; das Fenster wird neu gebaut, damit alle Texte sofort stimmen.
+function NexAmps:SetLanguage(strSetting)
+	self.strLangSetting = strSetting
+	self:ApplyLanguageSetting()
+	local bShown = self.wndMain ~= nil and self.wndMain:IsValid() and self.wndMain:IsShown()
+	if self.wndMain ~= nil and self.wndMain:IsValid() then
+		self.timerTick:Stop()
+		self:ClearWheel()
+		self.wndMain:Destroy()
+	end
+	self.wndMain, self.wndSearch, self.wndList = nil, nil, nil
+	self.tCatChips, self.tStateChips, self.tRows = nil, nil, {}
+	if bShown then self:Open() end
+end
+
+-- nur fuer den Smoke-Test
+function NexAmps:GetStrings() return ktStrings end
+function NexAmps:GetCategories() return ktCat end
+
 function NexAmps:OnLoad()
-	self.L = ktStrings[DetectLanguage()]
-	self.strLang = DetectLanguage()
+	self:ApplyLanguageSetting()
 	self.xmlDoc = XmlDoc.CreateFromFile("NexAmps.xml")
 	self.xmlDoc:RegisterCallback("OnDocumentReady", self)
 end
@@ -305,7 +380,7 @@ function NexAmps:OnSave(eLevel)
 		local arCats = {}
 		for nCat in pairs(self.tCatFilter) do table.insert(arCats, nCat) end
 		return { nVersion = knSaveVersion, bDim = self.bDim, bDocked = self.bDocked, bAutoOpen = self.bAutoOpen, strSort = self.strSort,
-			strState = self.strState, arCats = arCats, tPos = self.tPos }
+			strState = self.strState, arCats = arCats, tPos = self.tPos, strLang = self.strLangSetting }
 	end
 end
 
@@ -323,6 +398,11 @@ function NexAmps:OnRestore(eLevel, tData)
 		self.tCatFilter = {}
 		for _, nCat in ipairs(tData.arCats or {}) do if ktCat[nCat] then self.tCatFilter[nCat] = true end end
 		if type(tData.tPos) == "table" and #tData.tPos == 4 then self.tPos = tData.tPos end
+		-- Sprache: alte Speicherstaende haben sie nicht, dann bleibt es bei "auto"
+		if type(tData.strLang) == "string" and (tData.strLang == "auto" or ktStrings[tData.strLang]) then
+			self.strLangSetting = tData.strLang
+			self:ApplyLanguageSetting()
+		end
 	end
 end
 
@@ -411,10 +491,25 @@ end
 function NexAmps:OnSlash(strCmd, strArg)
 	strArg = strArg or ""
 	local strLow = Lower(strArg):gsub("^ +", ""):gsub(" +$", "")
-	if strLow == "help" or strLow == "hilfe" or strLow == "?" then
+	local strLangArg = strLow:match("^lang$") and "" or strLow:match("^lang%s+(%S+)$")
+		or strLow:match("^sprache$") and "" or strLow:match("^sprache%s+(%S+)$")
+		or strLow:match("^langue$") and "" or strLow:match("^langue%s+(%S+)$")
+	if strLangArg then
+		if strLangArg == "" then
+			Print(string.format(self.L.langInfo, self:LangLabel(self.strLangSetting)))
+			Print(self.L.langUsage)
+		elseif strLangArg == "auto" or ktStrings[strLangArg] then
+			self:SetLanguage(strLangArg)
+			Print(string.format(self.L.langSet, self:LangLabel(self.strLangSetting)))
+		else
+			Print(self.L.langUsage)
+		end
+		return
+	end
+	if strLow == "help" or strLow == "hilfe" or strLow == "aide" or strLow == "?" then
 		Print(string.format(self.L.help, kstrVersion))
 		return
-	elseif strLow == "dock" or strLow == "andocken" then
+	elseif strLow == "dock" or strLow == "andocken" or strLow == "ancrer" then
 		self.bDocked = true
 		self:Open()
 		return
@@ -474,6 +569,9 @@ function NexAmps:BuildWindow()
 	self.wndMain:FindChild("BtnSort"):SetTooltip(L.sortTip)
 	self.wndMain:FindChild("BtnDim"):SetTooltip(L.dimTip)
 	self.wndMain:FindChild("BtnDock"):SetTooltip(L.dockTip)
+	self.wndMain:FindChild("Title"):SetText(L.title)
+	self.wndMain:FindChild("TitleShadow"):SetText(L.title)
+	self:UpdateLangButton()
 
 	-- Kopf-Verlauf
 	local wndBands = self.wndMain:FindChild("HeaderBands")
@@ -601,9 +699,12 @@ end
 function NexAmps:CatName(nCat)
 	local t = ktCat[nCat]
 	if not t then return "?" end
-	local ok, str = pcall(Apollo.GetString, t.key)
-	if ok and type(str) == "string" and str ~= "" and not str:find("^#") and str ~= t.key then return str end
-	return t[self.strLang]
+	-- Spieltext nur, wenn er in derselben Sprache wie das Addon ist (bei Sprachwahl nicht)
+	if self.strLang == DetectLanguage() then
+		local ok, str = pcall(Apollo.GetString, t.key)
+		if ok and type(str) == "string" and str ~= "" and not str:find("^#") and str ~= t.key then return str end
+	end
+	return t[self.strLang] or t.en
 end
 
 local function AvailabilityEnum()
@@ -656,8 +757,9 @@ function NexAmps:RefreshData()
 			strTitleLow = Lower(strTitle), strDescLow = Lower(strDesc),
 			-- Zusatzwörter: Kategorie (beide Sprachen), Stufe
 			strExtraLow = Lower(table.concat({ strCat, ktCat[tAmp.nCategoryId] and ktCat[tAmp.nCategoryId].en or "",
-				ktCat[tAmp.nCategoryId] and ktCat[tAmp.nCategoryId].de or "", "t" .. nTier, "tier" .. nTier, "stufe" .. nTier,
-				"tier " .. nTier, "stufe " .. nTier }, " ")),
+				ktCat[tAmp.nCategoryId] and ktCat[tAmp.nCategoryId].de or "", ktCat[tAmp.nCategoryId] and ktCat[tAmp.nCategoryId].fr or "",
+				"t" .. nTier, "tier" .. nTier, "stufe" .. nTier, "palier" .. nTier, "p" .. nTier,
+				"tier " .. nTier, "stufe " .. nTier, "palier " .. nTier }, " ")),
 		}
 		table.insert(self.arAmps, tEntry)
 		self.tById[tEntry.nId] = tEntry
@@ -907,6 +1009,15 @@ function NexAmps:UpdateChips()
 	end
 end
 
+-- Sprachknopf im Kopf: AUTO / DE / EN / FR
+function NexAmps:UpdateLangButton()
+	if not self.wndMain then return end
+	local wnd = self.wndMain:FindChild("BtnLang")
+	if not wnd then return end
+	wnd:SetText(self.strLangSetting == "auto" and "AUTO" or string.upper(self.strLangSetting))
+	wnd:SetTooltip(string.format(self.L.langTip, self:LangLabel(self.strLangSetting)))
+end
+
 function NexAmps:UpdateFooter()
 	if not self.wndMain then return end
 	local L = self.L
@@ -1124,6 +1235,14 @@ function NexAmps:OnDimClick(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
 	self.bDim = not self.bDim
 	self:ApplyFilter()
+end
+
+function NexAmps:OnLangClick(wndHandler, wndControl, eMouseButton)
+	if wndHandler ~= wndControl then return end
+	local nIdx = 1
+	for i, str in ipairs(kaLangCycle) do if str == self.strLangSetting then nIdx = i end end
+	local nStep = eMouseButton == GameLib.CodeEnumInputMouse.Right and -1 or 1
+	self:SetLanguage(kaLangCycle[(nIdx - 1 + nStep) % #kaLangCycle + 1])
 end
 
 function NexAmps:OnDockClick(wndHandler, wndControl)
