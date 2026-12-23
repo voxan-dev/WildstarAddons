@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="NexLFG" Version="1.1.1" APIVersion="16" Author="Sebastian" Description="Server-wide group finder for dungeons, adventures and raids.">
+<Addon Name="NexLFG" Version="1.2.0" APIVersion="16" Author="Sebastian" Description="Server-wide group finder for dungeons, adventures and raids.">
     <Script Name="Locale.lua"/>
+    <Script Name="Json.lua"/>
     <Script Name="NexLFG.lua"/>
     <Form Name="NexLFG.xml"/>
 </Addon>

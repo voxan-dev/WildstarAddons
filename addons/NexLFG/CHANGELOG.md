@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 – 2026-12-23
+- New tab "In queue": how many players wait in the game's own Group Finder, per dungeon,
+  adventure or expedition, with roles offered, roles still needed and the longest wait.
+  Counts everyone, with or without the addon; numbers only, no names. Needs a server that
+  offers the ICComm channel `BezgelorLFG`.
+- Test without the game: `tools/smoke_test.py`
+
 ## 1.1.1 – 2026-12-06
 - Interface menu entry is now called "NexLFG" in every language
 

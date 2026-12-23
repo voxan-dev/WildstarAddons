@@ -1,0 +1,312 @@
+# Test ohne Spiel:  python3 tools/smoke_test.py [vorschau.html] [de|en|fr] [queue|entries]
+# Braucht: pip install lupa  (führt das Addon in Lua 5.1 aus wie der Client)
+# Lädt NexLFG gegen eine nachgebaute Client-API, spielt den Server der Spielsuche und prüft, was im
+# Fenster steht. Mit einem Dateinamen schreibt es das Fenster zusätzlich als HTML-Vorschau.
+import json, os, sys, xml.etree.ElementTree as ET
+from html import escape
+import re
+import lupa.lua51 as lupa51
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+PREVIEW = sys.argv[1] if len(sys.argv) > 1 else None
+LANG = {'en': 1, 'de': 2, 'fr': 3}[sys.argv[2] if len(sys.argv) > 2 else 'de']
+TAB = sys.argv[3] if len(sys.argv) > 3 else 'queue'
+errors = 0
+
+
+def check(what, got, want):
+    global errors
+    if got != want:
+        errors += 1
+        print(f'FEHLER {what}: {got!r}, erwartet {want!r}')
+
+
+def read(name):
+    with open(os.path.join(ROOT, name), encoding='utf-8') as f:
+        return f.read()
+
+
+FORMS = {f.get('Name'): f for f in ET.fromstring(read('NexLFG.xml').split('?>', 1)[1])}
+KEYS = ('L', 'T', 'R', 'B')
+
+
+class Win:
+    """Ein Fenster des Clients: nur die Methoden, die das Addon benutzt."""
+
+    def __init__(self, el, parent=None):
+        self.el, self.parent, self.name = el, parent, el.get('Name')
+        self.shown, self.text = el.get('Visible', '1') != '0', el.get('Text', '')
+        self.color, self.checked, self.enabled, self.data, self.aml = el.get('TextColor'), False, True, None, None
+        self.ap = [float(el.get(k + 'AnchorPoint', 0)) for k in KEYS]
+        self.ao = [float(el.get(k + 'AnchorOffset', 0)) for k in KEYS]
+        self.kids = [Win(c, self) for c in el if c.tag == 'Control']
+
+    def FindChild(self, name):
+        for c in self.kids:
+            hit = c if c.name == name else c.FindChild(name)
+            if hit:
+                return hit
+
+    def rect(self):
+        l, t, r, b = self.parent.rect() if self.parent else (0, 0, 800, 900)
+        x = [l + (r - l) * self.ap[0] + self.ao[0], t + (b - t) * self.ap[1] + self.ao[1],
+             l + (r - l) * self.ap[2] + self.ao[2], t + (b - t) * self.ap[3] + self.ao[3]]
+        return x
+
+    def SetText(self, v): assert isinstance(v, str), (self.name, v); self.text = v
+    def GetText(self): return self.text
+    def SetAML(self, v): ET.fromstring(v); self.aml = v
+    def SetTooltip(self, v): assert isinstance(v, str), (self.name, v)
+    def SetTextColor(self, v): self.color = v
+    def SetCheck(self, v): assert isinstance(v, bool), (self.name, v); self.checked = v
+    def IsChecked(self): return self.checked
+    def Enable(self, v): self.enabled = v
+    def Show(self, v, *_): assert isinstance(v, bool), (self.name, v); self.shown = v
+    def IsShown(self): return self.shown
+    def Invoke(self): self.shown = True
+    def Close(self): self.shown = False
+    def SetData(self, v): self.data = v
+    def GetData(self): return self.data
+    def GetParent(self): return self.parent
+    def GetVScrollPos(self): return 0
+    def SetVScrollPos(self, _v): pass
+    def DestroyChildren(self): self.kids = []
+    def GetChildren(self): return lua.table_from(self.kids)
+
+    def ArrangeChildrenVert(self, _v):
+        y = 0
+        for c in self.kids:
+            h = c.ao[3] - c.ao[1]
+            c.ao[1], c.ao[3] = y, y + h
+            y += h
+
+
+lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
+G = lua.globals()
+main = {}
+
+
+def load_form(_doc, name, parent, _handler):
+    w = Win(FORMS[name], parent)
+    if parent:
+        parent.kids.append(w)
+    else:
+        main['w'] = w
+    return w
+
+
+G.PY_LoadForm, G.LANG = load_form, LANG
+lua.execute('''
+function require() end
+XmlDoc = { CreateFromFile = function()
+  return { RegisterCallback = function(self, fn, o) DOC = { fn, o } end, IsLoaded = function() return true end }
+end }
+Apollo = {
+  RegisterAddon = function(o) ADDON = o end, LoadForm = PY_LoadForm, GetAddon = function() end,
+  RegisterSlashCommand = function(_, fn, o) assert(o[fn]) end,
+  RegisterEventHandler = function(_, fn, o) assert(o[fn], fn) end,
+  GetConsoleVariable = function() return LANG end,
+}
+ApolloTimer = { Create = function(_, _, fn, o) return {} end }
+function Event_FireGenericEvent() end
+function Print() end
+GameLib = {
+  GetPlayerUnit = function() return { GetName = function() return "Ich" end, GetLevel = function() return 50 end, GetClassId = function() return 1 end } end,
+  CodeEnumClass = { Warrior = 1, Engineer = 2, Esper = 3, Medic = 4, Stalker = 5, Spellslinger = 7 },
+  CodeEnumAddonSaveLevel = { Account = 2, Character = 4 },
+}
+GroupLib = {}
+CHAT = { GetName = function() return "NexLFG" end, Send = function() end }
+ChatSystemLib = { GetChannels = function() return { CHAT } end, ChatChannel_System = 2, PostOnChannel = function() end }
+-- Der Kanal zum Server
+SENT, JOINS, READY = {}, 0, false
+ICCommLib = {
+  CodeEnumICCommChannelType = { Global = 1 }, CodeEnumICCommJoinResult = { BadName = 4, Join = 5 },
+  JoinChannel = function(name, eType)
+    assert(name == "BezgelorLFG" and eType == 1)
+    JOINS = JOINS + 1
+    CHANNEL = {
+      IsReady = function() return READY end,
+      SetJoinResultFunction = function(_, fn, o) assert(o == ADDON and o[fn]); ON_JOIN = fn end,
+      SetReceivedMessageFunction = function(_, fn, o) assert(o == ADDON and o[fn]); ON_MESSAGE = fn end,
+      SendMessage = function(_, s) SENT[#SENT + 1] = s; return #SENT end,
+    }
+    return CHANNEL
+  end,
+}
+function BOOT() ADDON:OnLoad(); DOC[2][DOC[1]](DOC[2]) end
+function TICK(n) for _ = 1, n do ADDON:OnTick() end end
+function JOINED(e) ADDON[ON_JOIN](ADDON, CHANNEL, e) end
+function SERVER(s) ADDON[ON_MESSAGE](ADDON, CHANNEL, s, "Bezgelor") end
+''')
+
+
+def boot(state='', shown=True):
+    for f in ('Locale.lua', 'Json.lua', 'NexLFG.lua'):
+        lua.execute(read(f))
+    lua.execute('SENT, JOINS, READY = {}, 0, false')
+    lua.execute('BOOT()')
+    if shown:
+        lua.execute('ADDON:OnToggle()')
+    lua.execute(state)
+    return main['w']
+
+
+def row(world, name, typ, players, waited, roles=None, veteran=False, map_id=0):
+    r = {'map': map_id or world, 'world': world, 'name': name, 'type': typ, 'veteran': veteran,
+         'players': players, 'waited': waited}
+    if roles:
+        r.update(zip(('tank', 'healer', 'dps'), roles))
+    return r
+
+
+def reply(players, rows):
+    # wie der Server: reines ASCII, alles andere als \u-Escape
+    G.SERVER(json.dumps({'v': 1, 're': 1, 'ok': True, 'lines': [], 'data': {'players': players, 'maps': rows}}))
+
+
+ROWS = [
+    row(382, "Stormtalon's Lair", 1, 5, 400, (1, 0, 5)),
+    row(1336, 'Ruins of Kel Voreth', 1, 6, 1260, (2, 1, 4), veteran=True),
+    row(1263, 'Skullcano', 1, 2, 30, (0, 1, 2)),
+    row(3404, 'Evil from the Éther “X” 😀', 8, 3, 95),
+    row(1393, 'War of the Wilds', 12, 1, 4000, (1, 0, 1)),
+]
+
+w = boot()
+find = lambda n: w.FindChild(n)
+if LANG == 2:
+    # Beitritt und erste Frage
+    G.TICK(1)
+    check('Beitritte', G.JOINS, 1)
+    check('vor der Antwort', len(G.SENT), 0)
+    check('Reiter ohne Zahlen', find('TabQueue').text, 'In der Spielsuche (–)')
+    lua.execute('ADDON:OnTabQueue()')
+    check('lädt', find('Empty').text, 'Frage den Server ...')
+    G.JOINED(5)
+    check('Frage', json.loads(G.SENT[1]), {'v': 1, 'id': 1, 'op': 'queue.status'})
+    check('Frage passt ins Upload-Budget', len(G.SENT[1]) <= 96, True)
+
+    # Zeilen: Sortierung, Namen, Rollen, Fehlendes
+    reply(9, ROWS)
+    check('Reiter', find('TabQueue').text, 'In der Spielsuche (9)')
+    rows = find('QueueList').kids
+    cell = lambda r, n: r.FindChild(n).text
+    check('Zeilen', [(cell(r, 'Count'), cell(r, 'Content')) for r in rows],
+          [('6', 'Kel Voreth (Veteran)'), ('5', 'Sturmkralles Hort'), ('3', 'Evil from the Éther “X” 😀'),
+           ('2', 'Schädelvulkan'), ('1', 'Krieg der Wildnis (Prime)')])
+    check('Fehlt', [cell(r, 'Missing') for r in rows],
+          ['Alle Rollen dabei', 'Gesucht: Heiler', '', 'Gesucht: Tank, 1 DD', 'Gesucht: Heiler, 2 DD'])
+    check('Wartezeit', [cell(r, 'Wait') for r in rows],
+          ['längste Wartezeit 21 min', 'längste Wartezeit 6 min', 'längste Wartezeit 1 min',
+           'wartet seit unter 1 min', 'längste Wartezeit 1 h 6 min'])
+    check('Rollen', re.sub('<[^>]*>', '', rows[0].FindChild('Roles').aml), 'Tank 2   Heiler 1   DD 4')
+    check('ohne Rollen', rows[2].FindChild('Roles').aml, None)
+    check('kein Hinweis', find('Empty').shown, False)
+    check('sichtbare Liste', (find('EntryList').shown, find('QueueList').shown), (False, True))
+
+    # Filter auf den gewählten Inhalt (Vorgabe: Sturmkralles Hort)
+    lua.execute('ADDON.bFilter = true; ADDON:RedrawLists()')
+    check('Filter', [cell(r, 'Content') for r in find('QueueList').kids], ['Sturmkralles Hort'])
+    lua.execute('ADDON.tMine.strContent = "GA"; ADDON:RedrawLists()')
+    check('Filter leer', find('Empty').text, 'Für den gewählten Inhalt sucht gerade niemand.')
+    lua.execute('ADDON.bFilter = false; ADDON.tMine.strContent = "STL"')
+
+    # Fehler und Unsinn lassen die alten Zahlen stehen
+    for bad in ('{"v":1,"re":2,"ok":false,"error":{"code":"throttled"}}', '{oops', '', '[1,2', '{"ok":true}'):
+        G.SERVER(bad)
+    check('nach Fehlern', find('TabQueue').text, 'In der Spielsuche (9)')
+
+    # Takt: alle 10 s eine Frage, geschlossen keine; ohne Antwort verschwinden die Zahlen
+    before = len(G.SENT)
+    G.TICK(20)
+    check('Fragen in 20 s', len(G.SENT) - before, 2)
+    G.TICK(10)
+    check('veraltet', (find('TabQueue').text, find('Empty').text),
+          ('In der Spielsuche (–)', 'Der Server antwortet nicht.'))
+    reply(0, [])
+    check('niemand', find('Empty').text, 'Gerade ist niemand in der Spielsuche.')
+    lua.execute('ADDON:OnClose()')
+    before = len(G.SENT)
+    G.TICK(60)
+    check('Fragen bei geschlossenem Fenster', len(G.SENT) - before, 0)
+
+    # Der alte Reiter
+    lua.execute('ADDON:OnToggle(); ADDON:OnTabEntries()')
+    check('Einträge', (find('TabEntries').text, find('Empty').text, find('EntryList').shown),
+          ('Einträge (0)', 'Noch keine Einträge.', True))
+
+    # Älterer Server, stummer Server, nach /reloadui, totes Kanal-Objekt, Client ohne ICComm
+    w = boot('ADDON:OnTabQueue(); TICK(1); JOINED(4); TICK(60)')
+    check('alter Server', (find('Empty').text, G.JOINS, len(G.SENT)),
+          ('Dieser Server liefert keine Zahlen zur Spielsuche.', 1, 0))
+    w = boot('ADDON:OnTabQueue(); TICK(12)')
+    check('stummer Server', find('Empty').text, 'Der Server antwortet nicht.')
+    G.READY = True
+    G.TICK(1)
+    check('antwortet doch noch', len(G.SENT), 1)
+    w = boot('READY = true; TICK(2)')
+    check('Kanal schon offen', len(G.SENT), 1)
+    w = boot('READY = true; TICK(2); CHANNEL.SendMessage = nil; TICK(10); TICK(3)')
+    check('totes Objekt', (G.JOINS, len(G.SENT)), (2, 2))
+    w = boot('OLD = ICCommLib; ICCommLib = nil; ADDON:OnTabQueue(); TICK(3); ICCommLib = OLD')
+    check('ohne ICComm', find('Empty').text, 'Dieser Server liefert keine Zahlen zur Spielsuche.')
+
+
+# In jeder Sprache dieselben Texte
+lua.execute('''
+MISSING = ""
+for strLang, t in pairs(NexLFGLocale.tStrings) do
+  for k in pairs(NexLFGLocale.tStrings.en) do if t[k] == nil then MISSING = MISSING .. strLang .. "." .. k .. " " end end
+end''')
+check('fehlende Texte', G.MISSING, '')
+
+if PREVIEW:
+    w = boot('ADDON.tMine.strContent = "STL"; TICK(1); JOINED(5)')
+    rows = [row(382, '', 1, 5, 400, (1, 0, 5)), row(1336, '', 1, 6, 1260, (2, 1, 4), veteran=True),
+            row(1263, '', 1, 2, 30, (0, 1, 2)), row(3404, 'Evil from the Ether', 8, 3, 95),
+            row(1393, '', 2, 1, 4000, (1, 0, 1))]
+    reply(11, rows)
+    lua.execute('ADDON:OnTabQueue()' if TAB == 'queue' else 'ADDON:OnTabEntries()')
+    COL = {'UI_WindowTitleYellow': '#ffd24a', 'UI_TextHoloTitle': '#9fe2ff', 'UI_TextHoloBody': '#b9ccd6'}
+    out = ['<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;width:800px;height:900px;background:'
+           'linear-gradient(#1c2836,#121c25);font:14px Inter,"DejaVu Sans",sans-serif;color:#fff}'
+           'div{position:absolute;box-sizing:border-box;overflow:hidden;white-space:pre;display:flex;align-items:center}</style>']
+
+    def draw(win, clip):
+        if not win.shown:
+            return
+        l, t, r, b = win.rect()
+        if clip and (t < clip[1] - 1 or b > clip[3] + 1):
+            return
+        e, css, txt = win.el, '', escape(win.text)
+        base, font = e.get('Base', ''), e.get('Font', '')
+        if e.get('Sprite', '').endswith('Framing_2'):
+            css = 'border:2px solid #4fb4d8;border-radius:8px;background:#0b0f1a;'
+        elif 'InsetSimple' in e.get('Sprite', '') or e.get('Class') == 'EditBox':
+            css = 'border:1px solid #1f4a63;border-radius:3px;background:%s;' % ('#0e2636' if win.name.endswith('Row') else '#04080f')
+        elif 'btnHolo_Check' in base:
+            txt = '<b style="display:inline-block;vertical-align:-2px;width:15px;height:15px;border:1px solid #4fb4d8;border-radius:2px;margin:0 6px 0 2px;color:#7fffb9;line-height:14px;text-align:center">%s</b>' % ('✓' if win.checked else '') + txt
+        elif 'ListView' in base:
+            css = 'border:1px solid #4fb4d8;border-radius:3px;background:%s;' % ('#1b4a6d' if win.checked else '#0d1824')
+        elif base:
+            css = 'border:1px solid #4fb4d8;border-radius:4px;background:%s;' % ('#7d2229' if 'Red' in base else '#1d5f85')
+        if win.aml:
+            txt = re.sub(r'<T [^>]*TextColor="ff(\w+)">', r'<span style="color:#\1">', win.aml).replace('</T>', '</span>')
+            txt = re.sub('</?P>', '', txt)
+        col = COL.get(win.color) or ('#' + win.color[2:] if re.fullmatch('[0-9a-f]{8}', win.color or '') else '#fff')
+        size = 26 if 'HeaderLarge' in font else 21 if 'Header' in font else 12 if 'Small' in font else 14
+        css += 'color:%s;font-size:%dpx;%s%s' % (col, size, 'font-weight:600;' if '_B' in font or 'Header' in font or 'Button' in font else '',
+                                                 'justify-content:center;' if e.get('DT_CENTER') == '1' else '')
+        if win.name == 'CloseBtn':
+            txt, css = '✕', css + 'justify-content:center;'
+        out.append(f'<div style="left:{l}px;top:{t}px;width:{r-l}px;height:{b-t}px;{css}"><span>{txt}</span></div>')
+        for c in win.kids:
+            draw(c, win.rect() if e.get('VScroll') == '1' else clip)
+
+    draw(w, None)
+    with open(PREVIEW, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(out))
+
+print('Fehler:', errors)
+sys.exit(1 if errors else 0)

@@ -6,8 +6,9 @@
 -- Sync-Anfragen neu eingeloggter Spieler. Fremde Einträge verfallen nach 5,5 Minuten ohne
 -- Wiederholung. Die Kanalzeilen werden aus dem Chatfenster herausgefiltert (ChatLog-Hook).
 --
--- Warum kein ICComm: Bezgelor öffnet per ICCommLib.JoinChannel nur den Kanal "BezgelorFieldKit"
--- und leitet ICComm nicht zwischen Spielern weiter (FieldKitHandler: alle anderen -> BadName).
+-- Warum kein ICComm für die Einträge: Bezgelor leitet ICComm nicht serverweit zwischen Spielern
+-- weiter. Der Kanal "BezgelorLFG" ist eine Leitung nur zwischen diesem Client und dem Server; über
+-- ihn kommen die Zahlen der Spielsuche (Abschnitt "Spielsuche").
 --
 -- Protokoll (Text nach dem Präfix "#LFG1#"), sprachneutral (nur Kürzel/Zahlen):
 --   A|<content>|<roles>|<vet>|<level>|<class>|<note>   Eintrag anlegen/aktualisieren
@@ -24,7 +25,12 @@ require "Apollo"
 require "ChatSystemLib"
 require "GroupLib"
 
+-- Ohne das Modul hat das Kanal-Objekt von ICCommLib.JoinChannel keine Methoden. pcall: fehlt es,
+-- läuft das Addon ohne die Zahlen der Spielsuche weiter.
+pcall(require, "ICComm")
+
 local Locale = NexLFGLocale
+local Json = NexLFGJson
 local NexLFG = {}
 
 local kstrChannel = "NexLFG"
@@ -36,6 +42,12 @@ local knOwnMaxAge = 3600              -- s: eigener Eintrag läuft nach 1 h auto
 local knSendGap = 2                   -- s: Mindestabstand eigener Sendungen (Server: 15 Zeilen/5 s)
 local knNoteMax = 60
 
+local kstrQueueChannel = "BezgelorLFG"
+local knQueueEvery = 10               -- s: bei offenem Fenster neu fragen (Server: 10 Fragen/10 s)
+local knQueueTimeout = 25             -- s: ohne Antwort gelten die Zahlen als veraltet
+local knQueueJoinTimeout = 10         -- s: Server antwortet nicht auf den Beitritt
+local knQueueJoins = 5                -- so oft wird höchstens (neu) beigetreten
+
 local ROLE_TANK, ROLE_HEAL, ROLE_DPS = 1, 2, 4
 
 local kcrTank = "ff4fa8ff"
@@ -44,6 +56,7 @@ local kcrDps = "ffff6a6a"
 local kcrGood = "ff7fffb9"
 local kcrBad = "ffff6a6a"
 local kcrInfo = "ff9fe2ff"
+local kcrWanted = "ffffd24a"
 
 -- Inhalte in Anzeigereihenfolge. id kurz (geht über den Chat); Namen in Locale.lua.
 local ktContent = {
@@ -56,6 +69,14 @@ local ktContent = {
 	{ strGroup = "GroupOther" },
 	{ id = "ANY" }, { id = "OT" },
 }
+-- Welt-ID des Servers -> Inhalt, für den Namen in der Sprache des Addons. Was hier fehlt
+-- (Expeditionen, Schlachtfelder), zeigt den englischen Namen, den der Server mitschickt.
+local ktContentByWorld = {
+	[3173] = "PA", [382] = "STL", [1336] = "KV", [1263] = "SC", [1271] = "SSM", [2980] = "UP",
+	[1149] = "HYC", [1437] = "RIV", [1393] = "WOW", [1233] = "SOT", [1323] = "COW", [1181] = "TMT", [3176] = "BOB",
+	[1462] = "GA", [1333] = "DS", [3032] = "RMT",
+}
+
 local ktContentById = {}
 local ktContentOrder = {}
 for i, t in ipairs(ktContent) do
@@ -162,6 +183,13 @@ local function AgeText(nSeconds)
 	return T("AgeHour", math.floor(nMin / 60))
 end
 
+local function WaitText(nSeconds)
+	if nSeconds < 60 then return T("WaitNow") end
+	local nMin = math.floor(nSeconds / 60)
+	if nMin < 60 then return T("WaitMin", nMin) end
+	return T("WaitHour", math.floor(nMin / 60), nMin % 60)
+end
+
 -----------------------------------------------------------------------------------------------
 -- Addon
 -----------------------------------------------------------------------------------------------
@@ -179,6 +207,12 @@ function NexLFG:new(o)
 	o.nAnnounceAt = nil        -- geplante Wiederholung (Sync-Antwort)
 	o.bFilter = false
 	o.bNotify = true
+	o.strTab = "entries"       -- "entries" (eigene Einträge) oder "queue" (Spielsuche)
+	o.strQueueState = "idle"   -- idle, joining, ready, refused (Server kennt den Kanal nicht), silent
+	o.nQueueJoins = 0          -- Zahl der Beitritte
+	o.nQueueId = 0             -- Nummer der letzten Frage
+	o.nQueueAsked = -1000
+	o.tBoard = nil             -- letzte Antwort: { nPlayers, tRows, nAt }
 	o.strLangSetting = "auto"  -- "auto" oder "de"/"en"/"fr"
 	return o
 end
@@ -250,14 +284,14 @@ function NexLFG:ApplyTexts()
 	set("NoteLabel", "NoteLabel")
 	w:FindChild("Note"):SetTooltip(T("NoteTip"))
 	set("WithdrawBtn", "Withdraw", "WithdrawTip")
-	set("EntriesLabel", "EntriesLabel")
 	set("FilterBtn", "Filter")
-	set("Empty", "Empty")
+	set("TabEntries", "TabEntries", "TabEntriesTip")
+	set("TabQueue", "TabQueue", "TabQueueTip")
 	set("RefreshBtn", "Refresh", "RefreshTip")
 	w:FindChild("SubmitBtn"):SetTooltip(T("SubmitTip"))
 	self:BuildContentList()
 	self:ApplyMineToForm()
-	self:RedrawEntries()
+	self:ApplyTab()
 end
 
 function NexLFG:OnInterfaceMenuListHasLoaded()
@@ -281,7 +315,7 @@ function NexLFG:OnSave(eLevel)
 		return { strContent = m.strContent, nRoles = m.nRoles, bVet = m.bVet, strNote = m.strNote, nVersion = 1 }
 	elseif eLevel == GameLib.CodeEnumAddonSaveLevel.Account then
 		local tLocation = self.wndMain and self.wndMain:GetLocation():ToTable() or self.tLocation
-		return { tLocation = tLocation, bFilter = self.bFilter, bNotify = self.bNotify, strLang = self.strLangSetting, nVersion = 2 }
+		return { tLocation = tLocation, bFilter = self.bFilter, bNotify = self.bNotify, strLang = self.strLangSetting, strTab = self.strTab, nVersion = 3 }
 	end
 end
 
@@ -299,6 +333,7 @@ function NexLFG:OnRestore(eLevel, tData)
 		self.tLocation = tData.tLocation
 		self.bFilter = tData.bFilter and true or false
 		if tData.bNotify ~= nil then self.bNotify = tData.bNotify and true or false end
+		if tData.strTab == "queue" then self.strTab = "queue" end
 		if type(tData.strLang) == "string" then self.strLangSetting = tData.strLang end
 		self:ApplyLanguageSetting()
 		if self.wndMain then
@@ -633,6 +668,7 @@ function NexLFG:OnTick()
 	end
 
 	self:FlushQueue()
+	self:QueueTick()
 
 	local bChanged = false
 	for strName, t in pairs(self.tEntries) do
@@ -642,7 +678,7 @@ function NexLFG:OnTick()
 		end
 	end
 	if bChanged or (self.nNow % 30 == 0) then
-		self:RedrawEntries()
+		self:RedrawLists()
 	end
 end
 
@@ -673,16 +709,21 @@ function NexLFG:OnContentItem(wndHandler, wndControl)
 	local strId = wndHandler:GetData()
 	if strId and ktContentById[strId] then
 		self.tMine.strContent = strId
-		if self.bFilter then self:RedrawEntries() end
+		if self.bFilter then self:RedrawLists() end
 	end
 end
 
 function NexLFG:OnFilterChanged(wndHandler)
 	self.bFilter = wndHandler:IsChecked()
-	self:RedrawEntries()
+	self:RedrawLists()
 end
 
 function NexLFG:OnRefresh()
+	if self.strTab == "queue" then
+		-- höchstens alle 2 s, damit Dauerklicken nicht an das Serverlimit stößt
+		if self.strQueueState == "ready" and self.nNow - self.nQueueAsked >= 2 then self:AskQueue() end
+		return
+	end
 	if self.channel == nil then
 		self:SetStatus(T("StNotConnected"), kcrBad)
 		return
@@ -732,10 +773,227 @@ function NexLFG:RedrawEntries()
 	wndList:ArrangeChildrenVert(0)
 	wndList:SetVScrollPos(nScroll)
 
-	self.wndMain:FindChild("Empty"):Show(#tSorted == 0)
 	local nTotal = 0
 	for _ in pairs(self.tEntries) do nTotal = nTotal + 1 end
+	self.wndMain:FindChild("TabEntries"):SetText(T("TabCount", T("TabEntries"), nTotal))
+	if self.strTab ~= "entries" then return end
+	self:ShowEmpty(#tSorted == 0 and T("Empty") or nil)
 	self.wndMain:FindChild("Footer"):SetText(T("Footer", nTotal, #tSorted, self.channel and T("Connected") or T("Disconnected")))
+end
+
+-- strText: Hinweis anstelle einer leeren Liste, nil blendet ihn aus.
+function NexLFG:ShowEmpty(strText)
+	local wnd = self.wndMain:FindChild("Empty")
+	wnd:Show(strText ~= nil)
+	wnd:SetText(strText or "")
+end
+
+function NexLFG:RedrawLists()
+	self:RedrawEntries()
+	self:RedrawQueue()
+end
+
+function NexLFG:ApplyTab()
+	local w = self.wndMain
+	local bQueue = self.strTab == "queue"
+	w:FindChild("TabEntries"):SetCheck(not bQueue)
+	w:FindChild("TabQueue"):SetCheck(bQueue)
+	w:FindChild("EntryList"):Show(not bQueue)
+	w:FindChild("QueueList"):Show(bQueue)
+	self:RedrawLists()
+end
+
+function NexLFG:OnTabEntries()
+	self.strTab = "entries"
+	self:ApplyTab()
+end
+
+function NexLFG:OnTabQueue()
+	self.strTab = "queue"
+	self:ApplyTab()
+end
+
+-----------------------------------------------------------------------------------------------
+-- Spielsuche: wie viele Spieler in der Gruppensuche des Spiels warten
+--
+-- Der Client kennt nur die eigene Anmeldung, also fragt das Addon den Server über einen
+-- ICComm-Kanal (nur dieser Client <-> Server, kein anderer Spieler liest mit):
+--   Frage    {"v":1,"id":7,"op":"queue.status"}
+--   Antwort  {"v":1,"re":7,"ok":true,"data":{"players":3,"maps":[{"world":382,"name":"...",
+--             "type":1,"veteran":false,"players":3,"tank":1,"healer":0,"dps":3,"waited":95},...]}}
+-- Es kommen nur Zahlen, keine Namen. Gefragt wird nur bei offenem Fenster.
+-----------------------------------------------------------------------------------------------
+
+-- Jeder Aufruf auf dem Kanal-Objekt ist abgesichert: der Client kann es ungültig machen. Dann wird
+-- es verworfen, und QueueTick tritt neu bei.
+function NexLFG:QueueCall(strMethod, ...)
+	local channel = self.queueChannel
+	if channel == nil then return nil end
+	local ok, result = pcall(function(...) return channel[strMethod](channel, ...) end, ...)
+	if ok then return result end
+	self.queueChannel = nil
+	self.strQueueState = "idle"
+	return nil
+end
+
+function NexLFG:JoinQueueChannel()
+	self.nQueueJoins = self.nQueueJoins + 1
+	if self.nQueueJoins > knQueueJoins then
+		self.strQueueState = "silent"
+		self:RedrawQueue()
+		return
+	end
+	self.strQueueState = "joining"
+	self.nQueueJoined = self.nNow
+	local ok, channel = pcall(function()
+		local e = ICCommLib.CodeEnumICCommChannelType
+		return ICCommLib.JoinChannel(kstrQueueChannel, e and e.Global or 1)
+	end)
+	if not ok or channel == nil then
+		self.strQueueState = "refused"
+		self:RedrawQueue()
+		return
+	end
+	self.queueChannel = channel
+	-- Der Client ruft nur Funktionen des registrierten Addon-Objekts auf, also self.
+	self:QueueCall("SetJoinResultFunction", "OnQueueJoinResult", self)
+	self:QueueCall("SetReceivedMessageFunction", "OnQueueMessage", self)
+end
+
+function NexLFG:OnQueueJoinResult(channel, eResult)
+	local e = ICCommLib.CodeEnumICCommJoinResult
+	if eResult == (e and e.Join or 5) then
+		if self.strQueueState ~= "ready" then self:QueueReady() end
+	else
+		self.strQueueState = "refused"
+		self:RedrawQueue()
+	end
+end
+
+function NexLFG:QueueReady()
+	self.strQueueState = "ready"
+	self.nQueueReady = self.nNow
+	self:AskQueue()
+end
+
+function NexLFG:AskQueue()
+	self.nQueueId = self.nQueueId + 1
+	self.nQueueAsked = self.nNow
+	self:QueueCall("SendMessage", string.format('{"v":1,"id":%d,"op":"queue.status"}', self.nQueueId))
+end
+
+function NexLFG:OnQueueMessage(channel, strMessage)
+	local t = Json.Decode(strMessage)
+	-- Fehler (z. B. "throttled") lassen die alten Zahlen stehen; die nächste Frage kommt von selbst.
+	if type(t) ~= "table" or t.ok ~= true or type(t.data) ~= "table" or type(t.data.maps) ~= "table" then return end
+	self.tBoard = { nPlayers = tonumber(t.data.players) or 0, tRows = t.data.maps, nAt = self.nNow }
+	self:RedrawQueue()
+end
+
+function NexLFG:QueueTick()
+	if not self.wndMain or not self.wndMain:IsShown() or GameLib.GetPlayerUnit() == nil then return end
+	local strState = self.strQueueState
+
+	if strState == "idle" then
+		self:JoinQueueChannel()
+	elseif strState == "joining" or strState == "silent" then
+		-- Nach /reloadui ist der Kanal schon offen, und es kommt kein Ergebnis mehr.
+		if self:QueueCall("IsReady") then
+			self:QueueReady()
+		elseif strState == "joining" and self.nNow - self.nQueueJoined >= knQueueJoinTimeout then
+			self.strQueueState = "silent"
+			self:RedrawQueue()
+		end
+	elseif strState == "ready" then
+		if self.nNow - self.nQueueAsked >= knQueueEvery then self:AskQueue() end
+		-- Zahlen von vorhin nicht als aktuell zeigen
+		if self.tBoard and self.nNow - self.tBoard.nAt > knQueueTimeout then
+			self.tBoard = nil
+			self:RedrawQueue()
+		end
+	end
+end
+
+-- Warum gerade keine Zahlen da sind.
+function NexLFG:QueueStateText()
+	if self.strQueueState == "refused" then return T("QueueRefused") end
+	if self.strQueueState == "silent" then return T("QueueSilent") end
+	if self.strQueueState == "ready" and self.nNow - self.nQueueReady > knQueueTimeout then return T("QueueSilent") end
+	return T("QueueLoading")
+end
+
+local function MapName(tRow)
+	local strId = ktContentByWorld[tRow.world]
+	local nType = tonumber(tRow.type) or 0
+	local strName = strId and ContentName(strId, false) or tostring(tRow.name or "?")
+	if nType >= 10 and nType <= 15 then return T("PrimeSuffix", strName) end
+	if tRow.veteran then return T("VetSuffix", strName) end
+	return strName
+end
+
+-- Rollen, die für eine Gruppe (1 Tank, 1 Heiler, 3 DD) noch niemand anbietet.
+local function MissingRoles(tRow)
+	local t = {}
+	if tRow.tank < 1 then table.insert(t, T("RoleTank")) end
+	if tRow.healer < 1 then table.insert(t, T("RoleHeal")) end
+	if tRow.dps < 3 then table.insert(t, (3 - tRow.dps) .. " " .. T("RoleDps")) end
+	return table.concat(t, ", ")
+end
+
+local function RoleCount(strKey, nCount, crRole)
+	return string.format("<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"%s\">%s %d</T>",
+		nCount > 0 and crRole or "ff7f8c94", T(strKey), nCount)
+end
+
+function NexLFG:RedrawQueue()
+	if not self.wndMain or not self.wndMain:IsShown() then return end
+	local tBoard = self.tBoard
+	self.wndMain:FindChild("TabQueue"):SetText(T("TabCount", T("TabQueue"), tBoard and tBoard.nPlayers or "–"))
+	if self.strTab ~= "queue" then return end
+
+	local wndList = self.wndMain:FindChild("QueueList")
+	local nScroll = wndList:GetVScrollPos()
+	wndList:DestroyChildren()
+
+	local tSorted = {}
+	local strMine = self.tMine.strContent
+	for _, tRow in ipairs(tBoard and tBoard.tRows or {}) do
+		if not self.bFilter or strMine == "ANY" or ktContentByWorld[tRow.world] == strMine then
+			table.insert(tSorted, { t = tRow, strName = MapName(tRow) })
+		end
+	end
+	table.sort(tSorted, function(a, b)
+		if a.t.players ~= b.t.players then return a.t.players > b.t.players end
+		if a.strName ~= b.strName then return a.strName < b.strName end
+		return a.t.map < b.t.map
+	end)
+
+	for _, e in ipairs(tSorted) do
+		local t = e.t
+		local wnd = Apollo.LoadForm(self.xmlDoc, "QueueRow", wndList, self)
+		wnd:FindChild("Count"):SetText(tostring(t.players))
+		wnd:FindChild("Content"):SetText(e.strName)
+		wnd:FindChild("Wait"):SetText(WaitText(t.waited or 0))
+		-- Expeditionen und PvP haben keine Rollen; dann schickt der Server auch keine.
+		if t.tank and t.healer and t.dps then
+			wnd:FindChild("Roles"):SetAML("<P>" .. RoleCount("RoleTank", t.tank, kcrTank) .. "   "
+				.. RoleCount("RoleHeal", t.healer, kcrHeal) .. "   " .. RoleCount("RoleDps", t.dps, kcrDps) .. "</P>")
+			local strMissing = MissingRoles(t)
+			local wndMissing = wnd:FindChild("Missing")
+			wndMissing:SetText(strMissing ~= "" and T("QueueMissing", strMissing) or T("QueueComplete"))
+			wndMissing:SetTextColor(strMissing ~= "" and kcrWanted or kcrGood)
+		end
+	end
+	wndList:ArrangeChildrenVert(0)
+	wndList:SetVScrollPos(nScroll)
+
+	if not tBoard then
+		self:ShowEmpty(self:QueueStateText())
+		self.wndMain:FindChild("Footer"):SetText("")
+	else
+		self:ShowEmpty(#tSorted == 0 and (self.bFilter and tBoard.nPlayers > 0 and T("QueueEmptyFilter") or T("QueueEmpty")) or nil)
+		self.wndMain:FindChild("Footer"):SetText(T("QueueFooter", tBoard.nPlayers))
+	end
 end
 
 function NexLFG:OnWhisper(wndHandler)
@@ -781,7 +1039,7 @@ function NexLFG:OnToggle()
 	else
 		self:ApplyMineToForm()
 		self.wndMain:Invoke()
-		self:RedrawEntries()
+		self:RedrawLists()
 	end
 end
 

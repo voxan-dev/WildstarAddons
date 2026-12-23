@@ -10,10 +10,15 @@ mit dem Addon sehen den Eintrag und können dich anflüstern oder einladen.
 
 *Vorschau aus Fenster-Layout und Farben des Addons mit ausgedachten Einträgen gezeichnet. Im Spiel nutzt es die Schriften, Grafiken und Item-Icons des Clients.*
 
+![Der Reiter In der Spielsuche](preview-queue.de.png)
+
 ## Funktionen
 
 - Inhalt wählen: Dungeons, Abenteuer, Raids, „Egal“ oder „Sonstiges“
 - Rollen: Tank, Heiler, DD (mehrere möglich), Veteran, Notiz (max. 60 Zeichen)
+- Reiter **In der Spielsuche**: wie viele Spieler in der Gruppensuche des Spiels warten, je Inhalt, mit
+  angebotenen Rollen, noch gesuchten Rollen und längster Wartezeit. Zählt alle, mit oder ohne Addon;
+  nur Zahlen, keine Namen
 - Live-Liste aller Einträge des Servers: Name, Stufe, Klasse, Rollen, Inhalt, Notiz, Alter
 - Buttons **Flüstern** und **Einladen** pro Eintrag
 - Filter „Nur gewählter Inhalt“, manuelles Aktualisieren
@@ -46,11 +51,16 @@ Jeder Client sendet nur seinen **eigenen** Eintrag (Protokoll `#LFG1#`, sprachne
 Neue Clients senden eine Sync-Anfrage, Eingetragene antworten mit 1–8 s Zufallsverzögerung.
 Höchstens eine Nachricht alle 2 s pro Spieler (Serverlimit: 15 Chatzeilen pro 5 s).
 
-Warum kein ICComm: Bezgelor öffnet nur den ICComm-Kanal `BezgelorFieldKit` und leitet ICComm
-nicht zwischen Spielern weiter.
+Die Einträge laufen nicht über ICComm, weil Bezgelor es nicht serverweit zwischen Spielern weiterleitet.
+
+Die Zahlen **In der Spielsuche** kommen vom Server über den ICComm-Kanal `BezgelorLFG`, eine Leitung
+nur zwischen diesem Client und dem Server. Das Addon fragt alle 10 Sekunden, solange das Fenster offen
+ist, sonst nie. Wer mehrere Dungeons sucht, zählt in jeder Zeile, in der Summe einmal.
 
 ## Grenzen
 
+- Der Reiter **In der Spielsuche** braucht einen Server, der den Kanal anbietet; sonst steht dort ein Hinweis.
+- Expeditionen und Schlachtfelder stehen in jeder Sprache mit ihrem englischen Namen da.
 - Nur Spieler mit dem Addon sehen Einträge.
 - Jeder kann mit `/join NexLFG` in den Kanal schreiben.
 - Die Liste existiert nur in den Clients: Ist niemand Eingetragenes online, ist sie leer.
