@@ -95,11 +95,12 @@ function Wnd:SetUnit(u, n) assert(self.cls == "WorldFixedWindow", "SetUnit on " 
 function Wnd:IsOnScreen() return not self.unit.offscreen end
 function Wnd:IsOccluded() return self.unit.occluded == true end
 
-LANGID, CANCEL, CVAR = 1, nil, {}
+LANGID, CANCEL, CVAR = nil, nil, {}   -- while the addon loads the client may not know the language yet
 Apollo = {
-  GetConsoleVariable = function(n) if n == "locale.languageId" then return LANGID end return CVAR[n] end,
+  GetConsoleVariable = function(n) if n == "locale.languageId" then if LANGID ~= nil then return LANGID end return end   -- no value at all, like the client
+    return CVAR[n] end,
   SetConsoleVariable = function(n, v) CVAR[n] = v end,
-  GetString = function() return CANCEL end,
+  GetString = function() if CANCEL ~= nil then return CANCEL end end,
   RegisterAddon = function(a) ADDON = a end,
   RegisterSlashCommand = function(c, f, o) assert(o[f], "no function " .. f); slash[c] = { f, o } end,
   RegisterEventHandler = function(e, f, o) assert(o[f], "no function " .. f); handlers[e] = { f, o } end,
@@ -196,8 +197,9 @@ local A, ACC, CHR = ADDON, GameLib.CodeEnumAddonSaveLevel.Account, GameLib.CodeE
 for i = 1, #EVENTS do CHECK(type(A[EVENTS[i]]) == "function", "xml handler exists: " .. EVENTS[i]) end
 A:OnLoad()
 local boss = MKUNIT(10, "Wrathbone")
+EQ(A.strLang, "en", "language unknown while loading: English"); LANGID = 2
 FIRE("UnitCreated", boss)                        -- before the layout is ready
-DOC.cb[2][DOC.cb[1]](DOC.cb[2])
+DOC.cb[2][DOC.cb[1]](DOC.cb[2]); EQ(A.strLang, "de", "language found once the layout is ready"); LANGID = 1; A:SetLanguage("auto")
 local function P(u) return A.tPlates[u.id] end
 local function W(u, n) return P(u).w[n] end
 local function Width(w) return w.rect[3] - w.rect[1] end

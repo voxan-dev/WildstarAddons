@@ -419,7 +419,10 @@ end
 
 -- Sprache des Clients: 1 Englisch, 2 Deutsch, 3 Französisch.
 function Locale.Detect()
-	local nId = tonumber(Apollo.GetConsoleVariable("locale.languageId"))
+	-- Erst in eine Variable: kennt der Client den Wert noch nicht, liefert er gar nichts (nicht einmal
+	-- nil), und tonumber() ohne Argument bricht ab.
+	local nId = Apollo.GetConsoleVariable("locale.languageId")
+	nId = tonumber(nId)
 	if nId == 2 then return "de" elseif nId == 3 then return "fr" elseif nId == 1 then return "en" end
 	local strCancel = Apollo.GetString("CRB_Cancel")
 	if strCancel == "Abbrechen" then return "de" end

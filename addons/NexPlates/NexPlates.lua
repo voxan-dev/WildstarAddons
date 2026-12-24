@@ -28,7 +28,7 @@ local Locale, Config, Draw = NexPlatesLocale, NexPlatesConfig, NexPlatesDraw
 local NexPlates = {}
 for strName, fn in pairs(NexPlatesOptions) do NexPlates[strName] = fn end   -- Optionsfenster
 
-local kstrVersion = "1.0.0"
+local kstrVersion = "1.0.1"
 local kstrDefaultProfile = "Default"
 local knPoolLimit = 80
 local max, min = math.max, math.min
@@ -145,6 +145,7 @@ end
 
 function NexPlates:OnDocLoaded()
 	if self.xmlDoc == nil or not self.xmlDoc:IsLoaded() then return end
+	if self.tAccount.strLang == "auto" then self.strLang = Locale.Detect() end   -- beim Laden oft noch unbekannt
 	Apollo.RegisterSlashCommand("np", "OnSlashCommand", self)
 	Apollo.RegisterSlashCommand("nexplates", "OnSlashCommand", self)
 	Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "OnInterfaceMenuListHasLoaded", self)
