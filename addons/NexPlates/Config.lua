@@ -22,7 +22,7 @@ Config.tTabs = {
 		{ key = "nTargetScale", kind = "slider", default = 115, min = 80, max = 160, step = 5 },
 		{ key = "nRange", kind = "slider", default = 70, min = 20, max = 120, step = 5 },
 		{ key = "nOffsetY", kind = "slider", default = 0, min = -60, max = 60, step = 2 },
-		{ key = "strOccluded", kind = "choice", default = "show", values = { "show", "fade", "hide" } },
+		{ key = "strOccluded", kind = "choice", default = "hide", values = { "show", "fade", "hide" } },
 		{ key = "nOtherAlpha", kind = "slider", default = 100, min = 30, max = 100, step = 5 },
 		{ key = "bTargetMark", kind = "check", default = true },
 		{ key = "bRaidMarker", kind = "check", default = true },

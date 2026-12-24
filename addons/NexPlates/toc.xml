@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Author="voxan-dev" APIVersion="16" Name="NexPlates" Version="1.0.1" Description="Nameplates that stay on screen: health, shield, debuffs, threat, interrupt armor, cast bar, profiles">
+<Addon Author="voxan-dev" APIVersion="16" Name="NexPlates" Version="1.0.2" Description="Nameplates that stay on screen: health, shield, debuffs, threat, interrupt armor, cast bar, profiles">
   <Script Name="Locale.lua"/>
   <Script Name="Config.lua"/>
   <Script Name="Draw.lua"/>

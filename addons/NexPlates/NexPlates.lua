@@ -28,7 +28,7 @@ local Locale, Config, Draw = NexPlatesLocale, NexPlatesConfig, NexPlatesDraw
 local NexPlates = {}
 for strName, fn in pairs(NexPlatesOptions) do NexPlates[strName] = fn end   -- Optionsfenster
 
-local kstrVersion = "1.0.1"
+local kstrVersion = "1.0.2"
 local kstrDefaultProfile = "Default"
 local knPoolLimit = 80
 local max, min = math.max, math.min
@@ -66,6 +66,9 @@ function NexPlates:LoadAccount(tSaved)
 	if tSaved.strLang == "auto" or Locale.tStrings[tSaved.strLang or ""] then t.strLang = tSaved.strLang end
 	if type(tSaved.tProfiles) == "table" then
 		for strName, tProfile in pairs(tSaved.tProfiles) do
+			-- Bis 1.0.1 war "voll zeigen" der Standard für verdeckte Gegner. Damit standen Plaketten über
+			-- Gegnern, die man gar nicht sieht.
+			if (tonumber(tSaved.nVersion) or 1) < 2 and type(tProfile) == "table" and tProfile.strOccluded == "show" then tProfile.strOccluded = nil end
 			if type(strName) == "string" then t.tProfiles[strName] = Config.Complete(tProfile) end
 		end
 	end
@@ -87,7 +90,7 @@ end
 
 function NexPlates:OnSave(eLevel)
 	if eLevel == GameLib.CodeEnumAddonSaveLevel.Account then
-		return { nVersion = 1, strLang = self.tAccount.strLang, strLast = self.strProfile, tProfiles = self.tAccount.tProfiles }
+		return { nVersion = 2, strLang = self.tAccount.strLang, strLast = self.strProfile, tProfiles = self.tAccount.tProfiles }
 	elseif eLevel == GameLib.CodeEnumAddonSaveLevel.Character then
 		return { strProfile = self.strProfile }
 	end
@@ -132,6 +135,8 @@ end
 -- Nach jeder Änderung: alle Plaketten bauen sich beim nächsten Takt neu auf.
 function NexPlates:ConfigChanged()
 	self.nConfig = self.nConfig + 1
+	-- Der Client rechnet Verdeckung nur aus, wenn diese Variable an ist.
+	if self.timer and self.cfg.strOccluded ~= "show" then Apollo.SetConsoleVariable("ui.occludeNameplatePositions", true) end
 end
 
 -- ---- Start --------------------------------------------------------------------------------
@@ -159,6 +164,7 @@ function NexPlates:OnDocLoaded()
 		Apollo.RegisterEventHandler(strEvent, "OnRewardsChanged", self)
 	end
 	self.timer = ApolloTimer.Create(0.1, true, "OnTick", self)
+	self:ConfigChanged()
 	self:OnInterfaceMenuListHasLoaded()
 end
 
@@ -187,6 +193,7 @@ function NexPlates:Acquire(id, unit)
 	if p == nil or not p.wnd:IsValid() then
 		local wnd = Apollo.LoadForm(self.xmlDoc, "NexP_Plate", "InWorldHudStratum", self)
 		p = Draw.Build(self.xmlDoc, wnd, self)
+		p.wndRewards = p.w.Quest:FindChild("Rewards")
 	end
 	Draw.Reset(p)
 	p.id, p.unit, p.unitAnchor = id, unit, unit
@@ -493,9 +500,17 @@ function NexPlates:OnRewardsChanged()
 	for _, p in pairs(self.tPlates) do p.bRewards = true end
 end
 
+-- RewardIcons macht das übergebene Fenster je nach Zahl der Symbole breiter, und zwar symmetrisch um
+-- seinen Ankerpunkt. Deshalb bekommt es ein eigenes Fenster (Rewards), das mittig in Quest hängt;
+-- Draw.lua stellt dann nur noch Quest in der gemeldeten Breite an den Balken.
 function NexPlates:DrawRewards(p)
-	if self.cfg.bQuestIcons and RewardIcons ~= nil and RewardIcons.GetUnitRewardIconsForm ~= nil then
-		RewardIcons.GetUnitRewardIconsForm(p.w.Quest, p.unit, { bVert = false })
+	p.s.nQuest = 0
+	if not self.cfg.bQuestIcons or RewardIcons == nil or RewardIcons.GetUnitRewardIconsForm == nil then return end
+	local wnd = p.wndRewards
+	RewardIcons.GetUnitRewardIconsForm(wnd, p.unit, { bVert = false })
+	if next(wnd:GetChildren()) ~= nil and wnd:IsShown() then
+		local l, _, r = wnd:GetAnchorOffsets()
+		p.s.nQuest = r - l
 	end
 end
 
@@ -533,11 +548,28 @@ function NexPlates:OnSlashCommand(_, strArg)
 		if strRest ~= "" and not self:SetProfile(strRest) then self:Print(self:L("PrNoProfile", strRest)); return end
 		if self.wndOptions then self:RelabelOptions() end
 		self:Print(self:L("PrProfile", self.strProfile))
+	elseif strCmd == "info" then
+		self:PrintInfo()
 	elseif strCmd == "reset" then
 		self:ResetProfile()
 		self:Print(self:L("PrReset", self.strProfile))
 	else
 		self:Print(self:L("PrHelp"))
+	end
+end
+
+-- Für Fehlermeldungen: was der Client über die sichtbaren Plaketten im Umkreis von 40 m weiß.
+function NexPlates:PrintInfo()
+	local player = GameLib.GetPlayerUnit()
+	if not player then return end
+	self:Print(kstrVersion .. ", " .. self.strProfile .. ", strOccluded=" .. self.cfg.strOccluded)
+	for id, p in pairs(self.tPlates) do
+		local nDist, t = DistanceSq(p.unit, player), p.unit:GetPosition()
+		if p.bShown and nDist and nDist < 1600 then
+			self:Print(string.format("%s id=%d type=%s dist=%.1f pos=%.1f/%.1f/%.1f stand=%s occluded=%s/%s", p.unit:GetName() or "?", id,
+				tostring((p.unit:GetType())), math.sqrt(nDist), t.x, t.y, t.z, tostring((p.unit:GetStandState())),
+				tostring((p.wnd:IsOccluded())), tostring((p.unit:IsOccluded()))))
+		end
 	end
 end
 

@@ -38,6 +38,8 @@ Platzhalter-Symbolen. Im Spiel gelten die Schriften und Symbole des Clients.*
 - **Bedrohung in Prozent gibt es nur für das aktuelle Ziel.** Für andere Gegner schickt der Server
   keine Liste. Sie bekommen die Farbe danach, wen sie angreifen, aber keine Zahl.
 - Bedrohung erscheint in Gruppen. Wer sie allein sehen will, schaltet „Auch ohne Gruppe“ ein.
+- Wen man nicht sieht (hinter einer Wand, im Boden), der hat keine Plakette, außer er ist das Ziel.
+  Das ändert die Option „Verdeckt (hinter Wänden, im Boden)“.
 - Die automatische Rolle nimmt deine Rolle aus der Gruppe. Stimmt sie nicht, stell sie von Hand ein.
 
 ## Befehle
@@ -46,6 +48,7 @@ Platzhalter-Symbolen. Im Spiel gelten die Schriften und Symbole des Clients.*
 |---|---|
 | `/np` oder `/nexplates` | Optionsfenster |
 | `/np profile <Name>` | Profil wechseln |
+| `/np info` | Zeigt, was der Client über die Plaketten in der Nähe meldet (für Fehlermeldungen) |
 | `/np reset` | Aktuelles Profil auf Standard |
 | `/np lang [auto\|de\|en\|fr]` | Sprache |
 

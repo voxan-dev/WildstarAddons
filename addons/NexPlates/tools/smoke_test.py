@@ -12,6 +12,8 @@ lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
 def conv(el):
     return {'name': el.get('Name', ''), 'cls': el.get('Class', ''), 'text': el.get('Text', ''),
             'visible': el.get('Visible', '1') != '0',
+            'anchor': el.get('LAnchorPoint', '0') + '/' + el.get('RAnchorPoint', '0'),
+            'offsets': [int(el.get(k + 'AnchorOffset', '0')) for k in ('L', 'T', 'R', 'B')],
             'children': [conv(c) for c in el if c.tag == 'Control']}
 
 
@@ -43,7 +45,7 @@ CHAT, CALLS, BUILT = {}, 0, {}
 local Wnd = {}; Wnd.__index = Wnd
 local function build(def, parent)
   local w = setmetatable({ name = def.name, cls = def.cls, text = def.text, shown = def.visible, valid = true,
-    parent = parent, children = {}, style = {}, flags = {}, rect = { 0, 0, 0, 0 }, enabled = true }, Wnd)
+    parent = parent, children = {}, style = {}, flags = {}, anchor = def.anchor, rect = { def.offsets[1], def.offsets[2], def.offsets[3], def.offsets[4] }, enabled = true }, Wnd)
   for i = 1, #def.children do w.children[i] = build(def.children[i], w) end
   return w
 end
@@ -83,6 +85,8 @@ function Wnd:SetAnchorOffsets(l, t, r, b)
   assert(r >= l and b >= t, "negative size in " .. self.name)
   self.rect = { l, t, r, b }
 end
+function Wnd:GetAnchorOffsets() return unpack(self.rect) end
+function Wnd:GetChildren() return self.children end
 function Wnd:SetMinMax(a, b, c) self.min, self.max, self.tick = num(a, "min"), num(b, "max"), num(c, "tick") end
 function Wnd:SetValue(v) self.value = num(v, "SetValue") end
 function Wnd:GetValue() return self.value end
@@ -127,7 +131,16 @@ Spell = { CodeEnumSpellClass = { BuffDispellable = 36, DebuffDispellable = 38 } 
 Unit = { CodeEnumCCState = { Vulnerability = 9 }, CodeEnumDisposition = { Hostile = 0, Neutral = 1, Friendly = 2 },
   CodeEnumCastBarType = { None = 0, Normal = 1, Telegraph_Backlash = 2, Telegraph_Evade = 3 } }
 REWARDS = 0
-RewardIcons = { GetUnitRewardIconsForm = function(wnd, unit, opt) assert(wnd.name == "Quest" and unit:IsValid() and opt); REWARDS = REWARDS + 1 end }
+-- like Carbine's RewardIcons: grows the window around its anchor, 22 per icon
+RewardIcons = { GetUnitRewardIconsForm = function(wnd, unit, opt)
+  assert(unit:IsValid() and opt); REWARDS = REWARDS + 1
+  wnd.children = {}
+  local n = unit.rewards
+  if n == nil then return end   -- the real one leaves the window shown here
+  for i = 1, n do wnd.children[i] = { name = "Icon" } end
+  if n > 0 then local _, t, _, b = wnd:GetAnchorOffsets(); wnd:SetAnchorOffsets(-11 * n, t, 11 * n, b) end
+  wnd:Show(n > 0)
+end }
 
 function AURA(icon, caster, n, t, class)
   return { idBuff = 1, nCount = n or 1, fTimeRemaining = t or 10, unitCaster = caster,
@@ -152,6 +165,8 @@ function MKUNIT(id, name, type_, disp)
   function u:IsTagged() return self.tagged ~= nil end
   function u:IsTaggedByMe() return self.tagged == "me" end
   function u:IsSoftKill() return false end
+  function u:GetStandState() return 0 end
+  function u:IsOccluded() return self.occluded == true end
   function u:IsMounted() return self.mount ~= nil end
   function u:GetUnitMount() return self.mount end
   function u:GetUnitOwner() return self.owner end
@@ -249,14 +264,31 @@ npc.noplate = true; STEP(); CHECK(not P(npc), "client hides the plate"); npc.nop
 boss.pos.x = 500; STEP(); CHECK(not P(boss), "out of range"); TARGET(boss); CHECK(P(boss), "target ignores the range")
 TARGET(nil); boss.pos.x = 10; STEP()
 boss.offscreen = true; STEP(); CHECK(not P(boss).wnd.shown, "off screen hidden"); boss.offscreen = nil; STEP(); CHECK(P(boss).wnd.shown, "shown again")
-Set("strOccluded", "hide"); EQ(CVAR["ui.occludeNameplatePositions"], true, "occlusion switched on in the client")
-boss.occluded = true; STEP(); CHECK(not P(boss).wnd.shown, "hidden behind walls")
+EQ(cfg.strOccluded, "hide", "hidden units have no plate by default"); EQ(CVAR["ui.occludeNameplatePositions"], true, "occlusion switched on in the client")
+boss.occluded = true; STEP(); CHECK(not P(boss).wnd.shown, "hidden behind walls"); TARGET(boss); CHECK(P(boss).wnd.shown, "the target stays"); TARGET(nil)
 Set("strOccluded", "fade"); CHECK(P(boss).wnd.shown and P(boss).body.opacity < 0.5, "faded behind walls")
 boss.occluded = nil; Set("strOccluded", "show"); EQ(P(boss).body.opacity, 1, "full opacity again")
 mate.mount = MKUNIT(99, "Horse"); STEP(); EQ(P(mate).wnd.unit, mate.mount, "plate on the mount"); mate.mount = nil; STEP(); EQ(P(mate).wnd.unit, mate, "back on the rider")
 boss.tagged = "x"; STEP(); EQ(W(boss, "Fill").bg, cfg.cTagged, "tagged by others"); boss.tagged = "me"; STEP(); EQ(W(boss, "Fill").bg, cfg.cHostile, "tagged by me")
 boss.marker = 2; STEP(); CHECK(W(boss, "Marker").shown and W(boss, "Marker").sprite:find("Ghost"), "raid marker")
 CHECK(REWARDS > 0, "quest icons requested")
+
+-- quest icons: next to the bar for any number of icons, above the name without a bar
+CHECK(not W(boss, "Quest").shown, "no reward, no icons")
+boss.marker = nil
+EQ(W(boss, "Quest").children[1].anchor, "0.5/0.5", "icons grow around the middle of their holder")
+for n = 1, 4 do
+  boss.rewards = n; FIRE("QuestStateChanged"); STEP()
+  local q, b = W(boss, "Quest"), W(boss, "Back").rect
+  CHECK(q.shown and Width(q) == 22 * n and q.rect[3] == b[1] - 10, n .. " icons end 10 left of the bar")
+  CHECK(math.abs((q.rect[2] + q.rect[4]) - (b[2] + b[4])) <= 1, "same height as the bar")
+end
+boss.marker = 1; STEP(); CHECK(W(boss, "Marker").rect[3] <= W(boss, "Quest").rect[1], "raid marker left of the icons")
+boss.rewards = nil; FIRE("QuestStateChanged"); STEP(); CHECK(not W(boss, "Quest").shown and W(boss, "Marker").rect[3] == W(boss, "Back").rect[1] - 10, "marker takes their place")
+npc.rewards = 2; FIRE("QuestStateChanged"); STEP()
+CHECK(W(npc, "Quest").shown and W(npc, "Quest").rect[1] == 198 and W(npc, "Quest").rect[4] <= W(npc, "Name").rect[2], "name only: centered above the name")
+npc.rewards = nil
+SLASH("info"); CHECK(CHAT[#CHAT]:find("occluded=") ~= nil, "info for bug reports")
 
 -- bar visibility option
 boss.hp, boss.sh = 1000, 100; Set("strBarWhen", "damaged"); CHECK(not W(boss, "Fill").shown and W(boss, "Name").shown, "healthy: name only")
@@ -395,6 +427,9 @@ A:LoadAccount(nil); A.strCharProfile = nil; A:OnRestore(ACC, acc); A:OnRestore(C
 for _, bad in ipairs({ {}, { tProfiles = 5, strLang = 7, strLast = {} }, { tProfiles = { Default = 3, [4] = {}, X = { nWidth = "a", cHostile = "red", strBarWhen = 1, bCast = 0, nHeight = 900, nScale = 0 / 0 } } } }) do
   A:OnRestore(ACC, bad); A:OnRestore(CHR, { strProfile = 9 }); STEP(); EQ(A.strProfile, "Default", "broken save falls back")
 end
+A:OnRestore(ACC, { nVersion = 1, tProfiles = { Default = { strOccluded = "show" } } }); EQ(A.cfg.strOccluded, "hide", "old default replaced")
+A:OnRestore(ACC, { nVersion = 2, tProfiles = { Default = { strOccluded = "show" } } }); EQ(A.cfg.strOccluded, "show", "own choice kept")
+A:OnRestore(ACC, { tProfiles = { X = { nWidth = "a", cHostile = "red", bCast = 0, nHeight = 900, nScale = 0 / 0 } } })
 local x = A.tAccount.tProfiles.X
 CHECK(x.nWidth == 140 and x.cHostile == "FFC8434B" and x.bCast == true and x.nHeight == 24 and x.nScale == 100, "broken values repaired")
 A:OnRestore(ACC, nil)

@@ -141,8 +141,6 @@ end
 function Options:SetOption(strKey, v)
 	local row = Config.tByKey[strKey]
 	self.cfg[strKey] = Config.Clean(row, v)
-	-- Der Client rechnet Verdeckung nur aus, wenn diese Variable an ist.
-	if strKey == "strOccluded" and self.cfg[strKey] ~= "show" then Apollo.SetConsoleVariable("ui.occludeNameplatePositions", true) end
 	self:ConfigChanged()
 	self:RefreshRow(strKey)
 end

@@ -139,9 +139,6 @@ local function Layout(p, cfg, s, bBar, bArmor, bGuild)
 	Rect(p, "Back", x1, y1, x2, y2)
 	Rect(p, "HealthText", x1 + 3, y1 - 3, x2 - 3, y2 + 3)
 	Rect(p, "Threat", x2 + 10, y1 - 4, x2 + 70, y2 + 4)
-	local ym = (y1 + y2) / 2
-	Rect(p, "Marker", x1 - 36, ym - 13, x1 - 10, ym + 13)
-	Rect(p, "Quest", x1 - 66, ym - 11, x1 - 40, ym + 11)
 
 	-- Zielklammern links und rechts vom Balken
 	local my1, my2 = y1 - 4, y2 + 4
@@ -178,7 +175,25 @@ local function Layout(p, cfg, s, bBar, bArmor, bGuild)
 	p.w.Name:SetTextFlags("DT_CENTER", not L.bInside)
 	p.w.HealthText:SetTextFlags("DT_CENTER", not L.bInside)
 	p.w.HealthText:SetTextFlags("DT_RIGHT", L.bInside)
-	L.yAura = y - 2
+	L.yFree = y - 2       -- hier beginnt der freie Platz über dem Namen
+	L.yAura = L.yFree
+end
+
+-- Raid-Markierung und Questsymbole. Neben dem Balken: Symbole direkt links davon, die Markierung
+-- noch weiter links. Ohne Balken: beide mittig über dem Namen, Debuffs rücken dann nach oben.
+local function PlaceIcons(p, s, bBar, bMarker, bQuest)
+	local L = p.L
+	local nMarker, nQuest = bMarker and 26 or 0, bQuest and s.nQuest or 0
+	local nGap = (bMarker and bQuest) and 4 or 0
+	local xr, ym = L.x1 - 10, (L.y1 + L.y2) / 2
+	L.yAura = L.yFree
+	if not bBar then
+		xr, ym = knCenter + (nMarker + nGap + nQuest) / 2, L.yFree - 13
+		if nMarker + nQuest > 0 then L.yAura = L.yFree - 28 end
+	end
+	if bQuest then Rect(p, "Quest", xr - nQuest, ym - 11, xr, ym + 11) end
+	xr = xr - nQuest - nGap
+	if bMarker then Rect(p, "Marker", xr - nMarker, ym - 13, xr, ym + 13) end
 end
 
 -- ---- Debuffs und Buffs --------------------------------------------------------------------
@@ -328,9 +343,12 @@ function Draw.Slow(p, cfg, s)
 		Show(p, name, bMark)
 		if bMark then Color(p, name, cfg.cTarget) end
 	end
-	Show(p, "Marker", cfg.bRaidMarker and s.strMarker ~= nil)
-	if cfg.bRaidMarker and s.strMarker then Sprite(p, "Marker", s.strMarker) end
-	Show(p, "Quest", cfg.bQuestIcons)
+	local bMarker = cfg.bRaidMarker and s.strMarker ~= nil
+	local bQuest = cfg.bQuestIcons and (s.nQuest or 0) > 0
+	Show(p, "Marker", bMarker)
+	if bMarker then Sprite(p, "Marker", s.strMarker) end
+	Show(p, "Quest", bQuest)
+	PlaceIcons(p, s, bBar, bMarker, bQuest)
 
 	-- Auren nur an vollen Plaketten
 	Show(p, "Auras", s.strMode == "full")

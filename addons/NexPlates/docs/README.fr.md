@@ -39,6 +39,8 @@ icônes provisoires. En jeu, ce sont les polices et icônes du client.*
 - **La menace en pourcentage n'existe que pour votre cible.** Le serveur n'envoie pas de liste pour les
   autres ennemis. Ils ont une couleur selon qui ils attaquent, sans nombre.
 - La menace s'affiche en groupe. Pour la voir seul, activez « Aussi en solo ».
+- Une unité cachée (derrière un mur, dans le sol) n'a pas de plaque, sauf si c'est votre cible. L'option
+  « Cachés (derrière un mur, dans le sol) » change cela.
 - Le rôle automatique vient du groupe. S'il est faux, choisissez-le à la main.
 
 ## Commandes
@@ -47,6 +49,7 @@ icônes provisoires. En jeu, ce sont les polices et icônes du client.*
 |---|---|
 | `/np` ou `/nexplates` | Fenêtre d'options |
 | `/np profile <nom>` | Changer de profil |
+| `/np info` | Affiche ce que le client signale sur les plaques proches (pour les rapports de bug) |
 | `/np reset` | Profil actuel aux valeurs par défaut |
 | `/np lang [auto\|de\|en\|fr]` | Langue |
 

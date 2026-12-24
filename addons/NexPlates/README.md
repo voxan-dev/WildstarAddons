@@ -36,6 +36,8 @@ icons. In game the client's fonts and icons are used.*
 - **Threat in percent exists for your current target only.** The server sends the list for nothing
   else. Other enemies get the color from whom they are attacking, without a number.
 - Threat is shown in groups. To see it alone, switch on "Also when playing alone".
+- Units you cannot see (behind a wall, in the ground) have no plate, unless they are your target.
+  "Hidden (behind walls, in the ground)" changes that.
 - The automatic role uses your role in the group. If it is wrong, set the role by hand.
 
 ## Commands
@@ -44,6 +46,7 @@ icons. In game the client's fonts and icons are used.*
 |---|---|
 | `/np` or `/nexplates` | Options window |
 | `/np profile <name>` | Switch profile |
+| `/np info` | Lists what the client reports about nearby plates (for bug reports) |
 | `/np reset` | Current profile back to the defaults |
 | `/np lang [auto\|de\|en\|fr]` | Language |
 
