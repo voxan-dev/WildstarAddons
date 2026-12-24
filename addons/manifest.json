@@ -585,6 +585,24 @@
       "category": "",
       "recommended": true,
       "tested16042": false
+    },
+    {
+      "name": "NexPlates",
+      "folders": [
+        "NexPlates"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.2",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "NexPlates": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Nameplates that stay on screen: health, debuffs, threat, interrupt armor, cast bar, profiles",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
     }
   ]
 }
