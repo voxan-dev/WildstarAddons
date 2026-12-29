@@ -1,4 +1,4 @@
-# NexSCT 1.6.1
+# NexSCT 1.6.2
 
 **English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
@@ -50,6 +50,7 @@ Crits have their own color, a larger font (Normal, Big, Huge, Mega), a flash and
 ## General
 
 - **Merge hits:** hits of the same ability within 0.4 s (AoE, fast ticks) become one line with the sum and a "×3" chip.
+- **Multi-Hits:** switch them off to hide the extra lines of multi-hits and multi-heals.
 - **Short numbers:** 12345 becomes 12.3k, 2000000 becomes 2M.
 - **Overhealing** as a pale chip "(80)" after the heal.
 - **Minimum:** smaller hits are hidden, crits stay visible.

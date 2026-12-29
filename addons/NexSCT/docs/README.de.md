@@ -1,4 +1,4 @@
-# NexSCT 1.6.1
+# NexSCT 1.6.2
 
 [English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
@@ -50,6 +50,7 @@ Krits haben eine eigene Farbe, eine größere Schrift (Normal, Groß, Riesig, Me
 ## Allgemein
 
 - **Zusammenfassen:** Treffer derselben Fähigkeit innerhalb von 0,4 s (AoE, schnelle Ticks) werden zu einer Zeile mit Summe und Chip „×3“.
+- **Multi-Hits:** ausgeschaltet verschwinden die zusätzlichen Zeilen von Multi-Hits und Multi-Heilungen.
 - **Zahlen kürzen:** 12345 wird 12,3k, 2000000 wird 2M.
 - **Überheilung** als blasser Chip „(80)“ hinter der Heilung.
 - **Mindestwert:** kleinere Treffer werden ausgeblendet, Krits bleiben sichtbar.

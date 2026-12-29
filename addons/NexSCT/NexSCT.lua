@@ -7,7 +7,7 @@ require "GameLib"
 -- shield and absorb parts as colored chips.
 
 local SCT = {}
-local VERSION = "1.6.1"
+local VERSION = "1.6.2"
 local AREAS = 3
 
 local translations = {
@@ -19,7 +19,7 @@ local translations = {
         duration = "Duration", font = "Font", size = "Font size", damage = "Damage", heal = "Healing",
         crit = "Crit color", critSize = "Crit size", sticky = "Crit style", shield = "Shield", absorb = "Absorb",
         name = "Ability name", icon = "Icon",
-        school = "Type colors", abbrev = "Short numbers", overheal = "Overhealing", merge = "Merge hits",
+        school = "Type colors", abbrev = "Short numbers", overheal = "Overhealing", merge = "Merge hits", multihit = "Multi-Hits",
         min = "Minimum", combat = "Combat on/off", kill = "Killing blows", lowhp = "Low health",
         misses = "Deflect, immune", interrupts = "Interrupts",
         anims = {"Straight", "Arc", "Sideways", "Angled", "Static"}, directions = {"Up", "Down"},
@@ -39,7 +39,7 @@ local translations = {
         duration = "Dauer", font = "Schriftart", size = "Schriftgröße", damage = "Schaden", heal = "Heilung",
         crit = "Krit-Farbe", critSize = "Krit-Größe", sticky = "Krit-Stil", shield = "Schild", absorb = "Absorption",
         name = "Fähigkeitsname", icon = "Symbol",
-        school = "Schadensarten", abbrev = "Zahlen kürzen", overheal = "Überheilung", merge = "Zusammenfassen",
+        school = "Schadensarten", abbrev = "Zahlen kürzen", overheal = "Überheilung", merge = "Zusammenfassen", multihit = "Multi-Hits",
         min = "Mindestwert", combat = "Kampf an/aus", kill = "Todesstöße", lowhp = "Wenig Leben",
         misses = "Abgelenkt, immun", interrupts = "Unterbrechungen",
         anims = {"Gerade", "Bogen", "Seitlich", "Schräg", "Fest"}, directions = {"Hoch", "Runter"},
@@ -59,7 +59,7 @@ local translations = {
         duration = "Durée", font = "Police", size = "Taille du texte", damage = "Dégâts", heal = "Soins",
         crit = "Couleur crit.", critSize = "Taille crit.", sticky = "Style crit.", shield = "Bouclier", absorb = "Absorption",
         name = "Nom du sort", icon = "Icône",
-        school = "Types de dégâts", abbrev = "Nombres courts", overheal = "Soins en excès", merge = "Regrouper",
+        school = "Types de dégâts", abbrev = "Nombres courts", overheal = "Soins en excès", merge = "Regrouper", multihit = "Multi-Hits",
         min = "Minimum", combat = "Combat on/off", kill = "Coups de grâce", lowhp = "Vie basse",
         misses = "Dévié, immunisé", interrupts = "Interruptions",
         anims = {"Droit", "Arc", "Latéral", "Oblique", "Fixe"}, directions = {"Haut", "Bas"},
@@ -123,6 +123,7 @@ local function localizedFields()
         {"abbrev", L.abbrev, 1, 2, 1, L.toggle, GENERAL},
         {"overheal", L.overheal, 1, 2, 1, L.toggle, GENERAL},
         {"merge", L.merge, 1, 2, 1, L.toggle, GENERAL},
+        {"multihit", L.multihit, 1, 2, 1, L.toggle, GENERAL},
         {"min", L.min, 0, 1000, 50, nil, GENERAL},
         {"combat", L.combat, 1, 2, 1, L.toggle, GENERAL},
         {"kill", L.kill, 1, 2, 1, L.toggle, GENERAL},
@@ -147,7 +148,7 @@ end
 
 local function generalDefaults()
     return {
-        school = 1, abbrev = 1, overheal = 1, merge = 2, min = 0,
+        school = 1, abbrev = 1, overheal = 1, merge = 2, multihit = 2, min = 0,
         combat = 2, kill = 2, lowhp = 2, misses = 2, interrupts = 2, lang = 1,
     }
 end
@@ -673,7 +674,7 @@ function SCT:OnDamage(e, multi)
     if not i then return end
     local health, shield, absorb = amount(e.nDamageAmount), amount(e.nShield), amount(e.nAbsorption or e.nAbsorbtion)
     local total = health + shield + absorb
-    if total > 0 then
+    if total > 0 and not (multi and self.config.general.multihit ~= 2) then
         self:Add(i, {
             kind = "damage", amount = total, crit = critical(e), spell = e.splCallingSpell,
             shield = shield, absorb = absorb, blocked = health == 0, multi = multi, school = e.eDamageType,
@@ -694,7 +695,7 @@ function SCT:OnHeal(e, multi)
     if type(e) ~= "table" then return end
     local i, value = side(e.unitCaster, e.unitCasterOwner, e.unitTarget), amount(e.nHealAmount)
     if i == 1 then self:CheckHealth() end
-    if not i or value <= 0 then return end
+    if not i or value <= 0 or (multi and self.config.general.multihit ~= 2) then return end
     local shields = e.eEffectType ~= nil and e.eEffectType == effect("HealShields")
     self:Add(i, {
         kind = shields and "shieldheal" or "heal", amount = value, crit = critical(e),

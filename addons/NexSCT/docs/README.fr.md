@@ -1,4 +1,4 @@
-# NexSCT 1.6.1
+# NexSCT 1.6.2
 
 [English](../README.md) · [Deutsch](README.de.md) · **Français**
 
@@ -50,6 +50,7 @@ Les critiques ont leur propre couleur, une police plus grande (Normal, Grand, É
 ## Général
 
 - **Regrouper :** les coups d'un même sort en 0,4 s (zone, cadence rapide) forment une seule ligne avec la somme et une pastille « ×3 ».
+- **Multi-Hits :** désactivés, les lignes supplémentaires des multi-coups et multi-soins disparaissent.
 - **Nombres courts :** 12345 devient 12,3k, 2000000 devient 2M.
 - **Soins en excès** sous forme de pastille pâle « (80) » après le soin.
 - **Minimum :** les coups plus faibles sont masqués, les critiques restent visibles.
