@@ -12,9 +12,11 @@ layout, with made-up names and numbers; in game the client fonts are used.*
 
 ## Features
 
-- **Two windows**, each can show any mode – click the title to switch:
+- **Up to eight windows**, each can show any mode – click the title to switch:
   **Damage → Healing → Damage taken → Threat** (right-click goes back).
-  By default window 1 is the meter and window 2 shows threat.
+  You start with two: window 1 is the meter, window 2 shows threat.
+- **Menu** (three lines in the header): add a window for any mode, remove the window, graphic
+  or list, show a threat window only in combat, bring back hidden windows, lock, delete all fights.
 - **Fights**: click the subtitle to switch between the current fight, **Overall** and the
   last 10 fights (named after the enemy that took the most damage).
 - Per row: total, per second and share of the group. Your own row is outlined.
@@ -35,7 +37,7 @@ layout, with made-up names and numbers; in game the client fonts are used.*
   full health is overheal (worked out from your health at that moment).
 - Pets count for their owner. Damage = health + shield + absorbed (overkill not counted),
   the same as the combat log page on datacube.nexus.
-- Position, size, mode and lock are saved per character. Languages: English, German, French – follows the client language, switchable with `/nm lang`.
+- All windows with position, size, mode and lock are saved per character. Languages: English, German, French – follows the client language, switchable with `/nm lang`.
 
 ## Installation
 
@@ -46,10 +48,11 @@ Copy the folder `NexMeter` to `%APPDATA%\NCSOFT\WildStar\Addons\` so that
 
 | Command | Effect |
 |---|---|
-| `/nm` or `/nexmeter` | Show/hide both windows (also in the interface menu) |
+| `/nm` or `/nexmeter` | Show/hide all windows (also in the interface menu) |
 | `/nm reset` | Delete all recorded fights |
 | `/nm lock` | Lock/unlock position and size (also the lock icon) |
-| `/nm threat` | Show/hide the threat window |
+| `/nm threat` | Show/hide the threat window (creates one if there is none) |
+| `/nm window [mode]` | Add a window (default: damage) |
 | `/nm report [n]` | Post the top n (default 5) of window 1 to the group chat |
 | `/nm mode damage\|heal\|taken\|threat` | Set the mode of window 1 |
 | `/nm view graphic\|list` | Graphic or list view in window 1 |
@@ -70,4 +73,4 @@ python3 tools/smoke_test.py . preview.html
 ```
 
 Plays a short group fight (damage, pet, heals, damage taken, threat list) against a mocked
-client API, checks the numbers and the clicks, and writes an HTML preview of both windows.
+client API, checks the numbers and the clicks, and writes an HTML preview of the windows.

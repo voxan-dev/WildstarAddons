@@ -12,9 +12,12 @@ Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften da
 
 ## Funktionen
 
-- **Zwei Fenster**, jedes kann jeden Modus zeigen – Klick auf den Titel wechselt:
+- **Bis zu acht Fenster**, jedes kann jeden Modus zeigen – Klick auf den Titel wechselt:
   **Schaden → Heilung → Erlittener Schaden → Bedrohung** (Rechtsklick zurück).
-  Standard: Fenster 1 = Meter, Fenster 2 = Bedrohung.
+  Am Anfang sind es zwei: Fenster 1 = Meter, Fenster 2 = Bedrohung.
+- **Menü** (drei Striche in der Kopfzeile): Fenster für jeden Modus anlegen, Fenster entfernen,
+  Grafik oder Liste, Bedrohungsfenster nur im Kampf zeigen, ausgeblendete Fenster zurückholen,
+  fixieren, alle Kämpfe löschen.
 - **Kämpfe**: Klick auf die Unterzeile wechselt zwischen aktuellem Kampf, **Gesamt** und den
   letzten 10 Kämpfen (benannt nach dem Gegner, der den meisten Schaden bekam).
 - Je Zeile: Summe, pro Sekunde und Anteil an der Gruppe. Die eigene Zeile ist umrandet.
@@ -35,7 +38,7 @@ Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften da
   Leben hinausgeht, ist Überheilung (aus deinem Leben in dem Moment berechnet).
 - Begleiter zählen für ihren Besitzer. Schaden = Leben + Schild + absorbiert (ohne
   Überschaden), genau wie auf der Kampflog-Seite von datacube.nexus.
-- Position, Größe, Modus und Sperre werden je Charakter gespeichert. Sprachen: Deutsch, Englisch, Französisch – folgt der Client-Sprache, umschaltbar mit `/nm lang`.
+- Alle Fenster mit Position, Größe, Modus und Sperre werden je Charakter gespeichert. Sprachen: Deutsch, Englisch, Französisch – folgt der Client-Sprache, umschaltbar mit `/nm lang`.
 
 ## Installation
 
@@ -46,10 +49,11 @@ Ordner `NexMeter` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, sodass
 
 | Befehl | Wirkung |
 |---|---|
-| `/nm` oder `/nexmeter` | Beide Fenster zeigen/verbergen (auch im Interface-Menü) |
+| `/nm` oder `/nexmeter` | Alle Fenster zeigen/verbergen (auch im Interface-Menü) |
 | `/nm reset` | Alle aufgezeichneten Kämpfe löschen |
 | `/nm lock` | Position und Größe fixieren/lösen (auch das Schloss-Symbol) |
-| `/nm threat` | Bedrohungsfenster zeigen/verbergen |
+| `/nm threat` | Bedrohungsfenster zeigen/verbergen (legt eins an, wenn es keins gibt) |
+| `/nm fenster [modus]` | Fenster anlegen (Standard: Schaden) |
 | `/nm melden [n]` | Die Top n (Standard 5) aus Fenster 1 in den Gruppenchat |
 | `/nm modus schaden\|heilung\|erlitten\|bedrohung` | Modus von Fenster 1 setzen |
 | `/nm ansicht grafik\|liste` | Grafik oder Liste in Fenster 1 |
@@ -71,4 +75,4 @@ python3 tools/smoke_test.py . vorschau.html
 
 Spielt einen kurzen Gruppenkampf (Schaden, Begleiter, Heilung, erlittener Schaden,
 Bedrohungsliste) gegen eine nachgebaute Client-API, prüft Zahlen und Klicks und schreibt eine
-HTML-Vorschau beider Fenster.
+HTML-Vorschau der Fenster.

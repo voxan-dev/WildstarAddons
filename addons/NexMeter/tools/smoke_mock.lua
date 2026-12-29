@@ -44,6 +44,12 @@ function W:SetAnchorPoints(a, b, c, d) for _, v in ipairs({ a, b, c, d }) do ass
 function W:SetStyle(s, b) assert(type(s) == "string" and type(b) == "boolean"); self.styles[s] = b end
 function W:Show(b) self.shown = b and true or false end
 function W:IsShown() return self.shown end
+function W:ToFront() end
+function W:Destroy()
+  assert(not self.destroyed, "destroyed twice"); self.destroyed = true
+  local list = self.parent and self.parent.children or TOPLEVEL
+  for i, w in ipairs(list) do if w == self then table.remove(list, i); return end end
+end
 
 XmlDoc = { CreateFromFile = function()
   local doc = {}
@@ -66,6 +72,7 @@ Apollo = {
   RegisterSlashCommand = function(cmd, fn, obj) assert(obj[fn]); SLASH[cmd] = { fn, obj } end,
   GetConsoleVariable = function() return CONSOLE_LANG end,
   GetString = function() return CANCEL_TEXT end,
+  GetDisplaySize = function() return { nWidth = 1280, nHeight = 720 } end,
   GetTextWidth = function(_, s) return #s * 7 end,
   LoadSprites = function(f, n) SPRITES = { f, n } end,
 }
@@ -148,8 +155,8 @@ function PREVIEW(list)
     end
     if w.text and w.text ~= "" then
       local col = w.textcolor or w.def.textcolor or "fff2f4f6"
-      local just = (w.name == "FooterRight" or w.name == "BtnReset" or w.name == "BtnClose") and "flex-end" or "flex-start"
-      if w.name == "BtnReset" or w.name == "BtnClose" then just = "center" end
+      local just = (w.name == "FooterRight" or w.name == "BtnClose") and "flex-end" or "flex-start"
+      if w.name == "BtnClose" then just = "center" end
       local fw = (w.name == "Title") and "font-weight:600;font-size:13px;" or ""
       inner = string.format('<span style="color:%s;%s">%s</span>', hex(col) or "#f2f4f6", fw, esc(w.text))
       style = style .. "display:flex;align-items:center;justify-content:" .. just .. ";"
