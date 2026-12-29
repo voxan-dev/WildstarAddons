@@ -46,6 +46,7 @@ local kstrQueueChannel = "BezgelorLFG"
 local knQueueEvery = 10               -- s: bei offenem Fenster neu fragen (Server: 10 Fragen/10 s)
 local knQueueTimeout = 25             -- s: ohne Antwort gelten die Zahlen als veraltet
 local knQueueJoinTimeout = 10         -- s: Server antwortet nicht auf den Beitritt
+local knQueueLine = 20                -- Pixel für eine zweite Rollenzeile
 local knQueueJoins = 5                -- so oft wird höchstens (neu) beigetreten
 
 local ROLE_TANK, ROLE_HEAL, ROLE_DPS = 1, 2, 4
@@ -53,6 +54,7 @@ local ROLE_TANK, ROLE_HEAL, ROLE_DPS = 1, 2, 4
 local kcrTank = "ff4fa8ff"
 local kcrHeal = "ff5fe36b"
 local kcrDps = "ffff6a6a"
+local kcrSeparator = "ff7f8c94"
 local kcrGood = "ff7fffb9"
 local kcrBad = "ffff6a6a"
 local kcrInfo = "ff9fe2ff"
@@ -161,11 +163,18 @@ local function HasRole(nRoles, n)
 	return math.floor((nRoles or 0) / n) % 2 == 1
 end
 
+local function ColorText(strText, cr)
+	return "<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"" .. cr .. "\">" .. strText .. "</T>"
+end
+
+-- Der Client verschluckt Leerzeichen zwischen zwei <T>, darum ein sichtbares Trennzeichen.
+local kstrSeparator = ColorText(" · ", kcrSeparator)
+
 local function RolesText(nRoles, bColored)
 	local t = {}
 	local function add(strKey, cr)
 		if bColored then
-			table.insert(t, "<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"" .. cr .. "\">" .. T(strKey) .. "</T>")
+			table.insert(t, ColorText(T(strKey), cr))
 		else
 			table.insert(t, T(strKey))
 		end
@@ -173,7 +182,7 @@ local function RolesText(nRoles, bColored)
 	if HasRole(nRoles, ROLE_TANK) then add("RoleTank", kcrTank) end
 	if HasRole(nRoles, ROLE_HEAL) then add("RoleHeal", kcrHeal) end
 	if HasRole(nRoles, ROLE_DPS) then add("RoleDps", kcrDps) end
-	return table.concat(t, bColored and " " or ", ")
+	return table.concat(t, bColored and kstrSeparator or ", ")
 end
 
 local function AgeText(nSeconds)
@@ -213,6 +222,7 @@ function NexLFG:new(o)
 	o.nQueueId = 0             -- Nummer der letzten Frage
 	o.nQueueAsked = -1000
 	o.tBoard = nil             -- letzte Antwort: { nPlayers, tRows, nAt }
+	o.bFinder = true           -- Zahlen auch im Contentfinder des Spiels
 	o.strLangSetting = "auto"  -- "auto" oder "de"/"en"/"fr"
 	return o
 end
@@ -253,6 +263,7 @@ function NexLFG:OnDocLoaded()
 	Apollo.RegisterEventHandler("NexLFG_Toggle", "OnToggle", self)
 	Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "OnInterfaceMenuListHasLoaded", self)
 	Apollo.RegisterEventHandler("WindowManagementReady", "OnWindowManagementReady", self)
+	Apollo.RegisterEventHandler("WindowManagementAdd", "OnWindowManagementAdd", self)
 	Apollo.RegisterEventHandler("ChatMessage", "OnChatMessage", self)
 	Apollo.RegisterEventHandler("ChatJoin", "OnChatJoin", self)
 	Apollo.RegisterEventHandler("ChatLeave", "OnChatLeave", self)
@@ -315,7 +326,7 @@ function NexLFG:OnSave(eLevel)
 		return { strContent = m.strContent, nRoles = m.nRoles, bVet = m.bVet, strNote = m.strNote, nVersion = 1 }
 	elseif eLevel == GameLib.CodeEnumAddonSaveLevel.Account then
 		local tLocation = self.wndMain and self.wndMain:GetLocation():ToTable() or self.tLocation
-		return { tLocation = tLocation, bFilter = self.bFilter, bNotify = self.bNotify, strLang = self.strLangSetting, strTab = self.strTab, nVersion = 3 }
+		return { tLocation = tLocation, bFilter = self.bFilter, bNotify = self.bNotify, strLang = self.strLangSetting, strTab = self.strTab, bFinder = self.bFinder, nVersion = 3 }
 	end
 end
 
@@ -333,6 +344,7 @@ function NexLFG:OnRestore(eLevel, tData)
 		self.tLocation = tData.tLocation
 		self.bFilter = tData.bFilter and true or false
 		if tData.bNotify ~= nil then self.bNotify = tData.bNotify and true or false end
+		if tData.bFinder ~= nil then self.bFinder = tData.bFinder and true or false end
 		if tData.strTab == "queue" then self.strTab = "queue" end
 		if type(tData.strLang) == "string" then self.strLangSetting = tData.strLang end
 		self:ApplyLanguageSetting()
@@ -820,8 +832,10 @@ end
 -- ICComm-Kanal (nur dieser Client <-> Server, kein anderer Spieler liest mit):
 --   Frage    {"v":1,"id":7,"op":"queue.status"}
 --   Antwort  {"v":1,"re":7,"ok":true,"data":{"players":3,"maps":[{"world":382,"name":"...",
---             "type":1,"veteran":false,"players":3,"tank":1,"healer":0,"dps":3,"waited":95},...]}}
--- Es kommen nur Zahlen, keine Namen. Gefragt wird nur bei offenem Fenster.
+--             "type":1,"veteran":false,"players":3,"tank":1,"healer":0,"dps":3,
+--             "offers":{"dps":2,"tank+dps":1},"waited":95},...]}}
+-- Es kommen nur Zahlen, keine Namen. Gefragt wird nur, solange dieses Fenster oder der
+-- Contentfinder des Spiels offen ist.
 -----------------------------------------------------------------------------------------------
 
 -- Jeder Aufruf auf dem Kanal-Objekt ist abgesichert: der Client kann es ungültig machen. Dann wird
@@ -888,10 +902,13 @@ function NexLFG:OnQueueMessage(channel, strMessage)
 	if type(t) ~= "table" or t.ok ~= true or type(t.data) ~= "table" or type(t.data.maps) ~= "table" then return end
 	self.tBoard = { nPlayers = tonumber(t.data.players) or 0, tRows = t.data.maps, nAt = self.nNow }
 	self:RedrawQueue()
+	self:UpdateFinder()
 end
 
 function NexLFG:QueueTick()
-	if not self.wndMain or not self.wndMain:IsShown() or GameLib.GetPlayerUnit() == nil then return end
+	if not self.wndMain or GameLib.GetPlayerUnit() == nil then return end
+	local bFinder = self.bFinder and self:FinderList() ~= nil
+	if not bFinder and not self.wndMain:IsShown() then return end
 	local strState = self.strQueueState
 
 	if strState == "idle" then
@@ -912,6 +929,7 @@ function NexLFG:QueueTick()
 			self:RedrawQueue()
 		end
 	end
+	if bFinder then self:UpdateFinder() end
 end
 
 -- Warum gerade keine Zahlen da sind.
@@ -931,18 +949,92 @@ local function MapName(tRow)
 	return strName
 end
 
--- Rollen, die für eine Gruppe (1 Tank, 1 Heiler, 3 DD) noch niemand anbietet.
-local function MissingRoles(tRow)
-	local t = {}
-	if tRow.tank < 1 then table.insert(t, T("RoleTank")) end
-	if tRow.healer < 1 then table.insert(t, T("RoleHeal")) end
-	if tRow.dps < 3 then table.insert(t, (3 - tRow.dps) .. " " .. T("RoleDps")) end
-	return table.concat(t, ", ")
+-- Ober- und Unterkante eines Fensters um so viele Pixel nach unten schieben.
+local function Grow(wnd, nTop, nBottom)
+	local l, t, r, b = wnd:GetAnchorOffsets()
+	wnd:SetAnchorOffsets(l, t + nTop, r, b + nBottom)
 end
 
-local function RoleCount(strKey, nCount, crRole)
-	return string.format("<T Font=\"CRB_InterfaceMedium_B\" TextColor=\"%s\">%s %d</T>",
-		nCount > 0 and crRole or "ff7f8c94", T(strKey), nCount)
+-- Rollenangebote einer Zeile: { { nCount = 1, tRoles = { "healer", "dps" } }, ... }, jeder Spieler
+-- genau einmal. Erst wer nur eine Rolle anbietet, dann die Mehrfachen. nil: der Inhalt hat keine Rollen.
+-- Der Server schickt "offers":{"tank":1,"healer+dps":1}; einer ohne "offers" nur die Summen je Rolle.
+local ktOfferOrder = { "tank", "healer", "dps", "tank+healer", "tank+dps", "healer+dps", "tank+healer+dps" }
+local ktRoleText = {
+	tank = { strKey = "RoleTank", cr = kcrTank },
+	healer = { strKey = "RoleHeal", cr = kcrHeal },
+	dps = { strKey = "RoleDps", cr = kcrDps },
+}
+
+local function Offers(tRow)
+	local tCounts = tRow.offers
+	if type(tCounts) ~= "table" then
+		if not (tRow.tank and tRow.healer and tRow.dps) then return nil end
+		tCounts = tRow
+	end
+	local t = {}
+	for _, strOffer in ipairs(ktOfferOrder) do
+		local nCount = tonumber(tCounts[strOffer]) or 0
+		if nCount > 0 then
+			local tRoles = {}
+			for strRole in string.gmatch(strOffer, "%a+") do table.insert(tRoles, strRole) end
+			table.insert(t, { nCount = nCount, tRoles = tRoles })
+		end
+	end
+	return t
+end
+
+-- Bunt, Mehrfache mit Schrägstrich: "1 Tank · 1 Heiler/DD" sind zwei Spieler.
+-- Zurück kommen eine oder zwei Zeilen: mehr als drei Angebote passen nicht nebeneinander, dann
+-- stehen die Mehrfachen darunter.
+local function OffersText(tOffers)
+	local tSingle, tMulti = {}, {}
+	for _, tOffer in ipairs(tOffers) do
+		local tParts = {}
+		for i, strRole in ipairs(tOffer.tRoles) do
+			local tText = ktRoleText[strRole]
+			table.insert(tParts, ColorText((i == 1 and tOffer.nCount .. " " or "") .. T(tText.strKey), tText.cr))
+		end
+		table.insert(#tParts > 1 and #tOffers > 3 and tMulti or tSingle, table.concat(tParts, ColorText("/", kcrSeparator)))
+	end
+	local strText = "<P>" .. table.concat(tSingle, kstrSeparator) .. "</P>"
+	if #tMulti == 0 then return strText, 1 end
+	return strText .. "<P>" .. table.concat(tMulti, kstrSeparator) .. "</P>", 2
+end
+
+-- Rollen, die für eine Gruppe (1 Tank, 1 Heiler, 3 DD) noch fehlen. Jeder Spieler füllt nur einen
+-- Platz: alle Besetzungen von Tank und Heiler durchgehen, der Rest spielt DD, und die vollste nehmen.
+-- Bei Gleichstand bekommt jemand mit zwei Rollen den selteneren Platz (Tank, dann Heiler).
+local function MissingRoles(tOffers)
+	local function has(tOffer, strWanted)
+		for _, strRole in ipairs(tOffer.tRoles) do
+			if strRole == strWanted then return true end
+		end
+		return false
+	end
+	-- Index des Angebots, das den Platz stellt; 0 = Platz bleibt leer
+	local nBest, nTank, nHealer, nDps = -1, 0, 0, 0
+	for iTank = 0, #tOffers do
+		for iHealer = 0, #tOffers do
+			local bOk = (iTank == 0 or has(tOffers[iTank], "tank")) and (iHealer == 0 or has(tOffers[iHealer], "healer"))
+				and (iTank == 0 or iTank ~= iHealer or tOffers[iTank].nCount >= 2)
+			if bOk then
+				local nFree = 0
+				for i, tOffer in ipairs(tOffers) do
+					if has(tOffer, "dps") then
+						nFree = nFree + tOffer.nCount - (i == iTank and 1 or 0) - (i == iHealer and 1 or 0)
+					end
+				end
+				local t, h, d = iTank > 0 and 1 or 0, iHealer > 0 and 1 or 0, math.min(nFree, 3)
+				local nScore = (t + h + d) * 4 + t * 2 + h
+				if nScore > nBest then nBest, nTank, nHealer, nDps = nScore, t, h, d end
+			end
+		end
+	end
+	local t = {}
+	if nTank < 1 then table.insert(t, T("RoleTank")) end
+	if nHealer < 1 then table.insert(t, T("RoleHeal")) end
+	if nDps < 3 then table.insert(t, (3 - nDps) .. " " .. T("RoleDps")) end
+	return table.concat(t, ", ")
 end
 
 function NexLFG:RedrawQueue()
@@ -975,10 +1067,16 @@ function NexLFG:RedrawQueue()
 		wnd:FindChild("Content"):SetText(e.strName)
 		wnd:FindChild("Wait"):SetText(WaitText(t.waited or 0))
 		-- Expeditionen und PvP haben keine Rollen; dann schickt der Server auch keine.
-		if t.tank and t.healer and t.dps then
-			wnd:FindChild("Roles"):SetAML("<P>" .. RoleCount("RoleTank", t.tank, kcrTank) .. "   "
-				.. RoleCount("RoleHeal", t.healer, kcrHeal) .. "   " .. RoleCount("RoleDps", t.dps, kcrDps) .. "</P>")
-			local strMissing = MissingRoles(t)
+		local tOffers = Offers(t)
+		if tOffers then
+			local strOffers, nLines = OffersText(tOffers)
+			wnd:FindChild("Roles"):SetAML(strOffers)
+			if nLines > 1 then
+				Grow(wnd, 0, knQueueLine)
+				Grow(wnd:FindChild("Roles"), 0, knQueueLine)
+				Grow(wnd:FindChild("Missing"), knQueueLine, knQueueLine)
+			end
+			local strMissing = MissingRoles(tOffers)
 			local wndMissing = wnd:FindChild("Missing")
 			wndMissing:SetText(strMissing ~= "" and T("QueueMissing", strMissing) or T("QueueComplete"))
 			wndMissing:SetTextColor(strMissing ~= "" and kcrWanted or kcrGood)
@@ -994,6 +1092,148 @@ function NexLFG:RedrawQueue()
 		self:ShowEmpty(#tSorted == 0 and (self.bFilter and tBoard.nPlayers > 0 and T("QueueEmptyFilter") or T("QueueEmpty")) or nil)
 		self.wndMain:FindChild("Footer"):SetText(T("QueueFooter", tBoard.nPlayers))
 	end
+end
+
+-----------------------------------------------------------------------------------------------
+-- Contentfinder des Spiels (Carbine-Addon "MatchMaker")
+--
+-- Seine Dateien bleiben unverändert: NexLFG setzt nur eine kleine Zahl in jede Zeile der Liste und
+-- schreibt die Einzelheiten in ihren Tooltip. Aufbau der Liste:
+--   MasterList > MatchTypeContainer > MatchEntries [> MatchSelectionParent > MatchEntries]
+--     > MatchSelection oder PrimeLevelMatchSelection: MatchBtn (GetData = der Inhalt), SelectMatch
+-----------------------------------------------------------------------------------------------
+
+local kstrFinderForm = "MatchMakerForm"
+local kstrBadge = "NexLFGBadge"
+local kstrBlockerDark = "UI_AlphaPercent90" -- so steht es im Fenster des Spiels
+local kstrBlockerLight = "UI_AlphaPercent40"
+local ktFinderParents = { MatchTypeContainer = true, PrimeMatchTypeContainer = true, MatchSelectionParent = true, MatchEntries = true }
+local ktFinderRows = { MatchSelection = true, PrimeLevelMatchSelection = true }
+
+-- Beim Öffnen meldet der Contentfinder sein Fenster der Fensterverwaltung. Daher kommt es, denn
+-- Apollo.GetAddon("MatchMaker") hilft nicht: ConfirmRole.lua, Duel.lua und MatchMaker.lua melden sich
+-- alle drei unter diesem Namen an, und man bekommt nicht das Objekt mit der Liste.
+function NexLFG:OnWindowManagementAdd(tData)
+	local wnd = type(tData) == "table" and tData.wnd or nil
+	if wnd == nil then return end
+	local ok, strName = pcall(wnd.GetName, wnd)
+	if ok and strName == kstrFinderForm then self.wndFinder = wnd end
+end
+
+-- Die Liste des Contentfinders, nil wenn er zu ist (dann ist sein Fenster zerstört).
+function NexLFG:FinderList()
+	local function list(wnd)
+		if wnd == nil or not wnd:IsValid() then return nil end
+		return wnd:FindChild("TabContent:MatchContent:Controls:MasterList")
+	end
+	local ok, wndList = pcall(list, self.wndFinder)
+	if ok and wndList then return wndList end
+	self.wndFinder = nil
+	ok, wndList = pcall(function() return list(Apollo.FindWindowByName(kstrFinderForm)) end)
+	return ok and wndList or nil
+end
+
+-- Die Serverzeile zu einem Inhalt des Contentfinders, nil wenn niemand wartet oder sie nicht
+-- eindeutig ist (ein Schlachtfeld hat je Stufenbereich eine Zeile mit derselben Welt).
+local function FinderRow(tBoard, match)
+	local tInfo = match:GetInfo()
+	local tFound = nil
+	for _, tRow in ipairs(tBoard.tRows) do
+		-- nGameId ist nirgends beschrieben: Karte oder Welt. Karten-IDs liegen alle unter den Welt-IDs,
+		-- verwechselt werden sie also nicht. Der Name hilft im englischen Client.
+		local bSame = tRow.map == tInfo.nGameId or ((tRow.world == tInfo.nGameId or tRow.name == tInfo.strName)
+			and tRow.type == tInfo.eMatchType and (tRow.veteran and true or false) == (match:IsVeteran() and true or false))
+		if bSame then
+			if tFound then return nil end
+			tFound = tRow
+		end
+	end
+	return tFound
+end
+
+local function FinderTooltip(tRow, tOffers, strMissing)
+	local t = { T("FinderCount", tRow.players) }
+	if tOffers then
+		local tParts = {}
+		for _, tOffer in ipairs(tOffers) do
+			local tNames = {}
+			for _, strRole in ipairs(tOffer.tRoles) do table.insert(tNames, T(ktRoleText[strRole].strKey)) end
+			table.insert(tParts, tOffer.nCount .. " " .. table.concat(tNames, "/"))
+		end
+		table.insert(t, table.concat(tParts, ", "))
+		table.insert(t, strMissing ~= "" and T("QueueMissing", strMissing) or T("QueueComplete"))
+	end
+	table.insert(t, WaitText(tRow.waited or 0))
+	return table.concat(t, "\n")
+end
+
+function NexLFG:MarkFinderRow(wndRow, tRow)
+	local wndBtn = wndRow:FindChild("MatchBtn")
+	local wndBadge = wndBtn:FindChild(kstrBadge)
+	if tRow == nil then
+		if wndBadge then
+			wndBadge:Destroy()
+			wndBtn:SetTooltip("")
+		end
+		return
+	end
+	if not wndBadge then wndBadge = Apollo.LoadForm(self.xmlDoc, kstrBadge, wndBtn, self) end
+	local tOffers = Offers(tRow)
+	local strMissing = tOffers and MissingRoles(tOffers) or ""
+	wndBadge:SetText(tostring(tRow.players))
+	wndBadge:SetTextColor(tOffers and strMissing == "" and kcrGood or kcrWanted)
+	wndBtn:SetTooltip(FinderTooltip(tRow, tOffers, strMissing))
+end
+
+function NexLFG:MarkFinderRows(wndParent, tBoard)
+	for _, wnd in ipairs(wndParent:GetChildren()) do
+		local strName = wnd:GetName()
+		if ktFinderRows[strName] then
+			local wndBtn = wnd:FindChild("MatchBtn")
+			local match = wndBtn and wndBtn:GetData()
+			if match then
+				local tRow = tBoard and FinderRow(tBoard, match) or nil
+				self:MarkFinderRow(wnd, tRow)
+				self.nFinderRows = self.nFinderRows + 1
+				if tRow then self.nFinderMarked = self.nFinderMarked + 1 end
+				self.strFinderSample = self.strFinderSample or tostring(match:GetInfo().nGameId) .. "/" .. tostring(match:GetInfo().eMatchType)
+			end
+		elseif ktFinderParents[strName] then
+			self:MarkFinderRows(wnd, tBoard)
+		end
+	end
+end
+
+-- Solange man selbst angemeldet ist, legt der Contentfinder eine fast schwarze Fläche (QueueBlocker)
+-- über Liste und Beschreibung. Sie bleibt liegen und fängt weiter alle Klicks ab, wird aber heller,
+-- damit die Zahlen lesbar sind. Ihre Meldung steht über der Beschreibung, die dafür verschwindet.
+function NexLFG:LightenFinder(wndList, bLighten)
+	local wndContent = wndList:GetParent():GetParent()
+	local wndBlocker = wndContent:FindChild("QueueBlocker")
+	local bLight = bLighten and wndBlocker:IsShown()
+	wndBlocker:SetBGColor(bLight and kstrBlockerLight or kstrBlockerDark)
+	wndContent:FindChild("MatchTypeInfo:TextContainer"):Show(not bLight)
+end
+
+-- Abgesichert: ein Fehler hier darf den Contentfinder nicht mitreißen.
+function NexLFG:UpdateFinder()
+	local wndList = self:FinderList()
+	if not wndList then return false end
+	self.nFinderRows, self.nFinderMarked, self.strFinderSample = 0, 0, nil
+	local tBoard = self.bFinder and self.tBoard or nil
+	local ok, strErr = pcall(self.MarkFinderRows, self, wndList, tBoard)
+	if ok then ok, strErr = pcall(self.LightenFinder, self, wndList, tBoard ~= nil) end
+	self.strFinderError = not ok and tostring(strErr) or nil
+	return true
+end
+
+-- /lfg finder: Zustand für die Fehlersuche, absichtlich nicht übersetzt.
+function NexLFG:PrintFinderInfo()
+	local bOpen = self:UpdateFinder()
+	self:Print(string.format("finder %s, window %s, channel %s, board %s, rows %d, marked %d, id/type %s, error %s",
+		self.bFinder and "on" or "off", bOpen and "found" or "not found", self.strQueueState,
+		self.tBoard and #self.tBoard.tRows or "none", bOpen and self.nFinderRows or 0, bOpen and self.nFinderMarked or 0,
+		bOpen and self.strFinderSample or "-", self.strFinderError or "-"))
 end
 
 function NexLFG:OnWhisper(wndHandler)
@@ -1056,6 +1296,7 @@ end
 -- /lfg                     Fenster
 -- /lfg aus|off|quitter     austragen
 -- /lfg ton an|aus          Hinweise (auch: notify on|off)
+-- /lfg finder an|aus       Zahlen im Contentfinder (auch: on|off); ohne Zusatz: Zustand
 -- /lfg lang de|en|fr|auto  Sprache
 function NexLFG:OnSlashCommand(strCmd, strArgs)
 	strArgs = (strArgs or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -1071,6 +1312,12 @@ function NexLFG:OnSlashCommand(strCmd, strArgs)
 		end
 	elseif strArgs == "aus" or strArgs == "off" or strArgs == "quitter" then
 		self:OnWithdraw()
+	elseif strArgs == "finder" then
+		self:PrintFinderInfo()
+	elseif strArgs == "finder an" or strArgs == "finder on" or strArgs == "finder aus" or strArgs == "finder off" then
+		self.bFinder = strArgs == "finder an" or strArgs == "finder on"
+		self:UpdateFinder()
+		self:Print(T(self.bFinder and "PrFinderOn" or "PrFinderOff"))
 	elseif strArgs == "ton aus" or strArgs == "notify off" or strArgs == "son off" then
 		self.bNotify = false
 		self:Print(T("PrNotifyOff"))
