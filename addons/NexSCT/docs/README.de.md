@@ -1,4 +1,4 @@
-# NexSCT 1.6.0
+# NexSCT 1.6.1
 
 [English](../README.md) · **Deutsch** · [Français](README.fr.md)
 
@@ -21,9 +21,9 @@ Kampftext im Stil von MikScrollingBattleText (MSBT), mit WildStar-Holo-Optik.
 
 Jeder Bereich hat eigene Größe, Animation, Richtung, Ausrichtung, Dauer, Schrift und Farben.
 
-## Comic-Ziffern
+## Comic-Schrift
 
-Auf der Seite **Schrift** zeichnet die Schriftart **Comic** Schadens- und Heilzahlen im Comicstil (Bangers). WildStar kann keine eigenen Schriften laden, deshalb sind die Ziffern Bilder im Ordner `Digits`. Fähigkeitsnamen, Chips und Meldungen behalten die Schrift des Spiels. Die Schrift steht unter der SIL Open Font License (`Digits/OFL.txt`).
+Auf der Seite **Schrift** zeichnet die Schriftart **Comic** Zahlen, Fähigkeitsnamen, Chips und Meldungen im Comicstil (Bangers). WildStar kann keine eigenen Schriften laden, deshalb ist jedes Zeichen ein Bild im Ordner `Glyphs`. Namen mit Zeichen außerhalb des lateinischen Alphabets behalten die Schrift des Spiels. Die Schrift steht unter der SIL Open Font License (`Glyphs/OFL.txt`).
 
 ## Animationen
 
