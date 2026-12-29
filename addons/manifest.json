@@ -603,6 +603,24 @@
       "category": "",
       "recommended": false,
       "tested16042": false
+    },
+    {
+      "name": "NexCoordinate",
+      "folders": [
+        "NexCoordinate"
+      ],
+      "author": "voxan-dev",
+      "version": "1.0.0",
+      "apiVersion": 16,
+      "license": "MIT",
+      "licenseFilesFound": {
+        "NexCoordinate": "MIT"
+      },
+      "source": "https://github.com/voxan-dev/WildstarAddons",
+      "description": "Coordinate crafting in series: picks the additives to hit the chosen variant, with queue and catalysts",
+      "category": "",
+      "recommended": false,
+      "tested16042": false
     }
   ]
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="NexCoordinate" Version="1.0.0" APIVersion="16" Author="voxan-dev" Description="Fertigt Koordinatenrezepte (Kochen, Technologie, Architektur) in Serie: waehlt selbst die Zutaten, um die gewuenschte Variante zu treffen.">
+    <Script Name="Planner.lua"/>
+    <Script Name="NexCoordinate.lua"/>
+    <Form Name="NexCoordinate.xml"/>
+</Addon>

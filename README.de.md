@@ -16,6 +16,7 @@ Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
 | NexGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Gruppen- und Raidmitglieder als Punkte in Klassenfarben auf der Minimap |
 | NexAdmin | voxan-dev | 1.3.0 | MIT | ☐ | GM-Werkzeugkasten für Bezgelor: God Mode, Ziel-Schaden 1/10/40/100 %, gemerkte Teleports, Locs zum Kopieren, Items holen |
 | NexBags | voxan-dev | 0.1.1 | MIT | ☐ | Flaches Taschenfenster: Suche, deutliche Qualitätsrahmen, Zerstören per Tastenkombi, Müll verkaufen |
+| NexCoordinate | voxan-dev | 1.0.0 | MIT | ☐ | Koordinatenrezepte in Serie: wählt die Zutaten für die gewünschte Variante |
 | NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instanz-Journal: Beute aus Abenteuern, Dungeons und Raids, mit Wunschliste |
 | NexLFG | voxan-dev | 1.3.2 | MIT | ☐ | Serverweite Gruppensuche für Dungeons, Abenteuer und Raids |
 | NexMeter | voxan-dev | 1.1.0 | MIT | ☐ | Schadens-, Heil- und Bedrohungsmeter: flache Balken in Klassenfarben, Rennen gegen den Boss, Bedrohung als Zugseil |
