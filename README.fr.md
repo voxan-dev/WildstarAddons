@@ -14,7 +14,7 @@ Seuls les addons dont la licence autorise la redistribution sont inclus.
 | Addon | Auteur | Version | Licence | Testé (16042) | Description |
 |---|---|---|---|---|---|
 | NexGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Membres du groupe et du raid en points aux couleurs de classe sur la minicarte |
-| NexAdmin | voxan-dev | 1.0.0 | MIT | ☐ | Boîte à outils MJ pour Bezgelor : mode dieu, dégâts sur la cible 1/10/40/100 %, téléports mémorisés, positions à copier, ajout d'objets |
+| NexAdmin | voxan-dev | 1.3.0 | MIT | ☐ | Boîte à outils MJ pour Bezgelor : mode dieu, dégâts sur la cible 1/10/40/100 %, téléports mémorisés, positions à copier, ajout d'objets |
 | NexBags | voxan-dev | 0.1.1 | MIT | ☐ | Fenêtre de sacs épurée : recherche, cadres de qualité nets, destruction par combinaison de touches, vente du rebut |
 | NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Journal d'instances : butin des aventures, donjons et raids, avec liste de souhaits |
 | NexLFG | voxan-dev | 1.2.0 | MIT | ☐ | Recherche de groupe sur tout le serveur pour donjons, aventures et raids |

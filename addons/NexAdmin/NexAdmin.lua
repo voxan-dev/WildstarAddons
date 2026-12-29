@@ -1,5 +1,5 @@
 -----------------------------------------------------------------------------------------------
--- NexAdmin 1.0.0
+-- NexAdmin 1.3.0
 -- Kommandobruecke fuer GMs auf Bezgelor: God Mode, Ziel-Schaden in Stufen, Schnellbefehle,
 -- gemerkte Teleport-Ziele, gespeicherte Positionen (Locs) zum Kopieren und Items holen.
 --
@@ -15,7 +15,7 @@
 -- Eingabe im Chat. Falls das auf einem Client nicht geht, schaltet "Weg" (oder /nza bang) auf
 -- "!..." im Sagen-Kanal um (Bezgelor nimmt Befehle mit "!" auch im Chat an).
 --
--- /nexadmin oder /nza oeffnet das Fenster. /nza loc merkt die aktuelle Position.
+-- /nexadmin oder /nza oeffnet das Fenster. /nza bar zeigt die Minibar, /nza loc merkt die Position.
 -----------------------------------------------------------------------------------------------
 require "Window"
 require "ChatSystemLib"
@@ -26,7 +26,7 @@ local NexAdmin = {}
 
 local Locale = NexAdminLocale   -- Locale.lua steht in der toc.xml vor diesem Skript
 
-local VERSION = "1.2.0"
+local VERSION = "1.3.0"
 local TICK = 0.6          -- Sekunden zwischen zwei Befehlen bei "Alle holen"
 local MAX_ITEMS = 100     -- mehr nimmt "Lesen" nicht auf
 local MAX_TELE = 60
@@ -239,6 +239,8 @@ function NexAdmin:new(o)
 	o.bBang = false
 	o.bGod = false     -- was wir zuletzt geschickt haben (der Server beendet es beim Ausloggen)
 	o.nPage = 1
+	o.bBar = false     -- Minibar sichtbar?
+	o.tBarPos = nil    -- { links, oben, rechts, unten }, sobald sie gespeichert wurde
 	o.strLangSetting = "auto"   -- "auto" (Client-Sprache), "de", "en" oder "fr"
 	return o
 end
@@ -293,6 +295,9 @@ function NexAdmin:OnDocLoaded()
 	self.timer = ApolloTimer.Create(TICK, true, "OnTick", self)
 	self.timer:Stop()
 
+	self.wndBar = Apollo.LoadForm(self.xmlDoc, "BAMini", nil, self)
+	self:BuildBar()
+
 	self:ShowPage(self.nPage)
 	self:UpdateGod()
 	self:UpdateMode()
@@ -300,6 +305,7 @@ function NexAdmin:OnDocLoaded()
 	self:RedrawLocs()
 	self:RedrawItems()
 	self:RedrawCmds()
+	self:ApplyBar()
 end
 
 function NexAdmin:OnInterfaceMenuListHasLoaded()
@@ -310,7 +316,8 @@ end
 -- ---- Speichern (Konto) ----
 function NexAdmin:OnSave(eLevel)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Account then return nil end
-	return { nVersion = 1, tTele = self.tTele, tLocs = self.tLocs, nLocFmt = self.nLocFmt,
+	if self.wndBar then self.tBarPos = { self.wndBar:GetAnchorOffsets() } end
+	return { nVersion = 1, bBar = self.bBar, tBarPos = self.tBarPos, tTele = self.tTele, tLocs = self.tLocs, nLocFmt = self.nLocFmt,
 		bBang = self.bBang, nPage = self.nPage, strLang = self.strLangSetting }
 end
 
@@ -321,6 +328,13 @@ function NexAdmin:OnRestore(eLevel, t)
 	self.nLocFmt = LOC_FORMATS[t.nLocFmt] and t.nLocFmt or 1
 	self.bBang = t.bBang == true
 	self.nPage = PAGES[t.nPage] and t.nPage or 1
+	self.bBar = t.bBar == true
+	self.tBarPos = nil
+	local p = t.tBarPos
+	if type(p) == "table" and type(p[1]) == "number" and type(p[2]) == "number"
+		and type(p[3]) == "number" and type(p[4]) == "number" then
+		self.tBarPos = { p[1], p[2], p[3], p[4] }
+	end
 	-- alte Speicherstände haben keine Sprache: dann bleibt es bei "auto"
 	if t.strLang == "auto" or (type(t.strLang) == "string" and Locale.tStrings[t.strLang]) then
 		self.strLangSetting = t.strLang
@@ -329,6 +343,7 @@ function NexAdmin:OnRestore(eLevel, t)
 	end
 	self:ApplyLanguageSetting()
 	if self.wndMain then self:Relabel() end
+	self:ApplyBar()
 end
 
 -----------------------------------------------------------------------------------------------
@@ -355,6 +370,9 @@ function NexAdmin:OnSlash(strCmd, strArg)
 		return
 	elseif arg == "loc" then
 		self:OnLocAdd()
+		return
+	elseif arg == "bar" or arg == "minibar" then
+		self:OnBarToggle()
 		return
 	elseif arg == "god" then
 		self:OnGodToggle()
@@ -393,6 +411,99 @@ function NexAdmin:SetStatus(str, color)
 	if not wnd then return end
 	wnd:SetText(str)
 	wnd:SetTextColor(color or "ffd0d4e4")
+	self:BarStatus(str, color)
+end
+
+-----------------------------------------------------------------------------------------------
+-- Minibar: die haeufigsten Knoepfe ohne das grosse Fenster
+-----------------------------------------------------------------------------------------------
+local BAR_STATUS_SECONDS = 4
+local BAR_DAMAGE = { 1, 10, 40, 100 }
+-- Zelle -> Nummer des Schnellbefehls in QUICK
+local BAR_QUICK = { MiniRevive = 1, MiniKick = 2, MiniBoom = 3 }
+
+-- Einmalig nach dem Laden: den Knoepfen ihre Werte geben.
+function NexAdmin:BuildBar()
+	if not self.wndBar then return end
+	self.wndBar:Show(false, true)
+	for _, pct in ipairs(BAR_DAMAGE) do
+		self.wndBar:FindChild("MiniDmg" .. pct):FindChild("Btn"):SetData(pct)
+	end
+	for strCell, i in pairs(BAR_QUICK) do
+		self.wndBar:FindChild(strCell):FindChild("Btn"):SetData(i)
+	end
+	self:LabelBar()
+end
+
+function NexAdmin:LabelBar()
+	local bar = self.wndBar
+	if not bar then return end
+	local function set(strCell, strLabel, strTip)
+		local cell = bar:FindChild(strCell)
+		if strLabel then cell:FindChild("Label"):SetText(strLabel) end
+		if strTip then cell:FindChild("Btn"):SetTooltip(strTip) end
+	end
+	set("MiniOpen", L("BarOpen"), L("BarOpenTip"))
+	set("MiniGod", nil, L("GodLabel") .. "  (/c death god on|off)")
+	for _, pct in ipairs(BAR_DAMAGE) do set("MiniDmg" .. pct, nil, L("DmgTip", pct, pct)) end
+	set("MiniRevive", L("BarRevive"), L("QuickTip1"))
+	set("MiniKick", L("BarKick"), L("QuickTip2"))
+	set("MiniBoom", L("BarBoom"), L("QuickTip3"))
+	set("MiniLoc", L("BarLoc"), L("LocAddTip"))
+	bar:FindChild("MiniClose"):SetTooltip(L("BarCloseTip"))
+	self:UpdateBar()
+end
+
+-- Farbe von GOD und Stand der Befehlsliste auf dem Weiter-Knopf.
+function NexAdmin:UpdateBar()
+	local bar = self.wndBar
+	if not bar then return end
+	local god = bar:FindChild("MiniGod")
+	god:FindChild("Swatch"):SetBGColor(self.bGod and "cc9dff3a" or "40777788")
+	god:FindChild("Edge"):SetBGColor(self.bGod and C.lim or C.grey)
+	god:FindChild("Label"):SetTextColor(self.bGod and "ffffffff" or "ffbbbbcc")
+
+	local total = #self.tCmds
+	local cur = self.tCmds[self.nCmdIdx]
+	local nxt = bar:FindChild("MiniNext")
+	nxt:FindChild("Label"):SetText(total == 0 and "▶ –" or ("▶ " .. math.min(self.nCmdIdx - 1, total) .. "/" .. total))
+	nxt:FindChild("Btn"):Enable(cur ~= nil)
+	nxt:FindChild("Btn"):SetTooltip(cur and L("CmdCurrent", cur) or L(total == 0 and "CmdNone" or "CmdAllSent"))
+end
+
+-- Sichtbarkeit und Position aus dem Speicherstand (OnRestore kann vor oder nach dem Laden kommen).
+function NexAdmin:ApplyBar()
+	local bar = self.wndBar
+	if not bar then return end
+	local p = self.tBarPos
+	if p then bar:SetAnchorOffsets(p[1], p[2], p[3], p[4]) end
+	bar:Show(self.bBar)
+	self:UpdateBar()
+end
+
+-- Knopf "Minibar" im Fensterkopf, das X auf der Leiste und /nza bar.
+function NexAdmin:OnBarToggle()
+	if not self.wndBar then return end
+	self.bBar = not self.bBar
+	self.wndBar:Show(self.bBar)
+	-- Leiste eingeschaltet: das grosse Fenster braucht es dann nicht mehr
+	if self.bBar and self.wndMain and self.wndMain:IsShown() then self.wndMain:Close() end
+	self:UpdateBar()
+end
+
+-- Kurze Rueckmeldung unter der Leiste, verschwindet von selbst.
+function NexAdmin:BarStatus(str, color)
+	local wnd = self.wndBar and self.wndBar:FindChild("MiniStatus")
+	if not wnd then return end
+	wnd:SetText(str)
+	wnd:SetTextColor(color or "ffd0d4e4")
+	if self.timerBar then self.timerBar:Stop() end
+	self.timerBar = ApolloTimer.Create(BAR_STATUS_SECONDS, false, "OnBarStatusTimeout", self)
+end
+
+function NexAdmin:OnBarStatusTimeout()
+	local wnd = self.wndBar and self.wndBar:FindChild("MiniStatus")
+	if wnd then wnd:SetText("") end
 end
 
 -----------------------------------------------------------------------------------------------
@@ -410,6 +521,7 @@ local STATIC = {
 	{ { "TabCmds", "Btn" }, text = "TabCmds" },
 	{ { "Status" }, text = "StatusReady" },
 	{ { "BtnMode" }, tip = "ModeTip" },
+	{ { "BtnBar" }, text = "BtnBar", tip = "BtnBarTip" },
 	{ { "BtnLang" }, tip = "LangTip" },
 	-- Kontrolle
 	{ { "GodPanel", "Label" }, text = "GodLabel" },
@@ -493,6 +605,7 @@ function NexAdmin:ApplyTexts()
 		if btn then btn:SetTooltip(L("DmgTip", pct, pct)) end
 	end
 	self:UpdateLang()
+	self:LabelBar()
 end
 
 -- Beschriftungen einer neu gebauten Listenzeile (kind = "tele" oder "loc").
@@ -613,6 +726,7 @@ function NexAdmin:UpdateGod()
 		p:FindChild("State"):SetText(L("GodOff"))
 		p:FindChild("State"):SetTextColor("ffbbbbcc")
 	end
+	self:UpdateBar()
 end
 
 function NexAdmin:OnDamage(wndHandler)
@@ -1104,6 +1218,7 @@ function NexAdmin:RedrawCmds()
 	end
 	list:ArrangeChildrenVert(0)
 	page:FindChild("Empty"):Show(total == 0)
+	self:UpdateBar()
 end
 
 -- fuer den Smoke-Test

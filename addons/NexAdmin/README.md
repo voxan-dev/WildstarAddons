@@ -31,9 +31,18 @@ refuses them and nothing happens.
 
 Teleports, locs, the loc format, the command route and the language are saved per account.
 
+## Minibar
+
+So the big window does not have to stay open: click **Minibar** in the window header or type
+`/nza bar`. A slim bar with **Menu** (big window), **GOD**, **1 % / 10 % / 40 % / 100 %**,
+**Revive**, **Interrupt**, **Loot!** (kill target with loot), **+ Loc** and **▶** (next line of the
+command list, with a done/total counter). Drag it by **NEX**; position and visibility are saved per
+account. The answer to a click shows below the bar for a few seconds.
+
 ## Commands
 
 - `/nexadmin` or `/nza` – open or close the window (also in the interface menu)
+- `/nza bar` – show or hide the minibar
 - `/nza loc` – save a loc without opening the window
 - `/nza god` – toggle god mode
 - `/nza bang` – switch the command route (see below)

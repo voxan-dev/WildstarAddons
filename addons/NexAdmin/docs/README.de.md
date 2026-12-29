@@ -32,9 +32,18 @@ passiert nichts.
 
 Teleports, Locs, Loc-Format, Befehlsweg und Sprache werden je Konto gespeichert.
 
+## Minibar
+
+Damit das große Fenster nicht offen bleiben muss: im Fensterkopf auf **Minibar** klicken oder
+`/nza bar` tippen. Eine schmale Leiste mit **MENÜ** (großes Fenster), **GOD**, **1 % / 10 % / 40 % /
+100 %**, **Beleben**, **Stopp** (Ziel unterbrechen), **Beute!** (Ziel mit Beute töten), **+ Loc** und
+**▶** (nächste Zeile der Befehlsliste, mit Zähler). Verschieben an **NEX**; Position und Sichtbarkeit
+werden pro Konto gespeichert. Die Rückmeldung zu einem Klick steht kurz unter der Leiste.
+
 ## Befehle
 
 - `/nexadmin` oder `/nza` – Fenster auf/zu (auch im Interface-Menü)
+- `/nza bar` – Minibar ein/aus
 - `/nza loc` – Loc merken, ohne das Fenster zu öffnen
 - `/nza god` – God Mode umschalten
 - `/nza bang` – Befehlsweg umschalten (siehe unten)
