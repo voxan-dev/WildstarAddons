@@ -12,18 +12,20 @@ de l'addon, avec des noms et des chiffres inventés ; en jeu, les polices du cli
 
 ## Fonctions
 
-- **Jusqu'à huit fenêtres**, chacune peut afficher n'importe quel mode – un clic sur le titre change de mode :
-  **Dégâts → Soins → Dégâts subis → Menace** (clic droit : retour).
+- **Jusqu'à huit fenêtres**, chacune peut afficher n'importe quel mode :
+  **Dégâts, Soins, Dégâts subis, Menace**.
   Au départ il y en a deux : fenêtre 1 = compteur, fenêtre 2 = menace.
 - **Menu** (trois traits dans l'en-tête) : ajouter une fenêtre pour n'importe quel mode, supprimer
   la fenêtre, graphique ou liste, menace seulement en combat, réafficher les fenêtres masquées,
-  verrouiller, effacer tous les combats.
-- **Combats** : un clic sur le sous-titre alterne entre le combat actuel, **Total** et les
-  10 derniers combats (nommés d'après l'ennemi qui a subi le plus de dégâts).
+  verrouiller cette fenêtre ou toutes, rapport dans le chat, effacer tous les combats.
+- **Rapport** : envoie le top 5 de n'importe quelle fenêtre au groupe, à l'instance, à la guilde ou en
+  « dire » – aussi les capacités d'un joueur ou la liste de menace, selon ce que montre la fenêtre.
+- **Flèche** à gauche de l'en-tête : choisir le mode et le combat – combat actuel, **Total** ou l'un des
+  10 derniers combats (nommés d'après l'ennemi qui a subi le plus de dégâts). Le titre et le sous-titre ne réagissent pas aux clics : on y déplace la fenêtre.
 - Par ligne : total, par seconde et part du groupe. Votre propre ligne est encadrée.
 - **Clic sur une ligne** : détail par capacité (part, taux de critiques ; infobulle avec coups,
   plus gros coup, surplus de soins). Clic droit : retour.
-- **Vues graphiques** (bouton « Graphique »/« Liste » dans l'en-tête) :
+- **Vues graphiques** (bouton dans l'en-tête ; il nomme la vue affichée) :
   - **Course contre le boss** (dégâts) : la piste représente la vie de l'ennemi principal, chaque
     joueur court sur son couloir ; son point se trouve là où il aurait amené le boss à lui seul.
     La ligne blanche indique la vie déjà perdue. Sous *Total*, la piste montre à la place la part
@@ -53,7 +55,7 @@ Copiez le dossier `NexMeter` dans `%APPDATA%\NCSOFT\WildStar\Addons\` de sorte q
 |---|---|
 | `/nm` ou `/nexmeter` | Afficher/masquer toutes les fenêtres (aussi dans le menu d'interface) |
 | `/nm reset` | Effacer tous les combats enregistrés |
-| `/nm lock` | Verrouiller/déverrouiller position et taille (aussi l'icône de cadenas) |
+| `/nm lock` | Verrouiller/déverrouiller toutes les fenêtres (le cadenas ne verrouille que sa fenêtre) |
 | `/nm threat` | Afficher/masquer la fenêtre de menace (en crée une s'il n'y en a pas) |
 | `/nm fenetre [mode]` | Ajouter une fenêtre (par défaut : dégâts) |
 | `/nm report [n]` | Envoyer le top n (5 par défaut) de la fenêtre 1 dans le chat de groupe |

@@ -12,17 +12,20 @@ layout, with made-up names and numbers; in game the client fonts are used.*
 
 ## Features
 
-- **Up to eight windows**, each can show any mode – click the title to switch:
-  **Damage → Healing → Damage taken → Threat** (right-click goes back).
+- **Up to eight windows**, each can show any mode:
+  **Damage, Healing, Damage taken, Threat**.
   You start with two: window 1 is the meter, window 2 shows threat.
 - **Menu** (three lines in the header): add a window for any mode, remove the window, graphic
-  or list, show a threat window only in combat, bring back hidden windows, lock, delete all fights.
-- **Fights**: click the subtitle to switch between the current fight, **Overall** and the
-  last 10 fights (named after the enemy that took the most damage).
+  or list, show a threat window only in combat, bring back hidden windows, lock this window or all,
+  report to chat, delete all fights.
+- **Report**: posts the top 5 of any window to group, instance, guild or say – also the abilities of one
+  player or the threat list, whatever the window shows.
+- **Arrow** at the left of the header: choose the mode and the fight – current fight, **Overall** or the
+  last 10 fights (named after the enemy that took the most damage). Title and subtitle take no clicks, so you can drag the window there.
 - Per row: total, per second and share of the group. Your own row is outlined.
 - **Click a row**: breakdown by ability (share, crit rate; tooltip with hits, max hit,
   overheal). Right-click: back.
-- **Graphic views** (header button "Graphic"/"List"):
+- **Graphic views** (header button; it names the view you are looking at):
   - **Race against the boss** (damage): the track is the health of the main enemy, every
     player runs on a lane; a dot stands where that player alone has brought the boss.
     The white line is how far the boss is down. In *Overall* the track shows the share of the
@@ -50,7 +53,7 @@ Copy the folder `NexMeter` to `%APPDATA%\NCSOFT\WildStar\Addons\` so that
 |---|---|
 | `/nm` or `/nexmeter` | Show/hide all windows (also in the interface menu) |
 | `/nm reset` | Delete all recorded fights |
-| `/nm lock` | Lock/unlock position and size (also the lock icon) |
+| `/nm lock` | Lock/unlock all windows (the lock icon only locks its own window) |
 | `/nm threat` | Show/hide the threat window (creates one if there is none) |
 | `/nm window [mode]` | Add a window (default: damage) |
 | `/nm report [n]` | Post the top n (default 5) of window 1 to the group chat |
