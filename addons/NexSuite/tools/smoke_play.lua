@@ -84,7 +84,7 @@ if SCENARIO == "main" then
   -- Suite-Eintrag: Module + Optionen
   FIRE(iml.tMenuData["NexSuite"][1])
   arRows = NexSuite.wndPopup:FindChild("List"):GetChildren()
-  CHECK(#arRows == 3, "Suite-Menue: ItemAdd + GroupDots + Optionen")
+  CHECK(#arRows == 2, "Suite-Menue: ItemAdd + Optionen")
   CLICK(arRows[1]:FindChild("Btn"))
   CHECK(Mod.wndMain:IsShown(), "Menue oeffnet das Modulfenster")
 
@@ -115,7 +115,7 @@ if SCENARIO == "main" then
   CHECK(tAcc.tEnabled.ItemAdd == false, "Aus-Zustand wird gespeichert")
   CHECK(tAcc.tModules.ItemAdd and tAcc.tModules.ItemAdd.bBang == true, "Einstellungen bleiben erhalten, obwohl das Modul aus ist")
   FIRE(iml.tMenuData["NexSuite"][1])
-  CHECK(#NexSuite.wndPopup:FindChild("List"):GetChildren() == 2, "ausgeschaltetes Modul fehlt im Suite-Menue")
+  CHECK(#NexSuite.wndPopup:FindChild("List"):GetChildren() == 1, "ausgeschaltetes Modul fehlt im Suite-Menue")
   NexSuite.wndPopup:Close()
 
   -- Optionsfenster
@@ -239,51 +239,8 @@ elseif SCENARIO == "template" then
   CHECK(string.find(LASTPRINT(), "Template %(aus%)") ~= nil, "/ns liste: " .. LASTPRINT())
 
 -----------------------------------------------------------------------------------------------
-elseif SCENARIO == "groupdots" or SCENARIO == "groupdots-bridge" then
-  local mm = MAKE_MINIMAP()
-  Startup()
-  local D = NexSuite.tModules.GroupDots
-  CHECK(D.bEnabled, "GroupDots an")
-  CHECK(SPRITES == 1, "Sprite-Datei einmal geladen")
-  CHECK(rawget(mm, "HandleUnitCreated") ~= nil and rawget(mm, "DrawGroupMember") ~= nil, "beide Haken auf der MiniMap-Instanz")
-  if SCENARIO == "groupdots-bridge" then
-    Restore(Apollo.GetAddon("NexGroupDots"), ACC, { nVersion = 3, bEnabled = true, strSize = "medium", tColors = { [3] = "123456" } })
-    CHECK(D.tSettings.strSize == "medium" and D.tSettings.tColors[3] == "123456", "Bruecke: Groesse und Farbe uebernommen")
-    CHECK(NexSuite:OnSave(ACC).tModules.GroupDots.tColors[3] == "123456", "uebernommene Farbe in der Suite gespeichert")
-  else
-    GROUP = { MEMBER(1), MEMBER(3) }
-    mm:HandleUnitCreated(GROUP[2])
-    local d = mm.drawn[#mm.drawn]
-    CHECK(d.icon == "NexSuiteDots:Dot" and d.color.b == 1 and d.info.bFixedSizeSmall == true, "Esper als blauer kleiner Punkt")
-    CHECK(mm.tMinimapMarkerInfo.GroupMember.strIcon == "smiley" and mm.tMinimapMarkerInfo.GroupMember.bFixedSizeLarge == true, "Marker danach zurueckgesetzt")
-    SLASHCMD("nexdots", "color esper 00ff00")
-    mm:HandleUnitCreated(GROUP[2])
-    CHECK(mm.drawn[#mm.drawn].color.g == 1 and mm.drawn[#mm.drawn].color.b == 0, "/nexdots color wirkt")
-    SLASHCMD("nexdots", "")
-    CHECK(D.wndMain and D.wndMain:IsShown(), "/nexdots oeffnet das Fenster")
-    CHECK(#D.wndMain:FindChild("ClassList"):GetChildren() == 6, "sechs Klassenzeilen")
-    local wnd = D.wndMain
-    SLASHCMD("ns", "aus gruppenpunkte")
-    CHECK(not D.bEnabled, "Modul aus")
-    CHECK(rawget(mm, "HandleUnitCreated") == nil and rawget(mm, "DrawGroupMember") == nil, "Haken entfernt, Original-Methoden wieder aktiv")
-    CHECK(not wnd:IsValid(), "Fenster zerstoert")
-    CHECK(mm.drawn[#mm.drawn].icon == "smiley", "beim Ausschalten mit normalen Icons neu gezeichnet")
-    CHECK(NexSuite:OnSave(ACC).tModules.GroupDots.tColors[3] == "00FF00", "Farbe bleibt gespeichert")
-    -- ein anderes Addon haengt sich NACH uns ein: beim Ausschalten bleibt die Kette, unser Teil reicht durch
-    SLASHCMD("ns", "an gruppenpunkte")
-    local fnOurs = rawget(mm, "HandleUnitCreated")
-    mm.HandleUnitCreated = function(tSelf, ...) return fnOurs(tSelf, ...) end
-    SLASHCMD("ns", "aus gruppenpunkte")
-    CHECK(rawget(mm, "HandleUnitCreated") ~= nil, "fremder Haken obenauf bleibt erhalten")
-    mm:HandleUnitCreated(GROUP[2])
-    CHECK(mm.drawn[#mm.drawn].icon == "smiley", "unser Haken reicht im Aus-Zustand nur durch")
-  end
-
------------------------------------------------------------------------------------------------
 elseif SCENARIO == "lang" then
-  local mm = MAKE_MINIMAP()
   Startup()
-  local D = NexSuite.tModules.GroupDots
   local function KeysOf(t) local k = {}; for key, v in pairs(t) do k[key] = type(v) end; return k end
   local function Ph(str) local n = {}; for p in str:gmatch("%%[ds]") do n[#n + 1] = p end; return table.concat(n) end
   -- Schluesselgleichheit en/de/fr, auch in verschachtelten Tabellen; Platzhalter gleich
@@ -298,7 +255,7 @@ elseif SCENARIO == "lang" then
     end
     for key in pairs(KeysOf(tOther)) do CHECK(tEn[key] ~= nil, strWhere .. " " .. strLang .. " ohne ueberzaehliges " .. key) end
   end
-  for strWhere, tAll in pairs({ Core = NexSuite:GetStrings(), ItemAdd = NexSuite.tModules.ItemAdd:GetStrings(), GroupDots = D:GetStrings() }) do
+  for strWhere, tAll in pairs({ Core = NexSuite:GetStrings(), ItemAdd = NexSuite.tModules.ItemAdd:GetStrings() }) do
     for _, strLang in ipairs({ "de", "fr" }) do Compare(strWhere, tAll.en, tAll[strLang], strLang) end
   end
   for _, strName in ipairs(NexSuite.arOrder) do
@@ -327,7 +284,6 @@ elseif SCENARIO == "lang" then
   SLASHCMD("ns", "")
   local wndOpt = NexSuite.wndOptions
   SLASHCMD("bia", "")
-  SLASHCMD("nexdots", "")
   CHECK(wndOpt:FindChild("BtnLang"):GetText() == "Sprache: Auto", "Knopf zeigt: " .. wndOpt:FindChild("BtnLang"):GetText())
   SLASHCMD("ns", "lang fr")
   CHECK(NexSuite.strLang == "fr" and NexSuite.tSettings.strLangSetting == "fr", "/ns lang fr")
@@ -336,22 +292,10 @@ elseif SCENARIO == "lang" then
   CHECK(wndOpt:FindChild("BtnLang"):GetText() == "Langue: Français", "Knopf: " .. wndOpt:FindChild("BtnLang"):GetText())
   CHECK(wndOpt:FindChild("ModuleList"):GetChildren()[1]:FindChild("Check"):GetText() == "Obtenir des objets", "Modulname in fr")
   CHECK(Mod.wndMain:FindChild("BtnRead"):GetText() == "Lire" and Mod.wndMain:FindChild("Title"):GetText() == "Obtenir des objets", "ItemAdd-Fenster neu beschriftet")
-  CHECK(D.wndMain:FindChild("ResetBtn"):GetText() == "Couleur par défaut" and D.wndMain:FindChild("ClassList"):GetChildren()[4]:GetText() == "Toubib", "GroupDots-Fenster neu beschriftet")
-  SLASHCMD("nexdots", "color esper zzz")
-  CHECK(string.find(LASTPRINT(), "6 chiffres") ~= nil, "GroupDots-Meldung auf fr: " .. LASTPRINT())
-  SLASHCMD("nexdots", "color guerrier 112233")
-  CHECK(string.find(LASTPRINT(), "112233") ~= nil, "franzoesischer Klassenname")
   SLASHCMD("ns", "liste")
   CHECK(string.find(LASTPRINT(), "Modules :") ~= nil and string.find(LASTPRINT(), "actif") ~= nil, "/ns liste auf fr")
   SLASHCMD("ns", "lang")
   CHECK(string.find(LASTPRINT(), "fr") ~= nil, "/ns lang ohne Argument zeigt die Sprache")
-
-  -- Bruecke NexGroupDots folgt der Suite-Sprache
-  local Bridge = Apollo.GetAddon("NexGroupDots")
-  if Bridge then
-    Bridge:OnHint()
-    CHECK(string.find(SYSTEMCHAT, "NexSuite") ~= nil and string.find(SYSTEMCHAT, "transmis") ~= nil, "Bruecke spricht fr: " .. tostring(SYSTEMCHAT))
-  end
 
   -- speichern, alte Daten ohne Sprache, Wiederherstellen
   local tSave = Suite:OnSave(ACC)

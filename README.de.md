@@ -13,13 +13,13 @@ Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
 
 | Addon | Autor | Version | Lizenz | Getestet (16042) | Beschreibung |
 |---|---|---|---|---|---|
-| NexGroupDots | voxan-dev | 1.3.1 | MIT | ☐ | Gruppen- und Raidmitglieder als Punkte in Klassenfarben auf der Minimap |
+| NexDots | voxan-dev | 3.0.0 | MIT | ☐ | Gruppe, Raid, Freunde und PvP-Gegner als Punkte in Klassenfarbe auf der Minimap |
 | NexAdmin | voxan-dev | 1.3.0 | MIT | ☐ | GM-Werkzeugkasten für Bezgelor: God Mode, Ziel-Schaden 1/10/40/100 %, gemerkte Teleports, Locs zum Kopieren, Items holen |
 | NexBags | voxan-dev | 0.1.1 | MIT | ☐ | Flaches Taschenfenster: Suche, deutliche Qualitätsrahmen, Zerstören per Tastenkombi, Müll verkaufen |
 | NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instanz-Journal: Beute aus Abenteuern, Dungeons und Raids, mit Wunschliste |
 | NexLFG | voxan-dev | 1.3.2 | MIT | ☐ | Serverweite Gruppensuche für Dungeons, Abenteuer und Raids |
 | NexMeter | voxan-dev | 1.3.0 | MIT | ☐ | Schadens-, Heil- und Bedrohungsmeter: flache Balken in Klassenfarben, Rennen gegen den Boss, Bedrohung als Zugseil |
-| NexSuite | voxan-dev | 0.1.0 | MIT | ☐ | Mehrere Werkzeuge als ein Addon: Module in einem Optionsfenster ein- und ausschalten, ein Eintrag im Interface-Menü, fremde Einträge dort gruppieren |
+| NexSuite | voxan-dev | 0.3.0 | MIT | ☐ | Mehrere Werkzeuge als ein Addon: Module in einem Optionsfenster ein- und ausschalten, ein Eintrag im Interface-Menü, fremde Einträge dort gruppieren |
 | NexVendorSearch | voxan-dev | 1.1.0 | MIT | ☐ | Fügt dem Händlerfenster ein Suchfeld hinzu |
 | NexWho | voxan-dev | 1.0.1 | MIT | ☐ | Filterbare Liste der Spieler online: Stufe, Klasse, Gilde, Status, Ort |
 | EldanArchive | voxan-dev | 0.2.0 | MIT | ☐ | Gegenstände, Fähigkeiten, Kreaturen, Karten und Lore von Nexus; GMs holen Items per Klick |

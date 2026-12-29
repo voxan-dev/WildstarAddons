@@ -180,30 +180,3 @@ end }
 AccountItemLib = { CodeEnumAccountCurrency = { MysticShiny = 1 },
   GetAccountCurrency = function() return { GetAmount = function() return 0 end } end }
 ApolloColor = { new = function(s) return s end }
-
--- Gruppe und eine nachgebaute Minimap (nur die zwei Methoden, an denen GroupDots haengt)
-GROUP = {}
-GroupLib = {
-  InGroup = function() return #GROUP > 0 end,
-  GetMemberCount = function() return #GROUP end,
-  GetUnitForGroupMember = function(i) return GROUP[i] end,
-  GetGroupMember = function(i) return GROUP[i] and { eClassId = GROUP[i].class } end,
-}
-function MEMBER(class)
-  return { class = class, IsValid = function() return true end, IsInYourGroup = function() return true end,
-    GetClassId = function(u) return u.class end }
-end
-function MAKE_MINIMAP()
-  local MiniMap = {}
-  MiniMap.__index = MiniMap
-  function MiniMap:GetDefaultUnitInfo() return { strIcon = "default" } end
-  function MiniMap:HandleUnitCreated(unit)
-    local t = self.tMinimapMarkerInfo.GroupMember
-    table.insert(self.drawn, { icon = t.strIcon, color = t.crObject, info = self:GetDefaultUnitInfo() })
-  end
-  function MiniMap:DrawGroupMember(tMember) self:HandleUnitCreated(nil) end
-  local mm = setmetatable({ drawn = {}, wndMiniMap = {}, tGroupMembers = {},
-    tMinimapMarkerInfo = { GroupMember = { strIcon = "smiley", bFixedSizeLarge = true } } }, MiniMap)
-  ADDONS["MiniMap"] = mm
-  return mm
-end

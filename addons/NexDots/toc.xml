@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Author="voxan" APIVersion="16" Name="NexDots" Version="3.0.0" Description="Group, raid, friends and PvP enemies as class-colored dots on the minimap">
+  <Script Name="NexDots.lua"/>
+  <Form Name="NexDots.xml"/>
+</Addon>

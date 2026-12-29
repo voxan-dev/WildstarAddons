@@ -2,19 +2,19 @@
   "schema": 1,
   "addons": [
     {
-      "name": "NexGroupDots",
+      "name": "NexDots",
       "folders": [
-        "NexGroupDots"
+        "NexDots"
       ],
       "author": "voxan-dev",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
-        "NexGroupDots": "MIT"
+        "NexDots": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
-      "description": "Now part of NexSuite: this version only hands your settings over, then the folder can go",
+      "description": "Group, raid, friends and PvP enemies as class-colored dots on the minimap (formerly NexGroupDots)",
       "category": "",
       "recommended": true,
       "tested16042": false
@@ -115,14 +115,14 @@
         "NexSuite"
       ],
       "author": "voxan-dev",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "apiVersion": 16,
       "license": "MIT",
       "licenseFilesFound": {
         "NexSuite": "MIT"
       },
       "source": "https://github.com/voxan-dev/WildstarAddons",
-      "description": "Several tools as one addon (group dots on the minimap, item fetch): modules on/off in one options window, one interface menu entry, groups other entries there",
+      "description": "Several tools as one addon (currently item fetch): modules on/off in one options window, one interface menu entry, groups other entries there",
       "category": "",
       "recommended": false,
       "tested16042": false
