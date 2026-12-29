@@ -5,6 +5,7 @@ Rezept oder bekannte Variante wählen, Anzahl und optional Katalysator, in die
 Schlange legen und an einer Werkbank auf Start drücken. Das Addon wählt die
 Zutaten selbst und plant nach jeder Zutat neu, von der echten Cursor-Position aus.
 
+- Im Berufe- und im Gitterfenster des Spiels sitzt ein Knopf "NexCoordinate".
 - `/nco` Fenster, `/nco start`, `/nco stop`, `/nco lang [auto|de|en|fr]`
 - "Nur Treffer zählen" wiederholt Fehlversuche, bis die Trefferzahl erreicht ist.
   Jeder Versuch verbraucht Material, Zutaten kosten Geld.

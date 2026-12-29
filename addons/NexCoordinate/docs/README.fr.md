@@ -5,6 +5,7 @@ Choisissez une recette ou une variante connue, un nombre et éventuellement un
 catalyseur, ajoutez à la file et cliquez sur Démarrer près d'un établi. L'addon
 choisit les additifs et replanifie après chacun d'eux.
 
+- Un bouton "NexCoordinate" se trouve dans les fenêtres de métier et de grille du jeu.
 - `/nco` fenêtre, `/nco start`, `/nco stop`, `/nco lang [auto|de|en|fr]`
 - « Compter seulement les réussites » répète les essais ratés.
   Chaque essai consomme des matériaux et les additifs coûtent de l'argent.

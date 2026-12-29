@@ -16,7 +16,7 @@ require "GameLib"
 require "ChatSystemLib"
 require "CraftingLib"
 
-local kstrVersion = "1.0.0"
+local kstrVersion = "1.1.0"
 local knTick = 0.25          -- Takt der Ablaufsteuerung
 local knPause = 1.0          -- Pause zwischen zwei Herstellungen
 local knTimeout = 8          -- so lange warten wir auf eine Antwort vom Server
@@ -143,6 +143,52 @@ function NexCoordinate:OnDocLoaded()
 	self:OnMenuReady()
 	self.timer = ApolloTimer.Create(knTick, true, "OnTick", self)
 	self.timer:Stop()
+	self.watch = ApolloTimer.Create(0.5, true, "Embed", self)
+end
+
+-----------------------------------------------------------------------------------------------
+-- Knopf in den Standardfenstern. Carbine baut sie bei jedem Oeffnen neu, darum nachschauen.
+-----------------------------------------------------------------------------------------------
+
+function NexCoordinate:AttachButton(wndParent, strSource)
+	if not wndParent or wndParent:FindChild("NexCoordinateButton") then return end
+	local wnd = Apollo.LoadForm(self.xmlDoc, "NexCoordinateButton", wndParent, self)
+	if wnd then wnd:FindChild("Open"):SetData(strSource) end
+end
+
+function NexCoordinate:Embed()
+	self:AttachButton(Apollo.FindWindowByName("TradeskillContainerForm"), "list")
+	local grid = Apollo.GetAddon("CraftingGrid")
+	if grid and grid.wndMain and grid.wndMain:IsValid() then
+		self:AttachButton(grid.wndMain:FindChild("CraftingGridForm"), "grid")
+	end
+end
+
+-- Das in der Berufeliste angeklickte Rezept
+local function ListSchematic()
+	local addon = Apollo.GetAddon("TradeskillSchematics")
+	local wndRight = addon and addon.wndMain and addon.wndMain:IsValid() and addon.wndMain:FindChild("RightSide")
+	local tData = wndRight and wndRight:GetData()
+	return tData and tData.nSchematicId
+end
+
+function NexCoordinate:Preselect(nSchematicId)
+	local tInfo = nSchematicId and CraftingLib.GetSchematicInfo(nSchematicId)
+	if self.strState or not tInfo then return end
+	self.eTradeskill = tInfo.eTradeskillId    -- Refresh faellt zurueck, wenn es kein Gitterberuf ist
+	self.tSelected = nil
+	for _, t in ipairs(self:GetTradeskills()) do
+		if t.eId == tInfo.eTradeskillId then
+			self.tSelected = { nBaseId = nSchematicId, nGoalId = nSchematicId, strName = tInfo.strName }
+		end
+	end
+end
+
+function NexCoordinate:OnEmbedButton(wndHandler)
+	local nId
+	if wndHandler:GetData() == "grid" then nId = self.nGridSchematic else nId = ListSchematic() end
+	self:Preselect(nId)
+	self:Open()
 end
 
 function NexCoordinate:OnMenuReady()
@@ -489,13 +535,11 @@ function NexCoordinate:OnWindowClosed()
 	if self.strState then self:Stop("stopped") end
 end
 
--- Oeffnet der Spieler das normale Gitter-Fenster, waehlen wir dasselbe Rezept vor
+-- Oeffnet der Spieler das normale Gitter-Fenster, merken wir uns das Rezept
 function NexCoordinate:OnCarbineGrid(nSchematicId)
-	if self.strState or not self.wnd or not self.wnd:IsShown() then return end
-	local tInfo = nSchematicId and CraftingLib.GetSchematicInfo(nSchematicId)
-	if not tInfo then return end
-	self.eTradeskill = tInfo.eTradeskillId
-	self.tSelected = { nBaseId = nSchematicId, nGoalId = nSchematicId, strName = tInfo.strName }
+	self.nGridSchematic = nSchematicId
+	if not self.wnd or not self.wnd:IsShown() then return end
+	self:Preselect(nSchematicId)
 	self:Refresh()
 end
 

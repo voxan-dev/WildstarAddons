@@ -111,6 +111,18 @@ a:OnQueueUp({ GetData = function() return 2 end })
 assert(a.arQueue[1].nLeft == 11)
 a:OnQueueRemove({ GetData = function() return 1 end })
 assert(#a.arQueue == 1)
+-- Knopf in den Standardfenstern: einmal je Fenster, waehlt das Rezept vor
+WINDOWS.TradeskillContainerForm = Apollo.LoadForm(nil, "Carbine")
+local right = Apollo.LoadForm(nil, "Carbine")
+right:SetData({ nSchematicId = 10 })
+ADDONS.TradeskillSchematics = { wndMain = { IsValid = function() return true end, FindChild = function() return right end } }
+a:Embed()
+local btn = WINDOWS.TradeskillContainerForm.children.NexCoordinateButton
+a:Embed()
+assert(btn and WINDOWS.TradeskillContainerForm.children.NexCoordinateButton == btn)
+a.wnd:Close() a.tSelected = nil
+a:OnEmbedButton(btn:FindChild("Open"))
+assert(a.wnd:IsShown() and a.tSelected.nGoalId == 10)
 a:OnLang() a:OnCatalyst() a:OnHitsCheck({ IsChecked = function() return true end })
 """)
 print("smoke test ok")

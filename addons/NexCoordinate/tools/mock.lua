@@ -1,15 +1,18 @@
 -- Nachgebauter Client und Server fuer den Test ohne Spiel. Gitterregeln wie in Bezgelor
 -- (Zutat: Vektor plus Zufallspunkt im Radius; erste Variante in Tabellenreihenfolge gewinnt).
 TIMERS, EVENTS, FORMS, CHAT = {}, {}, {}, {}
+ADDONS, WINDOWS = {}, {}
 MONEY, STATION, CURRENT, CRAFTS, ADDED = 100000000, true, nil, {}, 0
 
 local function Window(name)
 	local w = { name = name, children = {}, shown = false, text = "", data = nil, checked = false }
 	function w:FindChild(n)
+		if n == "NexCoordinateButton" then return self.children[n] end
 		if not self.children[n] then self.children[n] = Window(n) end
 		return self.children[n]
 	end
 	function w:GetName() return self.name end
+	function w:IsValid() return true end
 	function w:Show(b) self.shown = b end
 	function w:IsShown() return self.shown end
 	function w:Invoke() self.shown = true end
@@ -34,6 +37,8 @@ end
 
 Apollo = {
 	RegisterAddon = function(a) ADDON = a end,
+	GetAddon = function(n) return ADDONS[n] end,
+	FindWindowByName = function(n) return WINDOWS[n] end,
 	RegisterSlashCommand = function() end,
 	RegisterEventHandler = function(ev, fn, obj) EVENTS[ev] = { fn = fn, obj = obj } end,
 	GetConsoleVariable = function() return 2 end,
@@ -42,6 +47,7 @@ Apollo = {
 		local w = Window(form)
 		if form == "NexCoordinateForm" then w.owner = owner end
 		if type(parent) == "table" then parent.rows = parent.rows or {} parent.rows[#parent.rows + 1] = w end
+		if form == "NexCoordinateButton" then parent.children[form] = w end
 		return w
 	end,
 }
