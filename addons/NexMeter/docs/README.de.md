@@ -31,6 +31,8 @@ Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften da
 - **Bedrohung**: die Top 5 der Bedrohungsliste deines Ziels mit echten Werten vom Server
   (Event `TargetThreatListUpdated`). Prozent vom Spieler mit Aggro; ab 90 % wird dein Wert
   rot. Das Bedrohungsfenster erscheint im Kampf und verschwindet danach.
+- **Lebensraub** zählt als Heilung, als eigene Zeile in den Fähigkeiten; was über volles
+  Leben hinausgeht, ist Überheilung (aus deinem Leben in dem Moment berechnet).
 - Begleiter zählen für ihren Besitzer. Schaden = Leben + Schild + absorbiert (ohne
   Überschaden), genau wie auf der Kampflog-Seite von datacube.nexus.
 - Position, Größe, Modus und Sperre werden je Charakter gespeichert. Sprachen: Deutsch, Englisch, Französisch – folgt der Client-Sprache, umschaltbar mit `/nm lang`.
