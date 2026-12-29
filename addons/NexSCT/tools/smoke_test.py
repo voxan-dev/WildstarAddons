@@ -353,22 +353,33 @@ FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult =
 CHECK(txt(newest(2)) == "7" and shown(newest(2)) == "", "switched back to the client font")
 later(10)
 
+-- 10c Multi-Hits can be hidden; the normal hit stays
+G.multihit = 1
+local top = newest(2)
+FIRE("CombatLogMultiHit", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 312 })
+FIRE("CombatLogMultiHeal", { unitCaster = PLAYER, unitTarget = OTHER, eCombatResult = 2, nHealAmount = 40 })
+CHECK(newest(2) == top, "Multi-Hits hidden")
+FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 313 })
+CHECK(txt(newest(2)) == "313", "normal hits stay")
+G.multihit = 2
+later(10)
+
 -- 11 options window: tabs, rows per page, general settings, saving
 SLASH("sct")
 CHECK(A.options:IsShown(), "options open")
 local perPage = {}
 for _, r in ipairs(A.rows) do perPage[r.page] = (perPage[r.page] or 0) + 1 end
-CHECK(perPage[1] == 6 and perPage[2] == 6 and perPage[3] == 5 and perPage[4] == 11, "rows per page")
+CHECK(perPage[1] == 6 and perPage[2] == 6 and perPage[3] == 5 and perPage[4] == 12, "rows per page")
 CHECK(#A.tabs == 4, "four tabs")
 local function shownRows() local n = 0; for _, r in ipairs(A.rows) do if r.wnd.shown then n = n + 1 end end; return n end
 CHECK(shownRows() == 6, "page 1 rows shown only")
 for _, r in ipairs(A.rows) do
   local _, t, _, bb = unpack(r.wnd.anchors)
-  CHECK(bb <= 519 and t >= 150, "row between hint and buttons")
+  CHECK(bb <= 551 and t >= 150, "row between hint and buttons")
 end
 CHECK(#lane(1) + #sticky(1) == 7 and #lane(3) + #sticky(3) == 3, "preview fills incoming and alert areas")
 A:OnTab(nil, A.tabs[4])
-CHECK(shownRows() == 11, "general page rows")
+CHECK(shownRows() == 12, "general page rows")
 local mergeRow
 for idx, f in ipairs(A.rows) do if f.page == 4 and idx == 21 then mergeRow = f end end
 A:OnChoice(nil, mergeRow.choices[1])
