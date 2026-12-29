@@ -7,7 +7,7 @@ require "GameLib"
 -- shield and absorb parts as colored chips.
 
 local SCT = {}
-local VERSION = "1.5.0"
+local VERSION = "1.6.0"
 local AREAS = 3
 
 local translations = {
@@ -25,7 +25,7 @@ local translations = {
         anims = {"Straight", "Arc", "Sideways", "Angled", "Static"}, directions = {"Up", "Down"},
         aligns = {"Left", "Center", "Right"}, stickies = {"Scroll", "Pow", "Jiggle"},
         critSizes = {"Normal", "Big", "Huge", "Mega"}, toggle = {"Off", "On"},
-        fonts = {"Regular", "Bold", "Italic", "Header"},
+        fonts = {"Regular", "Bold", "Italic", "Header", "Comic"},
         colors = {"Coral", "Gold", "Mint", "Ice blue", "White", "Violet", "Orange", "Pink", "Turquoise"},
         multi = "MULTI", enter = "+ Combat", leave = "- Combat", killed = "Killing blow", low = "Low health!",
         deflect = "Deflect", immune = "Immune", interrupted = "Interrupted",
@@ -45,7 +45,7 @@ local translations = {
         anims = {"Gerade", "Bogen", "Seitlich", "Schräg", "Fest"}, directions = {"Hoch", "Runter"},
         aligns = {"Links", "Mitte", "Rechts"}, stickies = {"Scrollen", "Pow", "Wackeln"},
         critSizes = {"Normal", "Groß", "Riesig", "Mega"}, toggle = {"Aus", "An"},
-        fonts = {"Normal", "Fett", "Kursiv", "Titel"},
+        fonts = {"Normal", "Fett", "Kursiv", "Titel", "Comic"},
         colors = {"Koralle", "Gold", "Mint", "Eisblau", "Weiß", "Violett", "Orange", "Rosa", "Türkis"},
         multi = "MULTI", enter = "+ Kampf", leave = "- Kampf", killed = "Todesstoß", low = "Wenig Leben!",
         deflect = "Abgelenkt", immune = "Immun", interrupted = "Unterbrochen",
@@ -65,7 +65,7 @@ local translations = {
         anims = {"Droit", "Arc", "Latéral", "Oblique", "Fixe"}, directions = {"Haut", "Bas"},
         aligns = {"Gauche", "Centre", "Droite"}, stickies = {"Défiler", "Pow", "Secousse"},
         critSizes = {"Normal", "Grand", "Énorme", "Méga"}, toggle = {"Non", "Oui"},
-        fonts = {"Normal", "Gras", "Italique", "Titre"},
+        fonts = {"Normal", "Gras", "Italique", "Titre", "Comic"},
         colors = {"Corail", "Or", "Menthe", "Bleu glacier", "Blanc", "Violet", "Orange", "Rose", "Turquoise"},
         multi = "MULTI", enter = "+ Combat", leave = "- Combat", killed = "Coup de grâce", low = "Vie basse !",
         deflect = "Dévié", immune = "Immunisé", interrupted = "Interrompu",
@@ -152,10 +152,33 @@ local function generalDefaults()
     }
 end
 
+-- Font choice 5 "Comic": the client loads no own fonts, so the digits are sprites (Digits.xml,
+-- tools/make_digits.py): character = {sprite name, width at GLYPH_HEIGHT}.
+local COMIC, GLYPH_HEIGHT = 5, 64
+local GLYPHS = {["0"] = {"d0", 38}, ["1"] = {"d1", 31}, ["2"] = {"d2", 39}, ["3"] = {"d3", 38}, ["4"] = {"d4", 37},
+    ["5"] = {"d5", 37}, ["6"] = {"d6", 38}, ["7"] = {"d7", 34}, ["8"] = {"d8", 41}, ["9"] = {"d9", 39},
+    ["-"] = {"minus", 31}, ["+"] = {"plus", 29}, ["."] = {"dot", 21}, [","] = {"comma", 22},
+    ["k"] = {"k", 42}, ["M"] = {"m", 49}}
+
+-- The glyphs of a number at height h, with their left edges, or nil if one is missing.
+local function layoutGlyphs(text, h)
+    local list, x = {}, 0
+    for char in text:gmatch(".") do
+        local g = GLYPHS[char]
+        if not g then return nil end
+        local width = math.floor(g[2] * h / GLYPH_HEIGHT + 0.5)
+        list[#list + 1] = {g[1], x, width}
+        -- Neighbours share their outlines, so they sit a little closer than their sprites.
+        x = x + width - math.floor(6 * h / GLYPH_HEIGHT + 0.5)
+    end
+    local last = list[#list]
+    return list, last and last[2] + last[3] or 0
+end
+
 local function fontName(c, size)
     size = sizes[size or c.size]
     if c.font == 4 then return "CRB_Header" .. size end
-    return "CRB_Interface" .. size .. ({"", "_B", "_I"})[c.font]
+    return "CRB_Interface" .. size .. ({"", "_B", "_I", "", "_B"})[c.font]
 end
 
 local function lineHeight(c, size)
@@ -222,6 +245,8 @@ function SCT:OnLoad()
     end
     self:ApplyLanguage()
     self.side, self.page = 1, 1
+    Apollo.LoadSprites("Digits.xml", "NexSCTDigits")
+    self.glyphs = {} -- entry window -> its digit windows, reused with the window
     self.doc = XmlDoc.CreateFromFile("NexSCT.xml")
     self.doc:RegisterCallback("OnReady", self)
 end
@@ -793,7 +818,9 @@ function SCT:Render(i, entry, level)
     cHeight = math.min(cHeight, h - 4)
     local rail = hit.crit and 8 or 0
     local pad = icon and lineHeight(c) or 0
-    local textWidth = Apollo.GetTextWidth(font, text) + 2
+    local glyphs, glyphWidth
+    if c.font == COMIC and hit.amount then glyphs, glyphWidth = layoutGlyphs(text, h) end
+    local textWidth = (glyphWidth or Apollo.GetTextWidth(font, text)) + 2
     local need = rail * 2 + pad + textWidth
     for n = 1, math.min(#chips, 3) do
         chips[n].width = Apollo.GetTextWidth(cFont, chips[n][1]) + 10
@@ -825,7 +852,8 @@ function SCT:Render(i, entry, level)
     label:SetAnchorOffsets(x, 0, math.min(width - rail, x + textWidth), h)
     label:SetFont(font)
     label:SetTextColor(tint(color))
-    label:SetText(text)
+    label:SetText(glyphs and "" or text)
+    self:DrawGlyphs(wnd, label, glyphs or {}, h, color)
     x = x + textWidth
     for n = 1, 3 do
         local chip, box = chips[n], wnd:FindChild("Chip" .. n)
@@ -850,6 +878,24 @@ function SCT:Render(i, entry, level)
         title:SetText(name)
     end
     entry.width, entry.h, entry.color = width, h, color
+end
+
+function SCT:DrawGlyphs(wnd, label, glyphs, h, color)
+    local used = self.glyphs[wnd] or {}
+    self.glyphs[wnd] = used
+    for n = 1, math.max(#glyphs, #used) do
+        local g, box = glyphs[n], used[n]
+        if g then
+            if not box then
+                box = Apollo.LoadForm(self.doc, "Glyph", label, self)
+                used[n] = box
+            end
+            box:SetSprite("NexSCTDigits:" .. g[1])
+            box:SetBGColor(tint(color))
+            box:SetAnchorOffsets(g[2], 0, g[2] + g[3], h)
+        end
+        if box then box:Show(g ~= nil) end
+    end
 end
 
 local function mergeKey(i, hit)

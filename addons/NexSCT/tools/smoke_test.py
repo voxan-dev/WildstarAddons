@@ -87,6 +87,7 @@ Apollo = {
   GetAddon = function(n) if n == "FloatText" then return {} end end,
   GetConsoleVariable = function() return CONSOLE_LANG end,
   GetString = function() return CANCEL_TEXT end,
+  LoadSprites = function(file, name) SPRITES = name .. ":" .. file end,
   GetDisplaySize = function() return { nWidth = 1920, nHeight = 1080 } end,
   GetTextWidth = function(font, text) assert(type(font) == "string" and type(text) == "string"); return #text * 8 end,
   LoadForm = function(doc, name, parent)
@@ -316,6 +317,28 @@ for anim = 1, 5 do
   end
 end
 CHECK(not TIMER.on, "timer stops when idle")
+
+-- 10b Comic digits: sprites instead of text, tinted, pooled windows hide spare glyphs
+CHECK(SPRITES == "NexSCTDigits:Digits.xml", "digit sprites loaded")
+c2.anim, c2.align, c2.font = 1, 2, 5
+local function shownGlyphs(en)
+  local names = {}
+  for _, box in ipairs(A.glyphs[en.wnd] or {}) do if box.shown then names[#names + 1] = box.sprite:sub(14) end end
+  return table.concat(names, " ")
+end
+FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 1248 })
+CHECK(shownGlyphs(newest(2)) == "d1 d2 d4 d8" and txt(newest(2)) == "", "comic digits (got " .. shownGlyphs(newest(2)) .. ")")
+CHECK(A.glyphs[newest(2).wnd][1].bg == hex(c2.damage), "glyphs tinted")
+later(10)
+FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 7 })
+CHECK(shownGlyphs(newest(2)) == "d7", "reused window shows only the new digits")
+FIRE("CombatLogDeflect", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 0 })
+CHECK(txt(newest(2)) ~= "" and shownGlyphs(newest(2)) == "", "words keep the client font")
+later(10)
+c2.font = 2
+FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 7 })
+CHECK(txt(newest(2)) == "7" and shownGlyphs(newest(2)) == "", "switched back to the client font")
+later(10)
 
 -- 11 options window: tabs, rows per page, general settings, saving
 SLASH("sct")
