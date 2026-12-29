@@ -253,6 +253,7 @@ end
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { bLocked = false })
 menu(1)
 CHECK(ADDON.wndMenu:IsShown() and ADDON.nMenuWindow == 1, "menu open")
+CHECK(ADDON.wndMenu.stratum == "TooltipStratum", "menu lies above the meter windows")
 menu(1)
 CHECK(not ADDON.wndMenu:IsShown(), "second click closes the menu")
 menu(1)

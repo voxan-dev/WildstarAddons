@@ -23,7 +23,7 @@ require "ChatSystemLib"
 
 local NexMeter = {}
 
-local kstrVersion = "1.2.0"
+local kstrVersion = "1.2.1"
 local knSaveVersion = 2          -- ab 2 steht im Speicher die genaue Fensterliste (davor immer zwei)
 local knMaxWindows = 8
 local knHistory = 10          -- so viele abgeschlossene Kaempfe bleiben gespeichert (nur im Speicher)
@@ -881,7 +881,7 @@ function NexMeter:RefreshWindow(nIndex)
 	local wnd = tWindow.wnd
 
 	local bShow = self:ShouldShow(nIndex)
-	wnd:Show(bShow, true)
+	if wnd:IsShown() ~= bShow then wnd:Show(bShow, true) end
 	if not bShow then return end
 
 	local strMode = tWin.strMode
@@ -1331,7 +1331,9 @@ end
 
 function NexMeter:OpenMenu(nIndex)
 	if self.wndMenu == nil then
-		self.wndMenu = Apollo.LoadForm(self.xmlDoc, "BMMenu", nil, self)
+		-- eigene Ebene ueber allen normalen Fenstern: der Client holt das angeklickte Meter-Fenster
+		-- nach dem Klick nach vorn, ToFront allein laege sonst dahinter
+		self.wndMenu = Apollo.LoadForm(self.xmlDoc, "BMMenu", "TooltipStratum", self)
 		self.tMenuRows = {}
 	end
 	local tEntries = self:MenuEntries(nIndex)

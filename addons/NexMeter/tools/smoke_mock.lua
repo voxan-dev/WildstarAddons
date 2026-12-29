@@ -64,7 +64,9 @@ Apollo = {
   RegisterAddon = function(addon) ADDON = addon end,
   LoadForm = function(_, name, parent, handler)
     local def = FORMS[name]; assert(def, "no form " .. name)
-    local w = newwin(def, parent); w.handler = handler
+    local stratum = type(parent) == "string" and parent or nil
+    if stratum then parent = nil end
+    local w = newwin(def, parent); w.handler = handler; w.stratum = stratum
     if parent then table.insert(parent.children, w) else table.insert(TOPLEVEL, w) end
     return w
   end,
