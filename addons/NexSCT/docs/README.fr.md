@@ -1,4 +1,4 @@
-# NexSCT 1.5.0
+# NexSCT 1.6.0
 
 [English](../README.md) · [Deutsch](README.de.md) · **Français**
 
@@ -20,6 +20,10 @@ Texte de combat défilant dans l'esprit de MikScrollingBattleText (MSBT), avec u
 - **Alertes :** combat on/off, coups de grâce, vie basse (sous 35 %, de nouveau après être repassé au-dessus de 50 %), vos interruptions.
 
 Chaque zone a sa propre taille, animation, sens, alignement, durée, police et couleurs.
+
+## Chiffres BD
+
+Sur la page **Texte**, la police **Comic** dessine les dégâts et les soins dans un style bande dessinée (Bangers). WildStar ne charge pas de polices personnelles, les chiffres sont donc des images dans le dossier `Digits`. Les noms de sorts, les pastilles et les alertes gardent la police du jeu. La police est sous SIL Open Font License (`Digits/OFL.txt`).
 
 ## Animations
 

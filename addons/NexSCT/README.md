@@ -1,4 +1,4 @@
-# NexSCT 1.5.0
+# NexSCT 1.6.0
 
 **English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
@@ -20,6 +20,10 @@ Scrolling combat text in the style of MikScrollingBattleText (MSBT), with a Wild
 - **Alerts:** combat on/off, killing blows, low health (below 35 %, again after rising above 50 %), your interrupts.
 
 Every area has its own size, animation, direction, alignment, duration, font and colors.
+
+## Comic digits
+
+On the **Text** page, the font choice **Comic** draws damage and healing numbers in a rounded comic style (Bangers). WildStar cannot load own fonts, so the digits are images in the folder `Digits`. Ability names, chips and alerts keep the client font. The font is licensed under the SIL Open Font License (`Digits/OFL.txt`).
 
 ## Animations
 
