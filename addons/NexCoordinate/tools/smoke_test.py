@@ -20,6 +20,7 @@ xml.dom.minidom.parse(os.path.join(ROOT, "toc.xml"))
 load("tools/mock.lua")
 load("Planner.lua")
 load("NexCoordinate.lua")
+load("Views.lua")
 
 lua.execute(r"""
 math.randomseed(1)
@@ -123,6 +124,26 @@ assert(btn and WINDOWS.TradeskillContainerForm.children.NexCoordinateButton == b
 a.wnd:Close() a.tSelected = nil
 a:OnEmbedButton(btn:FindChild("Open"))
 assert(a.wnd:IsShown() and a.tSelected.nGoalId == 10)
+-- Leiste im Rezeptfenster: Variante waehlen, Anzahl, in die Warteschlange
+local preview = Apollo.LoadForm(nil, "Carbine")
+ADDONS.TradeskillSchematics.wndMain.FindChild = function(_, n) if n == "RightSide" then return right end return preview end
+a.arQueue, a.nCount = {}, 1
+a:Embed()
+assert(preview.children.NexCoordinateBar and #a.tBar.arChoices == 3)
+a:OnBarVariant() a:OnBarCount({ GetName = function() return "Plus" end }) a:OnBarAdd()
+assert(a.arQueue[1].nGoalId == 11 and a.arQueue[1].nLeft == 2)
+assert(a:GetChance(a.arQueue[1]) > 0.5 and a:GetCanMake(a.arQueue[1]) == 5)
+local mats = a:GetMaterials()
+assert(mats[1].nNeed == 4 and mats[1].nExpect >= 4)
+a:OnMaterials() a:OnResults()
+a.arResults = {}
+a:Start() Run()
+assert(#a.arResults >= 2 and a.arResults[1].bHit and #a.arResults[1].arAdds > 0)
+a:OnResults() a:OnResults() a:OnListClear()
+assert(#a.arResults == 0)
+right:SetData({ nSchematicId = 999 })
+a:Embed()
+assert(preview.children.NexCoordinateBar == nil)
 a:OnLang() a:OnCatalyst() a:OnHitsCheck({ IsChecked = function() return true end })
 """)
 print("smoke test ok")

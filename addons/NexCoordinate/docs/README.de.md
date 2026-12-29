@@ -6,6 +6,8 @@ Schlange legen und an einer Werkbank auf Start drücken. Das Addon wählt die
 Zutaten selbst und plant nach jeder Zutat neu, von der echten Cursor-Position aus.
 
 - Im Berufe- und im Gitterfenster des Spiels sitzt ein Knopf "NexCoordinate".
+- In der Rezeptansicht des Berufefensters: Variante und Anzahl wählen, "In die Warteschlange".
+- Die Warteschlange zeigt Trefferchance und wie oft du herstellen kannst; "Material" und "Ergebnisse" öffnen eigene Fenster.
 - `/nco` Fenster, `/nco start`, `/nco stop`, `/nco lang [auto|de|en|fr]`
 - "Nur Treffer zählen" wiederholt Fehlversuche, bis die Trefferzahl erreicht ist.
   Jeder Versuch verbraucht Material, Zutaten kosten Geld.

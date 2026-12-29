@@ -7,12 +7,16 @@ MONEY, STATION, CURRENT, CRAFTS, ADDED = 100000000, true, nil, {}, 0
 local function Window(name)
 	local w = { name = name, children = {}, shown = false, text = "", data = nil, checked = false }
 	function w:FindChild(n)
-		if n == "NexCoordinateButton" then return self.children[n] end
+		if n == "NexCoordinateButton" or n == "NexCoordinateBar" then return self.children[n] end
 		if not self.children[n] then self.children[n] = Window(n) end
 		return self.children[n]
 	end
 	function w:GetName() return self.name end
 	function w:IsValid() return true end
+	function w:SetSprite(s) assert(type(s) == "string") end
+	function w:ToFront() end
+	function w:GetParent() return self.parent end
+	function w:Destroy() if self.parent then self.parent.children[self.name] = nil end end
 	function w:Show(b) self.shown = b end
 	function w:IsShown() return self.shown end
 	function w:Invoke() self.shown = true end
@@ -47,7 +51,7 @@ Apollo = {
 		local w = Window(form)
 		if form == "NexCoordinateForm" then w.owner = owner end
 		if type(parent) == "table" then parent.rows = parent.rows or {} parent.rows[#parent.rows + 1] = w end
-		if form == "NexCoordinateButton" then parent.children[form] = w end
+		if form == "NexCoordinateButton" or form == "NexCoordinateBar" then parent.children[form] = w w.parent = parent end
 		return w
 	end,
 }
@@ -66,7 +70,7 @@ GameLib = {
 
 -- Daten: ein Beruf, ein Grundrezept mit zwei Varianten
 local function Item(id, name, add, price)
-	return { GetName = function() return name end, GetItemId = function() return id end,
+	return { GetIcon = function() return "icon" end, GetBackpackCount = function() return 10 end, GetName = function() return name end, GetItemId = function() return id end,
 		GetAdditiveInfo = function() return add end,
 		GetBuyPrice = function() return { GetAmount = function() return price or 0 end } end,
 		GetGlobalCatalystInfo = function() return nil end }

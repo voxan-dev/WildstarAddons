@@ -8,6 +8,8 @@ and press Start at a crafting station. The addon picks the additives itself and
 plans again after every additive from where the cursor really landed.
 
 - A "NexCoordinate" button sits in the game's tradeskill and crafting grid windows.
+- In the recipe view of the tradeskill window: pick the variant and count, "Add to queue".
+- The queue shows hit chance and how often you can craft; "Materials" and "Results" open their own windows.
 - `/nco` window, `/nco start`, `/nco stop`, `/nco lang [auto|de|en|fr]`
 - "Count only hits" repeats missed attempts until the number of hits is reached.
   Every attempt uses materials, and additives cost money.

@@ -16,7 +16,7 @@ require "GameLib"
 require "ChatSystemLib"
 require "CraftingLib"
 
-local kstrVersion = "1.1.0"
+local kstrVersion = "1.2.0"
 local knTick = 0.25          -- Takt der Ablaufsteuerung
 local knPause = 1.0          -- Pause zwischen zwei Herstellungen
 local knTimeout = 8          -- so lange warten wir auf eine Antwort vom Server
@@ -26,6 +26,9 @@ local Planner = NexCoordinatePlanner
 
 local ktStrings = {
 	en = {
+		matTitle = "Materials", have = "Have", need = "Need", expect = "Expected", expectHint = "Expected: including misses, from the hit chance.",
+		resTitle = "Craft results", resHit = "Hit", resMiss = "Miss", resTotal = "Hits %d/%d, additives %s",
+		btnMat = "Materials", btnRes = "Results", colChance = "%", colCan = "Can", colLeft = "Left",
 		add = "Add to queue", start = "Start", stop = "Stop", queue = "Queue (%d)",
 		hits = "Count only hits (repeat misses)", selectRecipe = "Pick a recipe on the left",
 		noSkill = "No coordinate tradeskill learned (cooking, technologist, architect).",
@@ -45,6 +48,9 @@ local ktStrings = {
 		menuTip = "Coordinate crafting in series",
 	},
 	de = {
+		matTitle = "Material", have = "Habe", need = "Brauche", expect = "Erwartet", expectHint = "Erwartet: mit den Fehlversuchen nach Trefferchance.",
+		resTitle = "Ergebnisse", resHit = "Treffer", resMiss = "Daneben", resTotal = "Treffer %d/%d, Zutaten %s",
+		btnMat = "Material", btnRes = "Ergebnisse", colChance = "%", colCan = "Geht", colLeft = "Rest",
 		add = "In die Schlange", start = "Start", stop = "Stopp", queue = "Warteschlange (%d)",
 		hits = "Nur Treffer zählen (Fehlversuche wiederholen)", selectRecipe = "Links ein Rezept wählen",
 		noSkill = "Kein Koordinaten-Beruf gelernt (Kochen, Technologie, Architektur).",
@@ -64,6 +70,9 @@ local ktStrings = {
 		menuTip = "Koordinatenrezepte in Serie fertigen",
 	},
 	fr = {
+		matTitle = "Matériaux", have = "Stock", need = "Requis", expect = "Prévu", expectHint = "Prévu : ratés compris, selon la chance.",
+		resTitle = "Résultats", resHit = "Réussi", resMiss = "Raté", resTotal = "Réussites %d/%d, additifs %s",
+		btnMat = "Matériaux", btnRes = "Résultats", colChance = "%", colCan = "Pos.", colLeft = "Reste",
 		add = "Ajouter à la file", start = "Démarrer", stop = "Arrêter", queue = "File (%d)",
 		hits = "Compter seulement les réussites", selectRecipe = "Choisissez une recette à gauche",
 		noSkill = "Aucun métier à coordonnées appris (cuisine, technologie, architecture).",
@@ -96,6 +105,8 @@ local function DetectLanguage()
 end
 
 local NexCoordinate = {}
+
+_G.NexCoordinateClass = NexCoordinate
 
 function NexCoordinate:new(o)
 	o = o or {}
@@ -156,20 +167,21 @@ function NexCoordinate:AttachButton(wndParent, strSource)
 	if wnd then wnd:FindChild("Open"):SetData(strSource) end
 end
 
-function NexCoordinate:Embed()
-	self:AttachButton(Apollo.FindWindowByName("TradeskillContainerForm"), "list")
-	local grid = Apollo.GetAddon("CraftingGrid")
-	if grid and grid.wndMain and grid.wndMain:IsValid() then
-		self:AttachButton(grid.wndMain:FindChild("CraftingGridForm"), "grid")
-	end
-end
-
 -- Das in der Berufeliste angeklickte Rezept
 local function ListSchematic()
 	local addon = Apollo.GetAddon("TradeskillSchematics")
 	local wndRight = addon and addon.wndMain and addon.wndMain:IsValid() and addon.wndMain:FindChild("RightSide")
 	local tData = wndRight and wndRight:GetData()
 	return tData and tData.nSchematicId
+end
+
+function NexCoordinate:Embed()
+	self:AttachButton(Apollo.FindWindowByName("TradeskillContainerForm"), "list")
+	self:EmbedBar(ListSchematic())
+	local grid = Apollo.GetAddon("CraftingGrid")
+	if grid and grid.wndMain and grid.wndMain:IsValid() then
+		self:AttachButton(grid.wndMain:FindChild("CraftingGridForm"), "grid")
+	end
 end
 
 function NexCoordinate:Preselect(nSchematicId)
@@ -413,7 +425,7 @@ function NexCoordinate:Step_next(tJob, tCraft)
 		self.strState = "plan"    -- begonnene Herstellung weiterfuehren
 		return
 	end
-	self.nSpent = 0
+	self.nSpent, self.arAdds = 0, {}
 	local unit = GameLib.GetPlayerUnit()
 	if unit and unit:IsMounted() then return self:Stop("mounted") end
 	if unit and unit:IsCasting() then return end
@@ -462,6 +474,8 @@ function NexCoordinate:Step_plan(tJob, tCraft)
 			self.nAdditives = nUsed
 			self.nSpent = (self.nSpent or 0) + tPlan.tFirst.nPrice
 			self:SetStatus(string.format(self:L("adding"), tJob.strName, tPlan.tFirst.item:GetName(), math.floor(tPlan.nChance * 100 + 0.5)))
+			self.arAdds = self.arAdds or {}
+			self.arAdds[#self.arAdds + 1] = { strName = tPlan.tFirst.item:GetName(), strIcon = tPlan.tFirst.item:GetIcon(), nPrice = tPlan.tFirst.nPrice }
 			CraftingLib.AddAdditive(tPlan.tFirst.item)
 			return self:Wait("adding")
 		end
@@ -496,6 +510,7 @@ function NexCoordinate:Step_completing(tJob, tCraft)
 	else
 		self:Print(string.format(self:L("miss"), tJob.strName))
 	end
+	self:AddResult(tJob, self.bHit)
 	if self.bHit or not self.bHitsOnly then tJob.nLeft = tJob.nLeft - 1 end
 	if tJob.nLeft <= 0 then table.remove(self.arQueue, 1) end
 	self:Refresh()
@@ -524,6 +539,7 @@ function NexCoordinate:Open()
 			self.wnd:Move(self.tPos[1], self.tPos[2], self.wnd:GetWidth(), self.wnd:GetHeight())
 		end
 	end
+	self.tChance = nil
 	self.wnd:Invoke()
 	self:Refresh()
 end
@@ -549,6 +565,7 @@ function NexCoordinate:SetStatus(str)
 end
 
 function NexCoordinate:Refresh()
+	self:RefreshLists()
 	local wnd = self.wnd
 	if not wnd or not wnd:IsShown() then return end
 
@@ -620,13 +637,23 @@ function NexCoordinate:RefreshQueue()
 	wndQueue:DestroyChildren()
 	for i, t in ipairs(self.arQueue) do
 		local row = Apollo.LoadForm(self.xmlDoc, "NexCoordinateQueueRow", wndQueue, self)
-		row:FindChild("Name"):SetText(t.nLeft .. "x " .. t.strName)
-		row:FindChild("Stats"):SetText((t.nTries or 0) > 0 and ((t.nHits or 0) .. "/" .. t.nTries) or "")
+		row:FindChild("Icon"):SetSprite(self:GetIcon(t))
+		local strStats = (t.nTries or 0) > 0 and ("  (" .. (t.nHits or 0) .. "/" .. t.nTries .. ")") or ""
+		row:FindChild("Name"):SetText(t.strName .. strStats)
+		local nChance = self:GetChance(t)
+		row:FindChild("Chance"):SetText(nChance and (math.floor(nChance * 100 + 0.5) .. "%") or "?")
+		local nCan = self:GetCanMake(t)
+		row:FindChild("Can"):SetText(tostring(nCan))
+		row:FindChild("Can"):SetTextColor(nCan >= t.nLeft and "UI_TextHoloBodyHighlight" or "UI_WindowTextRed")
+		row:FindChild("Left"):SetText(tostring(t.nLeft))
 		row:FindChild("Up"):SetData(i)
 		row:FindChild("Remove"):SetData(i)
 	end
 	wndQueue:ArrangeChildrenVert(0)
 	wnd:FindChild("QueueLabel"):SetText(string.format(self:L("queue"), #self.arQueue))
+	for _, str in ipairs({ "colChance", "colCan", "colLeft" }) do wnd:FindChild(str):SetText(self:L(str)) end
+	wnd:FindChild("MaterialsBtn"):SetText(self:L("btnMat"))
+	wnd:FindChild("ResultsBtn"):SetText(self:L("btnRes"))
 	wnd:FindChild("HitsLabel"):SetText(self:L("hits"))
 	wnd:FindChild("HitsCheck"):SetCheck(self.bHitsOnly)
 	wnd:FindChild("StartBtn"):SetText(self:L(self.strState and "stop" or "start"))
