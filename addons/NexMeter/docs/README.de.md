@@ -12,18 +12,20 @@ Addons, mit erfundenen Namen und Zahlen; im Spiel kommen die Client-Schriften da
 
 ## Funktionen
 
-- **Bis zu acht Fenster**, jedes kann jeden Modus zeigen – Klick auf den Titel wechselt:
-  **Schaden → Heilung → Erlittener Schaden → Bedrohung** (Rechtsklick zurück).
+- **Bis zu acht Fenster**, jedes kann jeden Modus zeigen:
+  **Schaden, Heilung, Erlittener Schaden, Bedrohung**.
   Am Anfang sind es zwei: Fenster 1 = Meter, Fenster 2 = Bedrohung.
 - **Menü** (drei Striche in der Kopfzeile): Fenster für jeden Modus anlegen, Fenster entfernen,
   Grafik oder Liste, Bedrohungsfenster nur im Kampf zeigen, ausgeblendete Fenster zurückholen,
-  fixieren, alle Kämpfe löschen.
-- **Kämpfe**: Klick auf die Unterzeile wechselt zwischen aktuellem Kampf, **Gesamt** und den
-  letzten 10 Kämpfen (benannt nach dem Gegner, der den meisten Schaden bekam).
+  dieses oder alle Fenster fixieren, Bericht in den Chat, alle Kämpfe löschen.
+- **Bericht**: schreibt die Top 5 jedes Fensters in Gruppe, Instanz, Gilde oder Sagen – auch die
+  Fähigkeiten eines Spielers oder die Bedrohungsliste, je nachdem, was das Fenster zeigt.
+- **Pfeil** links in der Kopfzeile: Modus und Kampf wählen – aktueller Kampf, **Gesamt** oder einer der
+  letzten 10 Kämpfe (benannt nach dem Gegner, der den meisten Schaden bekam). Titel und Unterzeile nehmen keine Klicks an, dort lässt sich das Fenster verschieben.
 - Je Zeile: Summe, pro Sekunde und Anteil an der Gruppe. Die eigene Zeile ist umrandet.
 - **Klick auf eine Zeile**: Aufschlüsselung je Fähigkeit (Anteil, Krit-Quote; Tooltip mit
   Treffern, höchstem Treffer, Überheilung). Rechtsklick: zurück.
-- **Grafikansichten** (Knopf „Grafik“/„Liste“ in der Kopfzeile):
+- **Grafikansichten** (Knopf in der Kopfzeile; er nennt die Ansicht, die gerade zu sehen ist):
   - **Rennen gegen den Boss** (Schaden): Die Strecke ist das Leben des Hauptgegners, jeder
     Spieler läuft auf einer Bahn; sein Punkt steht dort, wie weit er den Boss allein gebracht
     hat. Die weiße Linie zeigt, wie viel Leben schon weg ist. Unter *Gesamt* zeigt die Strecke
@@ -51,7 +53,7 @@ Ordner `NexMeter` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren, sodass
 |---|---|
 | `/nm` oder `/nexmeter` | Alle Fenster zeigen/verbergen (auch im Interface-Menü) |
 | `/nm reset` | Alle aufgezeichneten Kämpfe löschen |
-| `/nm lock` | Position und Größe fixieren/lösen (auch das Schloss-Symbol) |
+| `/nm lock` | Alle Fenster fixieren/lösen (das Schloss-Symbol fixiert nur das eigene Fenster) |
 | `/nm threat` | Bedrohungsfenster zeigen/verbergen (legt eins an, wenn es keins gibt) |
 | `/nm fenster [modus]` | Fenster anlegen (Standard: Schaden) |
 | `/nm melden [n]` | Die Top n (Standard 5) aus Fenster 1 in den Gruppenchat |

@@ -49,4 +49,8 @@ if preview:
     with open(menu, 'w', encoding='utf-8') as f:
         f.write(lua.globals().PREVIEW_MENU)
     print('preview:', menu)
+    pick = preview.replace('.html', '-auswahl.html')
+    with open(pick, 'w', encoding='utf-8') as f:
+        f.write(lua.globals().PREVIEW_PICK)
+    print('preview:', pick)
 sys.exit(1 if errors else 0)

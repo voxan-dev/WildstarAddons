@@ -147,7 +147,7 @@ for _, w in ipairs(C1.tRects) do
   if w.shown and w.ao[3] - w.ao[1] == 2 and math.abs(w.ao[1] + 1 - (nL + (nR - nL) * 0.3)) <= 1 then bFinish = true end
 end
 CHECK(bFinish, "finish line at 30 % of the boss gone")
-CHECK(W1:FindChild("BtnView").text == "Liste", "view button offers the list")
+CHECK(W1:FindChild("BtnView").text == "Grafik", "view button names the graphic view")
 ADDON:RefreshAll()
 for _ = 1, 60 do ADDON:OnGlideTimer() end
 PREVIEW_RACE = PREVIEW({ W1, W2 })
@@ -180,17 +180,38 @@ TICK(1); TICK(1); TICK(1)
 CHECK(#ADDON.tFights == 2, "second fight stored")
 CHECK(ADDON.tTotal.tActors["Ilyra"].damage == 20 * 9500 + 10000, "overall sums fights")
 
--- clicks: segment -> overall, title -> heal, row -> abilities, right-click -> back
-ADDON:OnSegmentClick(W1:FindChild("Segment"), W1:FindChild("Segment"), 0)
-CHECK(ADDON.tSettings.tWindows[1].nSegment == -1, "segment overall")
-ADDON:OnSegmentClick(W1:FindChild("Segment"), W1:FindChild("Segment"), 0)
+-- choice at the arrow: fight and mode; title and subtitle themselves take no clicks
+local function menu(n) local b = ADDON.tWindows[n].wnd:FindChild("BtnMenu"); ADDON:OnMenuClick(b, b) end
+local function arrow(n) local b = ADDON.tWindows[n].wnd:FindChild("BtnPick"); ADDON:OnPickClick(b, b) end
+local function pick(strAction, value)
+  for _, row in ipairs(ADDON.tMenuRows) do
+    local d = row:GetData()
+    if row.shown and d.strAction == strAction and (value == nil or d.value == value) then
+      ADDON:OnMenuRowEnter(row, row); ADDON:OnMenuRowExit(row, row); ADDON:OnMenuRowClick(row, row); return true
+    end
+  end
+  return false
+end
+arrow(1); CHECK(ADDON.wndMenu.ao[1] == W1.ao[1], "choice opens at the left edge")
+CHECK(pick("segment", -1) and ADDON.tSettings.tWindows[1].nSegment == -1, "segment overall")
+arrow(1); pick("segment", ADDON.tFights[1])
 CHECK(W1:FindChild("Segment").text == "· Kampf 1: Repair Drone", "segment fight 1: " .. tostring(W1:FindChild("Segment").text))
-ADDON:OnSegmentClick(W1:FindChild("Segment"), W1:FindChild("Segment"), 0)
+arrow(1); pick("segment", ADDON.tFights[2])
 CHECK(W1:FindChild("Segment").text == "· Kampf 2: Invulnotron", "segment fight 2")
-ADDON:OnTitleClick(W1:FindChild("Title"), W1:FindChild("Title"), 0)
-CHECK(W1:FindChild("Title").text == "Heilung", "mode heal")
-ADDON:OnTitleClick(W1:FindChild("Title"), W1:FindChild("Title"), 1)
-CHECK(W1:FindChild("Title").text == "Schaden", "right-click: back to damage")
+arrow(1)
+local tFirst = table.remove(ADDON.tFights, 1)   -- the numbers move while the list is open
+pick("segment", ADDON.tFights[1]); CHECK(ADDON.tSettings.tWindows[1].nSegment == 1, "choice follows the fight, not its number")
+table.insert(ADDON.tFights, 1, tFirst); ADDON.tSettings.tWindows[1].nSegment = 2
+arrow(1); CHECK(pick("mode", "heal") and W1:FindChild("Title").text == "Heilung", "mode heal")
+arrow(1); menu(1); CHECK(ADDON.strMenuKind == "menu" and ADDON.wndMenu:IsShown(), "menu replaces the open choice")
+ADDON:CloseMenu()
+arrow(2); CHECK(not pick("segment"), "no fights for threat"); ADDON:CloseMenu()
+arrow(1); pick("mode", "damage")
+CHECK(W1:FindChild("Title").text == "Schaden", "back to damage")
+CHECK(W1:FindChild("BtnView").text == "Liste" and W2:FindChild("BtnView").text == "Grafik", "view button names the current view")
+ADDON:OnViewClick(W1:FindChild("BtnView"), W1:FindChild("BtnView"))
+CHECK(W1:FindChild("BtnView").text == "Grafik" and W1:FindChild("BtnView").tooltip == "Jetzt: Grafik. Klick für: Liste", "view button after the click")
+menu(1); pick("view", false); CHECK(ADDON.tSettings.tWindows[1].bGraphic == false, "list from the menu")
 local wRow
 for _, row in ipairs(ADDON.tWindows[1].tRows) do if row.shown and row:FindChild("Name").text:find("Ilyra") then wRow = row end end
 ADDON:OnRowClick(wRow, wRow, 0)
@@ -198,22 +219,40 @@ CHECK(W1:FindChild("Title").text == "« Ilyra", "detail title: " .. tostring(W1:
 CHECK(ADDON.tWindows[1].tRows[1]:FindChild("Name").text == "Mind Burst", "top ability")
 CHECK(ADDON.tWindows[1].tRows[1].tooltip:find("Treffer 20") ~= nil, "ability tooltip: " .. tostring(ADDON.tWindows[1].tRows[1].tooltip))
 PREVIEW_DETAIL = true
+SENT = {}
+menu(1); pick("report"); CHECK(ADDON.strMenuKind == "report" and ADDON.wndMenu:IsShown(), "report opens the chat list")
+for _, row in ipairs(ADDON.tMenuRows) do
+  local d = row:GetData()
+  if row.shown and d.strAction == "send" and d.value.strKey == "guild" then ADDON:OnMenuRowClick(row, row); break end
+end
+CHECK(SENT[1] and SENT[1]:find("^/g NexMeter Schaden, Ilyra") ~= nil and SENT[2]:find("Mind Burst") ~= nil, "abilities to the guild: " .. tostring(SENT[1]))
+arrow(1); CHECK(pick("back") and W1:FindChild("Title").text == "Schaden", "back to all players")
+SENT = {}
 
 -- report into the group chat
 ADDON:OnSlashCommand("nm", "melden 3")
 CHECK(#SENT == 4 and SENT[1]:sub(1, 3) == "/p ", "report lines: " .. #SENT .. " " .. tostring(SENT[1]))
 CHECK(SENT[2]:find("<") == nil, "report has no markup")
+SENT = {}
+ADDON:Report(5, 2)
+CHECK(#SENT > 1 and SENT[1]:find("Bedrohung") ~= nil and SENT[2]:find("<") == nil, "threat report: " .. tostring(SENT[1]))
+SENT = {}
+do local t = ADDON.tFights; ADDON.tFights = {}; ADDON:Report(5, 1); ADDON.tFights = t end
+CHECK(#SENT == 0 and PRINTED:find("Noch keine Daten") ~= nil, "nothing to report")
 
 -- lock, save, restore
 ADDON:OnLockClick(W1:FindChild("BtnLock"), W1:FindChild("BtnLock"))
 CHECK(W1.styles.Moveable == false and W1.styles.Sizable == false, "locked")
+CHECK(W2.styles.Moveable ~= false and not ADDON.tSettings.tWindows[2].bLocked, "the lock only holds its own window")
 local tSave = ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
 CHECK(ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Account) == nil, "only character save")
-CHECK(tSave.bLocked == true and tSave.tWindows[1].tOffsets[2] == 40, "save content")
+CHECK(tSave.tWindows[1].bLocked == true and tSave.tWindows[2].bLocked == false and tSave.tWindows[1].tOffsets[2] == 40, "save content")
 CHECK(tSave.tWindows[2].bGraphic == true and tSave.tWindows[1].bGraphic == false, "view saved")
-ADDON.tSettings.bLocked = false
+ADDON:LockAll(false)
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tSave)
-CHECK(ADDON.tSettings.bLocked == true and W1.styles.Moveable == false, "restore lock")
+CHECK(W1.styles.Moveable == false and W2.styles.Moveable == true, "restore lock")
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { bLocked = true })
+CHECK(W1.styles.Moveable == false and W2.styles.Moveable == false, "old save locks all windows")
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { tWindows = { { strMode = "bogus", tOffsets = { 1 } } } })
 CHECK(ADDON.tSettings.tWindows[1].strMode == "damage", "bad save data ignored")
 
@@ -240,16 +279,6 @@ PREVIEW_HTML = PREVIEW(tTop)
 
 -- window menu: open, entries, new windows, own modes, remove, save and restore
 for _, strFn in ipairs(XML_HANDLERS) do CHECK(type(ADDON[strFn]) == "function", "xml handler missing: " .. strFn) end
-local function menu(n) local b = ADDON.tWindows[n].wnd:FindChild("BtnMenu"); ADDON:OnMenuClick(b, b) end
-local function pick(strAction, value)
-  for _, row in ipairs(ADDON.tMenuRows) do
-    local d = row:GetData()
-    if row.shown and d.strAction == strAction and (value == nil or d.value == value) then
-      ADDON:OnMenuRowEnter(row, row); ADDON:OnMenuRowExit(row, row); ADDON:OnMenuRowClick(row, row); return true
-    end
-  end
-  return false
-end
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { bLocked = false })
 menu(1)
 CHECK(ADDON.wndMenu:IsShown() and ADDON.nMenuWindow == 1, "menu open")
@@ -278,6 +307,7 @@ W3:SetAnchorOffsets(420, 40, 720, 190); ADDON.tWindows[4].wnd:SetAnchorOffsets(4
 ADDON:StoreOffsets(); ADDON:RefreshAll()
 menu(1)
 PREVIEW_MENU = PREVIEW(TOPLEVEL)
+arrow(1); PREVIEW_PICK = PREVIEW(TOPLEVEL)
 ADDON:CloseMenu()
 local tFour = ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
 CHECK(tFour.nVersion == 2 and #tFour.tWindows == 4, "four windows saved")
@@ -290,15 +320,18 @@ CHECK(ADDON.tSettings.tWindows[2].bAutoHide == true, "combat only on")
 menu(3); CHECK(pick("remove"), "remove entry")
 CHECK(#ADDON.tWindows == 3 and W3.destroyed and #ADDON.tSettings.tWindows == 3, "window removed")
 local wT = ADDON.tWindows[3].wnd:FindChild("Title")
-CHECK(wT:GetData() == 3 and wT.text == "Erlittener Schaden", "renumbered")
-ADDON:OnTitleClick(wT, wT, 1)
-CHECK(ADDON.tSettings.tWindows[3].strMode == "heal" and ADDON.tSettings.tWindows[1].strMode == "damage", "title click hits window 3")
+CHECK(ADDON.tWindows[3].wnd:FindChild("BtnPick"):GetData() == 3 and wT.text == "Erlittener Schaden", "renumbered")
+arrow(3); pick("mode", "heal")
+CHECK(ADDON.tSettings.tWindows[3].strMode == "heal" and ADDON.tSettings.tWindows[1].strMode == "damage", "choice hits window 3")
 -- hidden windows can be shown from the menu
 local wX = ADDON.tWindows[3].wnd:FindChild("BtnClose"); ADDON:OnCloseClick(wX, wX)
 CHECK(not ADDON.tWindows[3].wnd:IsShown(), "window 3 hidden")
 menu(1); CHECK(pick("show") and ADDON.tWindows[3].wnd:IsShown(), "shown again from the menu")
-menu(1); pick("lock"); CHECK(ADDON.tSettings.bLocked and ADDON.tWindows[3].wnd.styles.Moveable == false, "lock from the menu")
-menu(1); pick("lock")
+menu(3); pick("lock"); CHECK(ADDON.tWindows[3].wnd.styles.Moveable == false and W1.styles.Moveable == true, "lock from the menu")
+menu(1); pick("lockall", true); CHECK(ADDON:CountLocked() == 3 and W1.styles.Moveable == false, "lock all")
+menu(1); CHECK(not pick("lockall", true) and pick("lockall", false) and ADDON:CountLocked() == 0, "unlock all")
+ADDON:OnSlashCommand("nm", "lock"); CHECK(ADDON:CountLocked() == 3, "/nm lock locks all")
+ADDON:OnSlashCommand("nm", "lock"); CHECK(ADDON:CountLocked() == 0, "/nm lock unlocks all")
 -- limit, slash command, last window stays
 for _ = 1, 10 do ADDON:OnSlashCommand("nm", "fenster heilung") end
 CHECK(#ADDON.tWindows == 8 and PRINTED:find("8") ~= nil, "at most eight windows")

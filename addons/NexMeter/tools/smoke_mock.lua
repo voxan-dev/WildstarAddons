@@ -119,8 +119,15 @@ GroupLib = {
   GetUnitForGroupMember = function(i) return GROUP[i] end,
 }
 ChatSystemLib = {
-  ChatChannel_System = 2,
+  ChatChannel_System = 2, ChatChannel_Say = 4, ChatChannel_Party = 5, ChatChannel_Guild = 6, ChatChannel_Instance = 7,
   Command = function(s) table.insert(SENT, s) end,
+  GetChannels = function()
+    local out = {}
+    for _, c in ipairs({ { 2, "?" }, { 4, "/s " }, { 5, "/p " }, { 6, "/g " } }) do
+      table.insert(out, { GetType = function() return c[1] end, Send = function(_, s) table.insert(SENT, c[2] .. s) end })
+    end
+    return out
+  end,
   PostOnChannel = function(_, s) PRINTED = s end,
 }
 

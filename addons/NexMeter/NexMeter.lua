@@ -23,9 +23,10 @@ require "ChatSystemLib"
 
 local NexMeter = {}
 
-local kstrVersion = "1.2.1"
+local kstrVersion = "1.3.0"
 local knSaveVersion = 2          -- ab 2 steht im Speicher die genaue Fensterliste (davor immer zwei)
 local knMaxWindows = 8
+local knReportRows = 5               -- Zeilen eines Berichts in den Chat
 local knHistory = 10          -- so viele abgeschlossene Kaempfe bleiben gespeichert (nur im Speicher)
 local knRowHeight = 19
 local knRowGap = 2
@@ -57,66 +58,69 @@ local ktStrings = {
 		current = "Current fight", total = "Overall", fight = "Fight", ago = "ago",
 		noData = "No data yet", noThreat = "Target has no threat list", noTarget = "No target",
 		youHaveAggro = "You have aggro", warn = "Careful: %d%% of aggro",
-		reset = "Reset all fights", lock = "Lock / unlock position and size", close = "Hide (/nm to show again)",
-		titleTip = "Click: next mode, right-click: previous mode",
-		segTip = "Click: next fight, right-click: previous fight",
+		reset = "Reset all fights", lock = "Lock / unlock this window", close = "Hide (/nm to show again)",
+		pickTip = "Choose mode and fight",
 		rowTip = "Click: abilities, right-click: back", back = "Right-click: back",
 		abilities = "abilities", crit = "crit", hits = "hits", max = "max", overheal = "overheal", lifesteal = "Lifesteal",
 		persec = "/s", target = "target",
-		viewGraphic = "Graphic", viewList = "List", viewTip = "Switch between the graphic and the classic list",
+		viewGraphic = "Graphic", viewList = "List", viewTip = "Now: %s. Click for: %s",
 		race = "Race", raceVs = "%s · %d %% health", raceShare = "Share", raceTip = "%s\n%s damage · %d %% of %s\n%s%s",
 		ropeTip = "%s\n%s threat · %d %%", tank = "Tank", noEnemy = "No enemy yet",
 		help = "NexMeter %s: /nm (show/hide), /nm reset, /nm lock, /nm threat, /nm window [mode], /nm report [n], /nm mode damage|heal|taken|threat, /nm view graphic|list, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s):",
 		menu = "NexMeter",
-		menuTip = "Menu: new window, view, reset", newWindow = "New window", thisWindow = "This window", allWindows = "All windows",
+		menuTip = "Menu: new window, view, report, reset", newWindow = "New window", thisWindow = "This window", allWindows = "All windows",
 		combatOnly = "Only show in combat", removeWindow = "Remove window", showHidden = "Show hidden windows (%d)",
-		lockAll = "Lock position and size", unlockAll = "Unlock position and size", maxWindows = "NexMeter: no more than %d windows",
+		lockAll = "Lock all windows", unlockAll = "Unlock all windows", maxWindows = "NexMeter: no more than %d windows",
 		langNow = "Language: %s", langUsage = "Usage: /nm lang auto|de|en|fr",
+		locked = "Position and size locked", mode = "Mode", whichFight = "Fight", backAll = "« Back to all players",
+		reportTo = "Report to chat …", reportHeadMenu = "Report to", party = "Group", instance = "Instance", guild = "Guild", say = "Say", threatHead = "NexMeter %s - %s:",
 	},
 	de = {
 		damage = "Schaden", heal = "Heilung", taken = "Erlittener Schaden", threat = "Bedrohung",
 		current = "Aktueller Kampf", total = "Gesamt", fight = "Kampf", ago = "her",
 		noData = "Noch keine Daten", noThreat = "Ziel hat keine Bedrohungsliste", noTarget = "Kein Ziel",
 		youHaveAggro = "Du hast die Aggro", warn = "Achtung: %d %% der Aggro",
-		reset = "Alle Kämpfe löschen", lock = "Position und Größe fixieren / lösen", close = "Ausblenden (/nm zeigt es wieder)",
-		titleTip = "Klick: nächster Modus, Rechtsklick: vorheriger Modus",
-		segTip = "Klick: nächster Kampf, Rechtsklick: vorheriger Kampf",
+		reset = "Alle Kämpfe löschen", lock = "Dieses Fenster fixieren / lösen", close = "Ausblenden (/nm zeigt es wieder)",
+		pickTip = "Modus und Kampf wählen",
 		rowTip = "Klick: Fähigkeiten, Rechtsklick: zurück", back = "Rechtsklick: zurück",
 		abilities = "Fähigkeiten", crit = "Krit", hits = "Treffer", max = "max", overheal = "Überheilung", lifesteal = "Lebensraub",
 		persec = "/s", target = "Ziel",
-		viewGraphic = "Grafik", viewList = "Liste", viewTip = "Zwischen Grafik und klassischer Liste wechseln",
+		viewGraphic = "Grafik", viewList = "Liste", viewTip = "Jetzt: %s. Klick für: %s",
 		race = "Rennen", raceVs = "%s · %d %% Leben", raceShare = "Anteil", raceTip = "%s\n%s Schaden · %d %% von %s\n%s%s",
 		ropeTip = "%s\n%s Bedrohung · %d %%", tank = "Tank", noEnemy = "Noch kein Gegner",
 		help = "NexMeter %s: /nm (zeigen/verbergen), /nm reset, /nm lock, /nm threat, /nm fenster [modus], /nm melden [n], /nm modus schaden|heilung|erlitten|bedrohung, /nm ansicht grafik|liste, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s):",
 		menu = "NexMeter",
-		menuTip = "Menü: neues Fenster, Ansicht, Zurücksetzen", newWindow = "Neues Fenster", thisWindow = "Dieses Fenster", allWindows = "Alle Fenster",
+		menuTip = "Menü: neues Fenster, Ansicht, Bericht, Zurücksetzen", newWindow = "Neues Fenster", thisWindow = "Dieses Fenster", allWindows = "Alle Fenster",
 		combatOnly = "Nur im Kampf zeigen", removeWindow = "Fenster entfernen", showHidden = "Ausgeblendete zeigen (%d)",
-		lockAll = "Position und Größe fixieren", unlockAll = "Position und Größe lösen", maxWindows = "NexMeter: höchstens %d Fenster",
+		lockAll = "Alle Fenster fixieren", unlockAll = "Alle Fenster lösen", maxWindows = "NexMeter: höchstens %d Fenster",
 		langNow = "Sprache: %s", langUsage = "Verwendung: /nm lang auto|de|en|fr",
+		locked = "Position und Größe fixiert", mode = "Modus", whichFight = "Kampf", backAll = "« Zurück zu allen Spielern",
+		reportTo = "Bericht in den Chat …", reportHeadMenu = "Bericht an", party = "Gruppe", instance = "Instanz", guild = "Gilde", say = "Sagen", threatHead = "NexMeter %s - %s:",
 	},
 	fr = {
 		damage = "Dégâts", heal = "Soins", taken = "Dégâts subis", threat = "Menace",
 		current = "Combat actuel", total = "Total", fight = "Combat", ago = "il y a",
 		noData = "Pas encore de données", noThreat = "La cible n'a pas de liste de menace", noTarget = "Aucune cible",
 		youHaveAggro = "Vous avez l'aggro", warn = "Attention : %d %% de l'aggro",
-		reset = "Effacer tous les combats", lock = "Verrouiller / déverrouiller la position et la taille", close = "Masquer (/nm pour réafficher)",
-		titleTip = "Clic : mode suivant, clic droit : mode précédent",
-		segTip = "Clic : combat suivant, clic droit : combat précédent",
+		reset = "Effacer tous les combats", lock = "Verrouiller / déverrouiller cette fenêtre", close = "Masquer (/nm pour réafficher)",
+		pickTip = "Choisir le mode et le combat",
 		rowTip = "Clic : capacités, clic droit : retour", back = "Clic droit : retour",
 		abilities = "capacités", crit = "crit.", hits = "coups", max = "max", overheal = "surplus de soins", lifesteal = "Vol de vie",
 		persec = "/s", target = "cible",
-		viewGraphic = "Graphique", viewList = "Liste", viewTip = "Basculer entre la vue graphique et la liste classique",
+		viewGraphic = "Graphique", viewList = "Liste", viewTip = "Actuel : %s. Clic pour : %s",
 		race = "Course", raceVs = "%s · %d %% de vie", raceShare = "Part", raceTip = "%s\n%s dégâts · %d %% de %s\n%s%s",
 		ropeTip = "%s\n%s menace · %d %%", tank = "Tank", noEnemy = "Pas encore d'ennemi",
 		help = "NexMeter %s : /nm (afficher/masquer), /nm reset, /nm lock, /nm threat, /nm fenetre [mode], /nm report [n], /nm mode degats|soins|subis|menace, /nm vue graphique|liste, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s) :",
 		menu = "NexMeter",
-		menuTip = "Menu : nouvelle fenêtre, vue, remise à zéro", newWindow = "Nouvelle fenêtre", thisWindow = "Cette fenêtre", allWindows = "Toutes les fenêtres",
+		menuTip = "Menu : nouvelle fenêtre, vue, rapport, remise à zéro", newWindow = "Nouvelle fenêtre", thisWindow = "Cette fenêtre", allWindows = "Toutes les fenêtres",
 		combatOnly = "Afficher seulement en combat", removeWindow = "Supprimer la fenêtre", showHidden = "Afficher les masquées (%d)",
-		lockAll = "Verrouiller position et taille", unlockAll = "Déverrouiller position et taille", maxWindows = "NexMeter : %d fenêtres au maximum",
+		lockAll = "Verrouiller toutes les fenêtres", unlockAll = "Déverrouiller toutes les fenêtres", maxWindows = "NexMeter : %d fenêtres au maximum",
 		langNow = "Langue : %s", langUsage = "Utilisation : /nm lang auto|de|en|fr",
+		locked = "Position et taille verrouillées", mode = "Mode", whichFight = "Combat", backAll = "« Retour à tous les joueurs",
+		reportTo = "Rapport dans le chat …", reportHeadMenu = "Rapport à", party = "Groupe", instance = "Instance", guild = "Guilde", say = "Dire", threatHead = "NexMeter %s - %s :",
 	},
 }
 
@@ -291,7 +295,6 @@ function NexMeter:new(o)
 	o.tWindows = {}
 	o.tSettings = {
 		strLangSetting = "auto",   -- "auto" | "de" | "en" | "fr"
-		bLocked = false,
 		tWindows = {
 			{ strMode = "damage", nSegment = 0, bShown = true, bGraphic = false, tOffsets = { 40, 300, 340, 440 } },
 			{ strMode = "threat", nSegment = 0, bShown = true, bGraphic = true, bAutoHide = true, tOffsets = { 40, 450, 340, 540 } },
@@ -346,11 +349,9 @@ end
 -- Feste Texte und Tooltips eines Fensters setzen (auch beim Sprachwechsel).
 function NexMeter:LabelWindow(wnd)
 	local L = self.L
-	wnd:FindChild("Title"):SetTooltip(L.titleTip)
-	wnd:FindChild("Segment"):SetTooltip(L.segTip)
+	wnd:FindChild("BtnPick"):SetTooltip(L.pickTip)
 	wnd:FindChild("BtnMenu"):SetTooltip(L.menuTip)
 	wnd:FindChild("BtnLock"):SetTooltip(L.lock)
-	wnd:FindChild("BtnView"):SetTooltip(L.viewTip)
 	wnd:FindChild("BtnClose"):SetTooltip(L.close)
 end
 
@@ -384,7 +385,7 @@ end
 function NexMeter:NumberWindow(nIndex)
 	local wnd = self.tWindows[nIndex].wnd
 	wnd:SetData(nIndex)
-	for _, strChild in ipairs({ "Title", "Segment", "BtnView", "BtnMenu", "BtnLock", "BtnClose", "List" }) do
+	for _, strChild in ipairs({ "BtnPick", "BtnView", "BtnMenu", "BtnLock", "BtnClose", "List" }) do
 		wnd:FindChild(strChild):SetData(nIndex)
 	end
 end
@@ -445,10 +446,10 @@ end
 function NexMeter:OnSave(eLevel)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Character then return nil end
 	self:StoreOffsets()
-	local tOut = { nVersion = knSaveVersion, bLocked = self.tSettings.bLocked, strLang = self.tSettings.strLangSetting, tWindows = {} }
+	local tOut = { nVersion = knSaveVersion, strLang = self.tSettings.strLangSetting, tWindows = {} }
 	for nIndex, tWin in ipairs(self.tSettings.tWindows) do
 		tOut.tWindows[nIndex] = {
-			strMode = tWin.strMode, bShown = tWin.bShown, bAutoHide = tWin.bAutoHide, bGraphic = tWin.bGraphic,
+			strMode = tWin.strMode, bShown = tWin.bShown, bAutoHide = tWin.bAutoHide, bGraphic = tWin.bGraphic, bLocked = tWin.bLocked and true or false,
 			tOffsets = { tWin.tOffsets[1], tWin.tOffsets[2], tWin.tOffsets[3], tWin.tOffsets[4] },
 		}
 	end
@@ -457,7 +458,6 @@ end
 
 function NexMeter:OnRestore(eLevel, tData)
 	if eLevel ~= GameLib.CodeEnumAddonSaveLevel.Character or type(tData) ~= "table" then return end
-	self.tSettings.bLocked = tData.bLocked and true or false
 	if type(tData.strLang) == "string" and (tData.strLang == "auto" or ktStrings[tData.strLang]) then
 		self.tSettings.strLangSetting = tData.strLang
 	end
@@ -480,11 +480,16 @@ function NexMeter:OnRestore(eLevel, tData)
 				if tSaved.bShown ~= nil then tWin.bShown = tSaved.bShown and true or false end
 				if tSaved.bAutoHide ~= nil then tWin.bAutoHide = tSaved.bAutoHide and true or false end
 				if tSaved.bGraphic ~= nil then tWin.bGraphic = tSaved.bGraphic and true or false end
+				if tSaved.bLocked ~= nil then tWin.bLocked = tSaved.bLocked and true or false end
 				if type(tSaved.tOffsets) == "table" and #tSaved.tOffsets == 4 then
 					tWin.tOffsets = { tSaved.tOffsets[1], tSaved.tOffsets[2], tSaved.tOffsets[3], tSaved.tOffsets[4] }
 				end
 			end
 		end
+	end
+	-- bis 1.2.1 gab es nur eine Sperre fuer alle Fenster
+	if tData.bLocked ~= nil then
+		for _, tWin in ipairs(self.tSettings.tWindows) do tWin.bLocked = tData.bLocked and true or false end
 	end
 	-- erst die Fensterzahl angleichen: ApplyLanguage zeichnet alle Fenster neu
 	if self.tWindows[1] then self:SyncWindows() end
@@ -507,9 +512,9 @@ function NexMeter:ApplySettings()
 		local tWin = self.tSettings.tWindows[nIndex]
 		local o = tWin.tOffsets
 		tWindow.wnd:SetAnchorOffsets(o[1], o[2], o[3], o[4])
-		tWindow.wnd:SetStyle("Moveable", not self.tSettings.bLocked)
-		tWindow.wnd:SetStyle("Sizable", not self.tSettings.bLocked)
-		tWindow.wnd:FindChild("BtnLock"):SetBGColor(self.tSettings.bLocked and "ffe8ecef" or "ff5a6570")
+		tWindow.wnd:SetStyle("Moveable", not tWin.bLocked)
+		tWindow.wnd:SetStyle("Sizable", not tWin.bLocked)
+		tWindow.wnd:FindChild("BtnLock"):SetBGColor(tWin.bLocked and "ffe8ecef" or "ff5a6570")
 	end
 end
 
@@ -901,15 +906,19 @@ function NexMeter:RefreshWindow(nIndex)
 	end
 	local nTitleWidth = Apollo.GetTextWidth("CRB_InterfaceMedium_BO", wnd:FindChild("Title"):GetText()) + 14
 	local _, nTop, _, nBottom = wnd:FindChild("Title"):GetAnchorOffsets()
-	wnd:FindChild("Title"):SetAnchorOffsets(8, nTop, 8 + nTitleWidth, nBottom)
+	wnd:FindChild("Title"):SetAnchorOffsets(22, nTop, 22 + nTitleWidth, nBottom)
 	local _, nSegTop, nSegRight, nSegBottom = wnd:FindChild("Segment"):GetAnchorOffsets()
-	wnd:FindChild("Segment"):SetAnchorOffsets(8 + nTitleWidth, nSegTop, nSegRight, nSegBottom)
+	wnd:FindChild("Segment"):SetAnchorOffsets(22 + nTitleWidth, nSegTop, nSegRight, nSegBottom)
 
 	-- Grafik (Rennen bzw. Zugseil) oder klassische Liste
 	local bCanGraphic = (strMode == "damage" or strMode == "threat") and tWindow.strDetail == nil
 	local wndView = wnd:FindChild("BtnView")
 	wndView:Show(bCanGraphic, true)
-	wndView:SetText(tWin.bGraphic and L.viewList or L.viewGraphic)
+	-- der Knopf nennt die Ansicht, die gerade zu sehen ist; der Tooltip, wohin der Klick fuehrt
+	local strNow, strNext = L.viewList, L.viewGraphic
+	if tWin.bGraphic then strNow, strNext = strNext, strNow end
+	wndView:SetText(strNow)
+	wndView:SetTooltip(string.format(L.viewTip, strNow, strNext))
 	local bGraphic = bCanGraphic and tWin.bGraphic
 	tWindow.tCanvas.wnd:Show(bGraphic, true)
 	if bGraphic then
@@ -1218,44 +1227,6 @@ local function IsRight(eMouseButton)
 	return GameLib.CodeEnumInputMouse ~= nil and eMouseButton == GameLib.CodeEnumInputMouse.Right
 end
 
-local function CycleMode(strMode, nStep)
-	local nAt = 1
-	for nIndex, strEntry in ipairs(ktModes) do
-		if strEntry == strMode then nAt = nIndex end
-	end
-	return ktModes[(nAt - 1 + nStep) % #ktModes + 1]
-end
-
-function NexMeter:OnTitleClick(wndHandler, wndControl, eMouseButton)
-	if wndHandler ~= wndControl then return end
-	local nIndex = wndHandler:GetData()
-	local tWindow = self.tWindows[nIndex]
-	if tWindow.strDetail then
-		tWindow.strDetail = nil
-	else
-		local tWin = self.tSettings.tWindows[nIndex]
-		tWin.strMode = CycleMode(tWin.strMode, IsRight(eMouseButton) and -1 or 1)
-	end
-	self:RefreshWindow(nIndex)
-end
-
-function NexMeter:OnSegmentClick(wndHandler, wndControl, eMouseButton)
-	if wndHandler ~= wndControl then return end
-	local nIndex = wndHandler:GetData()
-	local tWin = self.tSettings.tWindows[nIndex]
-	if tWin.strMode == "threat" then return end
-	-- Reihenfolge: Aktuell (0), Gesamt (-1), Kampf 1..n
-	local tOrder = { 0, -1 }
-	for nFight = 1, #self.tFights do table.insert(tOrder, nFight) end
-	local nAt = 1
-	for nPos, nSeg in ipairs(tOrder) do
-		if nSeg == tWin.nSegment then nAt = nPos end
-	end
-	local nStep = IsRight(eMouseButton) and -1 or 1
-	tWin.nSegment = tOrder[(nAt - 1 + nStep) % #tOrder + 1]
-	self:RefreshWindow(nIndex)
-end
-
 function NexMeter:OnRowClick(wndHandler, wndControl, eMouseButton)
 	local tData = wndHandler:GetData()
 	if type(tData) ~= "table" then return end
@@ -1278,13 +1249,30 @@ end
 
 function NexMeter:OnLockClick(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
-	self:ToggleLock()
+	self:ToggleLock(wndHandler:GetData())
 end
 
-function NexMeter:ToggleLock()
+-- Nur dieses eine Fenster fixieren oder loesen.
+function NexMeter:ToggleLock(nIndex)
 	self:StoreOffsets()
-	self.tSettings.bLocked = not self.tSettings.bLocked
+	local tWin = self.tSettings.tWindows[nIndex]
+	tWin.bLocked = not tWin.bLocked
 	self:ApplySettings()
+end
+
+function NexMeter:LockAll(bLocked)
+	self:StoreOffsets()
+	for _, tWin in ipairs(self.tSettings.tWindows) do tWin.bLocked = bLocked end
+	self:ApplySettings()
+end
+
+-- Anzahl der fixierten Fenster
+function NexMeter:CountLocked()
+	local nLocked = 0
+	for _, tWin in ipairs(self.tSettings.tWindows) do
+		if tWin.bLocked then nLocked = nLocked + 1 end
+	end
+	return nLocked
 end
 
 function NexMeter:OnCloseClick(wndHandler, wndControl)
@@ -1297,6 +1285,8 @@ end
 -----------------------------------------------------------------------------------------------
 -- Menue eines Fensters (drei Striche in der Kopfzeile)
 -----------------------------------------------------------------------------------------------
+
+local function Mark(bOn) return bOn and "[x]  " or "[  ]  " end
 
 -- Eintraege: { strText, strAction, value, bHead }
 function NexMeter:MenuEntries(nIndex)
@@ -1312,11 +1302,14 @@ function NexMeter:MenuEntries(nIndex)
 	end
 	Head(L.thisWindow)
 	if tWin.strMode == "damage" or tWin.strMode == "threat" then
-		Item(tWin.bGraphic and L.viewList or L.viewGraphic, "view")
+		Item(Mark(not tWin.bGraphic) .. L.viewList, "view", false)
+		Item(Mark(tWin.bGraphic) .. L.viewGraphic, "view", true)
 	end
 	if tWin.strMode == "threat" then
-		Item((tWin.bAutoHide and "[x]  " or "[  ]  ") .. L.combatOnly, "combat")
+		Item(Mark(tWin.bAutoHide) .. L.combatOnly, "combat")
 	end
+	Item(Mark(tWin.bLocked) .. L.locked, "lock")
+	Item(L.reportTo, "report")
 	if #self.tSettings.tWindows > 1 then Item(L.removeWindow, "remove") end
 	Head(L.allWindows)
 	local nHidden = 0
@@ -1324,19 +1317,77 @@ function NexMeter:MenuEntries(nIndex)
 		if not tOther.bShown then nHidden = nHidden + 1 end
 	end
 	if nHidden > 0 then Item(string.format(L.showHidden, nHidden), "show") end
-	Item(self.tSettings.bLocked and L.unlockAll or L.lockAll, "lock")
+	local nLocked = self:CountLocked()
+	if nLocked < #self.tSettings.tWindows then Item(L.lockAll, "lockall", true) end
+	if nLocked > 0 then Item(L.unlockAll, "lockall", false) end
 	Item(L.reset, "reset")
 	return tOut
 end
 
-function NexMeter:OpenMenu(nIndex)
+-- Auswahl am Pfeil links: Modus und Kampf. Der Rest der Kopfzeile ist nur zum Verschieben da.
+function NexMeter:PickEntries(nIndex)
+	local L = self.L
+	local tWin = self.tSettings.tWindows[nIndex]
+	local tOut = {}
+	if self.tWindows[nIndex].strDetail then table.insert(tOut, { strText = L.backAll, strAction = "back" }) end
+	table.insert(tOut, { strText = L.mode, bHead = true })
+	for _, strMode in ipairs(ktModes) do
+		table.insert(tOut, { strText = Mark(tWin.strMode == strMode) .. L[strMode], strAction = "mode", value = strMode })
+	end
+	if tWin.strMode == "threat" then return tOut end
+	table.insert(tOut, { strText = L.whichFight, bHead = true })
+	for _, nSegment in ipairs({ 0, -1 }) do
+		table.insert(tOut, { strText = Mark(tWin.nSegment == nSegment) .. self:SegmentLabel(nSegment), strAction = "segment", value = nSegment })
+	end
+	-- den Kampf selbst merken: seine Nummer aendert sich, wenn waehrenddessen einer dazukommt
+	for nFight, tFight in ipairs(self.tFights) do
+		table.insert(tOut, { strText = Mark(tWin.nSegment == nFight) .. self:SegmentLabel(nFight), strAction = "segment", value = tFight })
+	end
+	return tOut
+end
+
+-- Chats, in die ein Bericht gehen kann: { strKey, strCommand, channel }
+function NexMeter:ReportChannels()
+	local tOut = {}
+	local okList, tChannels = pcall(function() return ChatSystemLib.GetChannels() end)
+	local function Add(strKey, strCommand, eType)
+		if eType == nil or not okList or type(tChannels) ~= "table" then return end
+		for _, channel in ipairs(tChannels) do
+			if channel:GetType() == eType then
+				table.insert(tOut, { strKey = strKey, strCommand = strCommand, channel = channel })
+				return
+			end
+		end
+	end
+	if GroupLib.InGroup and GroupLib.InGroup() then
+		Add("party", "/p ", ChatSystemLib.ChatChannel_Party)
+		Add("instance", "/i ", ChatSystemLib.ChatChannel_Instance)
+	end
+	Add("guild", "/g ", ChatSystemLib.ChatChannel_Guild)
+	Add("say", "/s ", ChatSystemLib.ChatChannel_Say)
+	return tOut
+end
+
+function NexMeter:ReportEntries()
+	local tOut = { { strText = self.L.reportHeadMenu, bHead = true } }
+	for _, tChannel in ipairs(self:ReportChannels()) do
+		table.insert(tOut, { strText = self.L[tChannel.strKey], strAction = "send", value = tChannel })
+	end
+	return tOut
+end
+
+-- strKind: "menu" (drei Striche), "pick" (Pfeil links) oder "report" (Chat waehlen)
+function NexMeter:OpenMenu(nIndex, strKind)
 	if self.wndMenu == nil then
 		-- eigene Ebene ueber allen normalen Fenstern: der Client holt das angeklickte Meter-Fenster
 		-- nach dem Klick nach vorn, ToFront allein laege sonst dahinter
 		self.wndMenu = Apollo.LoadForm(self.xmlDoc, "BMMenu", "TooltipStratum", self)
 		self.tMenuRows = {}
 	end
-	local tEntries = self:MenuEntries(nIndex)
+	local tEntries
+	if strKind == "pick" then tEntries = self:PickEntries(nIndex)
+	elseif strKind == "report" then tEntries = self:ReportEntries()
+	else tEntries = self:MenuEntries(nIndex) end
 	local nWidth, nY = 180, 4
 	for nRow, tEntry in ipairs(tEntries) do
 		local wndRow = self.tMenuRows[nRow]
@@ -1356,15 +1407,15 @@ function NexMeter:OpenMenu(nIndex)
 	end
 	for nRow = #tEntries + 1, #self.tMenuRows do self.tMenuRows[nRow]:Show(false, true) end
 
-	-- unter den Knopf, rechtsbuendig; reicht der Platz unten nicht, ueber das Fenster
-	local _, nTop, nRight = self.tWindows[nIndex].wnd:GetAnchorOffsets()
+	-- unter den Knopf (Pfeil: linksbuendig, sonst rechtsbuendig); reicht der Platz unten nicht, ueber das Fenster
+	local nWinLeft, nTop, nRight = self.tWindows[nIndex].wnd:GetAnchorOffsets()
 	local nHeight = nY + 4
-	local nLeft, nMenuTop = math.max(0, nRight - nWidth), nTop + 25
+	local nLeft, nMenuTop = math.max(0, strKind == "pick" and nWinLeft or nRight - nWidth), nTop + 25
 	local okSize, tSize = pcall(Apollo.GetDisplaySize)
 	local nScreen = okSize and type(tSize) == "table" and tonumber(tSize.nHeight) or nil
 	if nScreen and nMenuTop + nHeight > nScreen then nMenuTop = math.max(0, nTop - nHeight) end
 	self.wndMenu:SetAnchorOffsets(nLeft, nMenuTop, nLeft + nWidth, nMenuTop + nHeight)
-	self.nMenuWindow = nIndex
+	self.nMenuWindow, self.strMenuKind = nIndex, strKind
 	self.wndMenu:Show(true, true)
 	self.wndMenu:ToFront()
 end
@@ -1379,20 +1430,28 @@ end
 function NexMeter:OnMenuClosed(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
 	if self.nMenuWindow ~= nil then
-		self.nMenuClosedFor, self.nMenuClosedAt = self.nMenuWindow, Now()
+		self.strMenuClosedFor, self.nMenuClosedAt = self.strMenuKind .. self.nMenuWindow, Now()
 	end
 	self.nMenuWindow = nil
 end
 
 function NexMeter:OnMenuClick(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
-	local nIndex = wndHandler:GetData()
-	local bJustClosed = self.nMenuClosedFor == nIndex and Now() - (self.nMenuClosedAt or 0) < 0.2
-	self.nMenuClosedFor = nil
-	if self.nMenuWindow == nIndex then
+	self:ToggleMenu(wndHandler:GetData(), "menu")
+end
+
+function NexMeter:OnPickClick(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	self:ToggleMenu(wndHandler:GetData(), "pick")
+end
+
+function NexMeter:ToggleMenu(nIndex, strKind)
+	local bJustClosed = self.strMenuClosedFor == strKind .. nIndex and Now() - (self.nMenuClosedAt or 0) < 0.2
+	self.strMenuClosedFor = nil
+	if self.nMenuWindow == nIndex and self.strMenuKind == strKind then
 		self:CloseMenu()
 	elseif not bJustClosed then
-		self:OpenMenu(nIndex)
+		self:OpenMenu(nIndex, strKind)
 	end
 end
 
@@ -1418,8 +1477,28 @@ function NexMeter:OnMenuRowClick(wndHandler, wndControl)
 	if tEntry.strAction == "new" then
 		self:AddWindow(tEntry.value, nIndex)
 	elseif tEntry.strAction == "view" then
-		tWin.bGraphic = not tWin.bGraphic
+		tWin.bGraphic = tEntry.value
 		self:RefreshWindow(nIndex)
+	elseif tEntry.strAction == "back" then
+		self.tWindows[nIndex].strDetail = nil
+		self:RefreshWindow(nIndex)
+	elseif tEntry.strAction == "mode" then
+		self.tWindows[nIndex].strDetail = nil
+		tWin.strMode = tEntry.value
+		self:RefreshWindow(nIndex)
+	elseif tEntry.strAction == "segment" then
+		if type(tEntry.value) == "number" then
+			tWin.nSegment = tEntry.value
+		else
+			for nFight, tFight in ipairs(self.tFights) do
+				if tFight == tEntry.value then tWin.nSegment = nFight end
+			end
+		end
+		self:RefreshWindow(nIndex)
+	elseif tEntry.strAction == "report" then
+		self:OpenMenu(nIndex, "report")
+	elseif tEntry.strAction == "send" then
+		self:Report(knReportRows, nIndex, tEntry.value)
 	elseif tEntry.strAction == "combat" then
 		tWin.bAutoHide = not tWin.bAutoHide
 		self:RefreshWindow(nIndex)
@@ -1429,7 +1508,9 @@ function NexMeter:OnMenuRowClick(wndHandler, wndControl)
 		for _, tOther in ipairs(self.tSettings.tWindows) do tOther.bShown = true end
 		self:RefreshAll()
 	elseif tEntry.strAction == "lock" then
-		self:ToggleLock()
+		self:ToggleLock(nIndex)
+	elseif tEntry.strAction == "lockall" then
+		self:LockAll(tEntry.value)
 	elseif tEntry.strAction == "reset" then
 		self:Reset()
 	end
@@ -1444,22 +1525,31 @@ function NexMeter:OnToggle()
 	self:RefreshAll()
 end
 
--- Bericht in den Gruppenchat: das, was Fenster 1 gerade zeigt (oder sein Modus, falls Bedrohung).
-function NexMeter:Report(nCount)
+-- Bericht in den Chat: genau das, was Fenster nIndex zeigt (auch Faehigkeiten eines Spielers und
+-- Bedrohung). tChannel aus ReportChannels; ohne Angabe Gruppe, sonst Sagen.
+function NexMeter:Report(nCount, nIndex, tChannel)
 	local L = self.L
-	local tWin = self.tSettings.tWindows[1]
-	if tWin.strMode == "threat" then return end
-	local tFight = self:SegmentFight(tWin.nSegment)
-	if tFight == nil then return end
-	local tSaveDetail = self.tWindows[1].strDetail
-	self.tWindows[1].strDetail = nil
-	local tRows = self:BuildRows(1)
-	self.tWindows[1].strDetail = tSaveDetail
-	local strChannel = (GroupLib.InGroup and GroupLib.InGroup()) and "/p " or "/s "
-	local function Send(str)
-		pcall(ChatSystemLib.Command, strChannel .. str)
+	local tWin = self.tSettings.tWindows[nIndex]
+	local tRows = self:BuildRows(nIndex)
+	if #tRows == 0 then
+		ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, "NexMeter: " .. L.noData, "")
+		return
 	end
-	Send(string.format(L.reportHead, L[tWin.strMode], self:SegmentLabel(tWin.nSegment), Clock(FightDuration(tFight, Now(), self.tCurrent))))
+	tChannel = tChannel or self:ReportChannels()[1]
+	local strCommand = tChannel and tChannel.strCommand or ((GroupLib.InGroup and GroupLib.InGroup()) and "/p " or "/s ")
+	local function Send(str)
+		if tChannel and pcall(function() tChannel.channel:Send(str) end) then return end
+		pcall(ChatSystemLib.Command, strCommand .. str)
+	end
+	if tWin.strMode == "threat" then
+		Send(string.format(L.threatHead, L.threat, self.tThreat.strTarget or L.target))
+	else
+		local strWhat = L[tWin.strMode]
+		local strDetail = self.tWindows[nIndex].strDetail
+		if strDetail then strWhat = strWhat .. ", " .. strDetail end
+		local tFight = self:SegmentFight(tWin.nSegment)
+		Send(string.format(L.reportHead, strWhat, self:SegmentLabel(tWin.nSegment), Clock(FightDuration(tFight, Now(), self.tCurrent))))
+	end
 	for nRow = 1, math.min(nCount, #tRows) do
 		local tRow = tRows[nRow]
 		local strSub = (tRow.strSub or ""):gsub("<[^>]*>", "")
@@ -1491,7 +1581,7 @@ function NexMeter:OnSlashCommand(strCommand, strArgs)
 	elseif strCmd == "reset" or strCmd == "neu" or strCmd == "nouveau" then
 		self:Reset()
 	elseif strCmd == "lock" or strCmd == "sperre" or strCmd == "verrou" then
-		self:ToggleLock()
+		self:LockAll(self:CountLocked() < #self.tSettings.tWindows)
 	elseif strCmd == "window" or strCmd == "fenster" or strCmd == "fenetre" or strCmd == "fenêtre" then
 		self:AddWindow(ktModeAlias[tWords[2] or ""] or "damage", 1)
 	elseif strCmd == "threat" or strCmd == "bedrohung" or strCmd == "menace" then
@@ -1508,7 +1598,7 @@ function NexMeter:OnSlashCommand(strCommand, strArgs)
 			self:RefreshWindow(nThreat)
 		end
 	elseif strCmd == "report" or strCmd == "melden" or strCmd == "rapport" then
-		self:Report(tonumber(tWords[2] or "") or 5)
+		self:Report(tonumber(tWords[2] or "") or knReportRows, 1)
 	elseif (strCmd == "view" or strCmd == "ansicht" or strCmd == "vue") and tWords[2] ~= nil then
 		local tWin = self.tSettings.tWindows[1]
 		tWin.bGraphic = (tWords[2] == "graphic" or tWords[2] == "grafik" or tWords[2] == "graphique")
