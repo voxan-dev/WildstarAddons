@@ -32,6 +32,8 @@ de l'addon, avec des noms et des chiffres inventés ; en jeu, les polices du cli
 - **Menace** : le top 5 de la liste de menace de votre cible, avec les vraies valeurs du serveur
   (événement `TargetThreatListUpdated`). Pourcentage du joueur qui a l'aggro ; à partir de 90 %,
   votre valeur devient rouge. La fenêtre de menace apparaît en combat et disparaît ensuite.
+- Le **vol de vie** compte comme soin, sur sa propre ligne dans le détail ; ce qui dépasse la
+  vie maximale est du surplus de soins (calculé d’après votre vie à cet instant).
 - Les familiers comptent pour leur propriétaire. Dégâts = vie + bouclier + absorbé (sans les
   dégâts excédentaires), exactement comme sur la page du journal de combat de datacube.nexus.
 - Position, taille, mode et verrouillage sont enregistrés par personnage. Langues : français,

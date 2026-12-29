@@ -31,6 +31,8 @@ layout, with made-up names and numbers; in game the client fonts are used.*
 - **Threat**: the top 5 of your target's threat list with real values from the server
   (event `TargetThreatListUpdated`). Percent of the player holding aggro; at 90 % your
   value turns red. The threat window shows itself in combat and hides afterwards.
+- **Lifesteal** counts as healing, as its own line in the ability breakdown; the part beyond
+  full health is overheal (worked out from your health at that moment).
 - Pets count for their owner. Damage = health + shield + absorbed (overkill not counted),
   the same as the combat log page on datacube.nexus.
 - Position, size, mode and lock are saved per character. Languages: English, German, French – follows the client language, switchable with `/nm lang`.

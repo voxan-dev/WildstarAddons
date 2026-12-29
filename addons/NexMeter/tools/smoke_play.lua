@@ -36,6 +36,10 @@ CHECK(not W2:IsShown(), "threat window hidden out of combat")
 heal(medic, tank, "Emission", 500)
 CHECK(ADDON.tCurrent == nil, "heal alone starts no fight")
 
+-- lifesteal out of combat does not start a fight either
+FIRE("CombatLogLifeSteal", { unitCaster = PLAYER, nHealthStolen = 100, nAbsorption = 0 })
+CHECK(ADDON.tCurrent == nil, "lifesteal alone starts no fight")
+
 -- fight 1, 20 seconds
 for _, u in ipairs(GROUP) do u.combat = true end
 TARGET = boss
@@ -51,6 +55,15 @@ for s = 1, 20 do
   dmg(PLAYER, PLAYER, "Self Hit", 999) -- inside the group: ignored
   heal(medic, tank, "Emission", 3500, 200)
   heal(medic, medic, "Rejuvenator", 900)
+  if s == 20 then
+    -- lifesteal: healing up to the missing health, the rest is overheal; enemies are ignored
+    stalker.maxhp, stalker.hp = 10000, 9900
+    FIRE("CombatLogLifeSteal", { unitCaster = stalker, nHealthStolen = 80, nAbsorption = 0 })
+    FIRE("CombatLogLifeSteal", { unitCaster = stalker, nHealthStolen = 250, nAbsorption = 0 })
+    stalker.hp = 10000
+    FIRE("CombatLogLifeSteal", { unitCaster = stalker, nHealthStolen = 70, nAbsorption = 0 })
+    FIRE("CombatLogLifeSteal", { unitCaster = boss, nHealthStolen = 500, nAbsorption = 0 })
+  end
   boss.hp = boss.hp - (11000 + 9500 + 5000 + 3000 + 1500)
   TICK(1)
 end
@@ -66,6 +79,13 @@ CHECK(f.tActors["Kael"].taken == 20 * 4000, "damage taken")
 CHECK(f.tActors["Ilyra"].taken == 20 * 800, "own damage taken (self hit ignored)")
 CHECK(f.tActors["Mira"].heal == 20 * 4400 and f.tActors["Mira"].overheal == 20 * 200, "healing + overheal")
 CHECK(f.tActors["Vexa"].tSpells.damage["Punish"].nCrits == 6, "crit count")
+
+-- lifesteal of second 20
+CHECK(f.tActors["Vexa"].heal == 180 and f.tActors["Vexa"].overheal == 220,
+  "lifesteal heal/overheal: " .. f.tActors["Vexa"].heal .. "/" .. f.tActors["Vexa"].overheal)
+CHECK(f.tActors["Vexa"].tSpells.heal["Lebensraub"].nHits == 3, "lifesteal has its own line")
+CHECK(f.tActors["Vexa"].damage == 20 * 11000, "lifesteal is no damage")
+CHECK(f.tActors["Invulnotron"] == nil, "enemy lifesteal ignored")
 
 -- meter rows: Vexa first, own row marked
 local r1 = ADDON.tWindows[1].tRows[1]

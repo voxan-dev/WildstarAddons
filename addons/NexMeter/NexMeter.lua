@@ -9,6 +9,7 @@
 --   * CombatLogDamage / ...MultiHit / ...DamageShields / ...Reflect / ...Transference / ...Heal /
 --     ...MultiHeal: Schaden = Leben + Schild + Absorbiert (wie die Kampflog-Seite auf Datacube),
 --     Ueberschaden zaehlt nicht. Heilung = nHealAmount, Ueberheilung extra.
+--   * CombatLogLifeSteal(unitCaster, nHealthStolen): Heilung durch Lebensraub, ohne Faehigkeit.
 --   * TargetThreatListUpdated(unit1, n1, ..., unit5, n5): die Top 5 der Bedrohungsliste des
 --     eigenen Ziels; der Server schickt sie nur an Spieler, die den Gegner im Ziel haben.
 -----------------------------------------------------------------------------------------------
@@ -22,7 +23,7 @@ require "ChatSystemLib"
 
 local NexMeter = {}
 
-local kstrVersion = "1.1.0"
+local kstrVersion = "1.1.1"
 local knSaveVersion = 1
 local knHistory = 10          -- so viele abgeschlossene Kaempfe bleiben gespeichert (nur im Speicher)
 local knRowHeight = 19
@@ -59,7 +60,7 @@ local ktStrings = {
 		titleTip = "Click: next mode, right-click: previous mode",
 		segTip = "Click: next fight, right-click: previous fight",
 		rowTip = "Click: abilities, right-click: back", back = "Right-click: back",
-		abilities = "abilities", crit = "crit", hits = "hits", max = "max", overheal = "overheal",
+		abilities = "abilities", crit = "crit", hits = "hits", max = "max", overheal = "overheal", lifesteal = "Lifesteal",
 		persec = "/s", target = "target",
 		viewGraphic = "Graphic", viewList = "List", viewTip = "Switch between the graphic and the classic list",
 		race = "Race", raceVs = "%s · %d %% health", raceShare = "Share", raceTip = "%s\n%s damage · %d %% of %s\n%s%s",
@@ -79,7 +80,7 @@ local ktStrings = {
 		titleTip = "Klick: nächster Modus, Rechtsklick: vorheriger Modus",
 		segTip = "Klick: nächster Kampf, Rechtsklick: vorheriger Kampf",
 		rowTip = "Klick: Fähigkeiten, Rechtsklick: zurück", back = "Rechtsklick: zurück",
-		abilities = "Fähigkeiten", crit = "Krit", hits = "Treffer", max = "max", overheal = "Überheilung",
+		abilities = "Fähigkeiten", crit = "Krit", hits = "Treffer", max = "max", overheal = "Überheilung", lifesteal = "Lebensraub",
 		persec = "/s", target = "Ziel",
 		viewGraphic = "Grafik", viewList = "Liste", viewTip = "Zwischen Grafik und klassischer Liste wechseln",
 		race = "Rennen", raceVs = "%s · %d %% Leben", raceShare = "Anteil", raceTip = "%s\n%s Schaden · %d %% von %s\n%s%s",
@@ -99,7 +100,7 @@ local ktStrings = {
 		titleTip = "Clic : mode suivant, clic droit : mode précédent",
 		segTip = "Clic : combat suivant, clic droit : combat précédent",
 		rowTip = "Clic : capacités, clic droit : retour", back = "Clic droit : retour",
-		abilities = "capacités", crit = "crit.", hits = "coups", max = "max", overheal = "surplus de soins",
+		abilities = "capacités", crit = "crit.", hits = "coups", max = "max", overheal = "surplus de soins", lifesteal = "Vol de vie",
 		persec = "/s", target = "cible",
 		viewGraphic = "Graphique", viewList = "Liste", viewTip = "Basculer entre la vue graphique et la liste classique",
 		race = "Course", raceVs = "%s · %d %% de vie", raceShare = "Part", raceTip = "%s\n%s dégâts · %d %% de %s\n%s%s",
@@ -318,6 +319,7 @@ function NexMeter:OnDocLoaded()
 	Apollo.RegisterEventHandler("CombatLogTransference", "OnCombatLogTransference", self)
 	Apollo.RegisterEventHandler("CombatLogHeal", "OnCombatLogHeal", self)
 	Apollo.RegisterEventHandler("CombatLogMultiHeal", "OnCombatLogHeal", self)
+	Apollo.RegisterEventHandler("CombatLogLifeSteal", "OnCombatLogLifeSteal", self)
 	Apollo.RegisterEventHandler("TargetThreatListUpdated", "OnTargetThreatListUpdated", self)
 	Apollo.RegisterEventHandler("TargetUnitChanged", "OnTargetUnitChanged", self)
 	Apollo.RegisterEventHandler("InterfaceMenuListHasLoaded", "OnInterfaceMenuListHasLoaded", self)
@@ -537,6 +539,23 @@ function NexMeter:RecordHeal(t, tHeal)
 	-- Heilung beginnt keinen Kampf (sonst wuerde jedes Hochheilen nach dem Kampf einen neuen anlegen)
 	if self:Fight(false) == nil then return end
 	self:Record("heal", unitSource, SpellName(t.splCallingSpell), nAmount, IsCrit(tHeal), nOverheal, nil)
+end
+
+-- Lebensraub: das Ereignis nennt nur Einheit und vollen Anteil, auch bei vollem Leben. Der Server
+-- schickt es vor dem neuen Lebenswert, also ist fehlendes Leben = wirksame Heilung, Rest Ueberheilung.
+function NexMeter:OnCombatLogLifeSteal(t)
+	if type(t) ~= "table" then return end
+	local unitSource = Owner(t.unitCaster, t.unitCasterOwner)
+	local nStolen = t.nHealthStolen or 0
+	if unitSource == nil or nStolen <= 0 then return end
+	if self:Fight(false) == nil then return end
+	local nAmount = nStolen
+	local okMax, nMax = pcall(t.unitCaster.GetMaxHealth, t.unitCaster)
+	local okHp, nHp = pcall(t.unitCaster.GetHealth, t.unitCaster)
+	if okMax and okHp and type(nMax) == "number" and type(nHp) == "number" and nMax > 0 then
+		nAmount = math.min(nStolen, math.max(0, nMax - nHp))
+	end
+	self:Record("heal", unitSource, self.L.lifesteal, nAmount, false, nStolen - nAmount, nil)
 end
 
 -- Kampfende: niemand von uns ist mehr im Kampf und seit knIdleEnd Sekunden kam nichts mehr.
