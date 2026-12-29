@@ -12,9 +12,12 @@ de l'addon, avec des noms et des chiffres inventés ; en jeu, les polices du cli
 
 ## Fonctions
 
-- **Deux fenêtres**, chacune peut afficher n'importe quel mode – un clic sur le titre change de mode :
+- **Jusqu'à huit fenêtres**, chacune peut afficher n'importe quel mode – un clic sur le titre change de mode :
   **Dégâts → Soins → Dégâts subis → Menace** (clic droit : retour).
-  Par défaut : fenêtre 1 = compteur, fenêtre 2 = menace.
+  Au départ il y en a deux : fenêtre 1 = compteur, fenêtre 2 = menace.
+- **Menu** (trois traits dans l'en-tête) : ajouter une fenêtre pour n'importe quel mode, supprimer
+  la fenêtre, graphique ou liste, menace seulement en combat, réafficher les fenêtres masquées,
+  verrouiller, effacer tous les combats.
 - **Combats** : un clic sur le sous-titre alterne entre le combat actuel, **Total** et les
   10 derniers combats (nommés d'après l'ennemi qui a subi le plus de dégâts).
 - Par ligne : total, par seconde et part du groupe. Votre propre ligne est encadrée.
@@ -36,7 +39,7 @@ de l'addon, avec des noms et des chiffres inventés ; en jeu, les polices du cli
   vie maximale est du surplus de soins (calculé d’après votre vie à cet instant).
 - Les familiers comptent pour leur propriétaire. Dégâts = vie + bouclier + absorbé (sans les
   dégâts excédentaires), exactement comme sur la page du journal de combat de datacube.nexus.
-- Position, taille, mode et verrouillage sont enregistrés par personnage. Langues : français,
+- Toutes les fenêtres (position, taille, mode, verrouillage) sont enregistrées par personnage. Langues : français,
   anglais, allemand – suit la langue du client, modifiable avec `/nm lang`.
 
 ## Installation
@@ -48,10 +51,11 @@ Copiez le dossier `NexMeter` dans `%APPDATA%\NCSOFT\WildStar\Addons\` de sorte q
 
 | Commande | Effet |
 |---|---|
-| `/nm` ou `/nexmeter` | Afficher/masquer les deux fenêtres (aussi dans le menu d'interface) |
+| `/nm` ou `/nexmeter` | Afficher/masquer toutes les fenêtres (aussi dans le menu d'interface) |
 | `/nm reset` | Effacer tous les combats enregistrés |
 | `/nm lock` | Verrouiller/déverrouiller position et taille (aussi l'icône de cadenas) |
-| `/nm threat` | Afficher/masquer la fenêtre de menace |
+| `/nm threat` | Afficher/masquer la fenêtre de menace (en crée une s'il n'y en a pas) |
+| `/nm fenetre [mode]` | Ajouter une fenêtre (par défaut : dégâts) |
 | `/nm report [n]` | Envoyer le top n (5 par défaut) de la fenêtre 1 dans le chat de groupe |
 | `/nm mode damage\|heal\|taken\|threat` | Définir le mode de la fenêtre 1 (aussi `degats\|soins\|subis\|menace`) |
 | `/nm view graphic\|list` | Vue graphique ou liste dans la fenêtre 1 (aussi `vue graphique\|liste`) |
@@ -73,4 +77,4 @@ python3 tools/smoke_test.py . apercu.html
 ```
 
 Joue un court combat de groupe (dégâts, familier, soins, dégâts subis, liste de menace) contre une
-API client simulée, vérifie les chiffres et les clics, et écrit un aperçu HTML des deux fenêtres.
+API client simulée, vérifie les chiffres et les clics, et écrit un aperçu HTML des fenêtres.

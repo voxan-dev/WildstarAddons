@@ -238,6 +238,83 @@ local tTop = {}
 for _, w in ipairs(TOPLEVEL) do table.insert(tTop, w) end
 PREVIEW_HTML = PREVIEW(tTop)
 
+-- window menu: open, entries, new windows, own modes, remove, save and restore
+for _, strFn in ipairs(XML_HANDLERS) do CHECK(type(ADDON[strFn]) == "function", "xml handler missing: " .. strFn) end
+local function menu(n) local b = ADDON.tWindows[n].wnd:FindChild("BtnMenu"); ADDON:OnMenuClick(b, b) end
+local function pick(strAction, value)
+  for _, row in ipairs(ADDON.tMenuRows) do
+    local d = row:GetData()
+    if row.shown and d.strAction == strAction and (value == nil or d.value == value) then
+      ADDON:OnMenuRowEnter(row, row); ADDON:OnMenuRowExit(row, row); ADDON:OnMenuRowClick(row, row); return true
+    end
+  end
+  return false
+end
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { bLocked = false })
+menu(1)
+CHECK(ADDON.wndMenu:IsShown() and ADDON.nMenuWindow == 1, "menu open")
+menu(1)
+CHECK(not ADDON.wndMenu:IsShown(), "second click closes the menu")
+menu(1)
+ADDON.wndMenu:Show(false); ADDON:OnMenuClosed(ADDON.wndMenu, ADDON.wndMenu)
+menu(1)
+CHECK(not ADDON.wndMenu:IsShown(), "click on the button that closed it outside does not reopen")
+CLOCK = CLOCK + 1
+menu(1)
+CHECK(ADDON.wndMenu:IsShown(), "opens again later")
+CHECK(pick("new", "heal"), "new healing window")
+CHECK(not ADDON.wndMenu:IsShown(), "menu closes after a choice")
+CHECK(#ADDON.tWindows == 3 and ADDON.tSettings.tWindows[3].strMode == "heal", "third window heals")
+local W3 = ADDON.tWindows[3].wnd
+ADDON.tSettings.tWindows[3].nSegment = 2; ADDON:RefreshAll()
+CHECK(W3:IsShown() and W3:FindChild("Title").text == "Heilung" and ADDON.tWindows[3].tRows[1].shown, "third window has rows")
+CHECK(W1:FindChild("Title").text == "Schaden", "first window keeps its mode")
+CHECK(W3.ao[1] == W1.ao[1] + 26 and W3:GetWidth() == W1:GetWidth(), "placed beside its parent, same size")
+menu(3); pick("new", "taken")
+CHECK(#ADDON.tWindows == 4 and ADDON.tWindows[4].wnd:FindChild("Title").text == "Erlittener Schaden", "fourth window")
+CHECK(ADDON.tWindows[4].wnd.ao[1] ~= W3.ao[1], "windows do not cover each other")
+W3:SetAnchorOffsets(420, 40, 720, 190); ADDON.tWindows[4].wnd:SetAnchorOffsets(420, 210, 720, 340)
+ADDON:StoreOffsets(); ADDON:RefreshAll()
+menu(1)
+PREVIEW_MENU = PREVIEW(TOPLEVEL)
+ADDON:CloseMenu()
+local tFour = ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
+CHECK(tFour.nVersion == 2 and #tFour.tWindows == 4, "four windows saved")
+-- threat window: only in combat on/off
+menu(2)
+CHECK(pick("combat") and ADDON.tSettings.tWindows[2].bAutoHide == false, "combat only off")
+menu(2); pick("combat")
+CHECK(ADDON.tSettings.tWindows[2].bAutoHide == true, "combat only on")
+-- remove window 3: 4 moves up, its buttons work on the right window
+menu(3); CHECK(pick("remove"), "remove entry")
+CHECK(#ADDON.tWindows == 3 and W3.destroyed and #ADDON.tSettings.tWindows == 3, "window removed")
+local wT = ADDON.tWindows[3].wnd:FindChild("Title")
+CHECK(wT:GetData() == 3 and wT.text == "Erlittener Schaden", "renumbered")
+ADDON:OnTitleClick(wT, wT, 1)
+CHECK(ADDON.tSettings.tWindows[3].strMode == "heal" and ADDON.tSettings.tWindows[1].strMode == "damage", "title click hits window 3")
+-- hidden windows can be shown from the menu
+local wX = ADDON.tWindows[3].wnd:FindChild("BtnClose"); ADDON:OnCloseClick(wX, wX)
+CHECK(not ADDON.tWindows[3].wnd:IsShown(), "window 3 hidden")
+menu(1); CHECK(pick("show") and ADDON.tWindows[3].wnd:IsShown(), "shown again from the menu")
+menu(1); pick("lock"); CHECK(ADDON.tSettings.bLocked and ADDON.tWindows[3].wnd.styles.Moveable == false, "lock from the menu")
+menu(1); pick("lock")
+-- limit, slash command, last window stays
+for _ = 1, 10 do ADDON:OnSlashCommand("nm", "fenster heilung") end
+CHECK(#ADDON.tWindows == 8 and PRINTED:find("8") ~= nil, "at most eight windows")
+menu(1); CHECK(not pick("new"), "no new-window entries at the limit"); ADDON:CloseMenu()
+while #ADDON.tWindows > 1 do ADDON:RemoveWindow(#ADDON.tWindows) end
+ADDON:RemoveWindow(1)
+CHECK(#ADDON.tWindows == 1, "last window stays")
+menu(1); CHECK(not pick("remove"), "no remove entry for the last window"); ADDON:CloseMenu()
+ADDON:OnSlashCommand("nm", "bedrohung")
+CHECK(#ADDON.tWindows == 2 and ADDON.tSettings.tWindows[2].strMode == "threat", "/nm threat creates one if there is none")
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tFour)
+CHECK(#ADDON.tWindows == 4 and ADDON.tWindows[3].wnd.ao[1] == 420 and ADDON.tSettings.tWindows[4].strMode == "taken", "four windows restored")
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { nVersion = 2, tWindows = { tFour.tWindows[1] } })
+CHECK(#ADDON.tWindows == 1, "saved single window restored")
+ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { nVersion = 2, tWindows = { tFour.tWindows[1], tFour.tWindows[2] } })
+menu(1)
+CHECK(pick("reset") and #ADDON.tFights == 0, "reset from the menu")
 ADDON:OnSlashCommand("nm", "reset")
 CHECK(#ADDON.tFights == 0 and ADDON.tTotal == nil, "reset")
 
@@ -271,12 +348,12 @@ ADDON:ApplyLanguage()
 CHECK(ADDON.strLang == "en", "en detected")
 ADDON:OnSlashCommand("nm", "lang fr")
 CHECK(ADDON.tSettings.strLangSetting == "fr" and ADDON.strLang == "fr", "/nm lang fr sets fr")
-CHECK(ADDON.tWindows[1].wnd:FindChild("BtnReset").text == "RAZ", "fr relabels the window")
+CHECK(ADDON.tWindows[1].wnd:FindChild("BtnMenu").tooltip:find("nouvelle") ~= nil, "fr relabels the window")
 CHECK(PRINTED and PRINTED:find("fr") ~= nil, "lang printed")
 local tSaveLang = ADDON:OnSave(GameLib.CodeEnumAddonSaveLevel.Character)
 CHECK(tSaveLang.strLang == "fr", "language saved")
 ADDON:OnSlashCommand("nm", "lang de")
-CHECK(ADDON.L.damage == "Schaden" and ADDON.tWindows[1].wnd:FindChild("BtnReset").text == "Neu", "/nm lang de")
+CHECK(ADDON.L.damage == "Schaden" and ADDON.tWindows[1].wnd:FindChild("BtnMenu").tooltip:find("neues") ~= nil, "/nm lang de")
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, tSaveLang)
 CHECK(ADDON.strLang == "fr", "restore language")
 ADDON:OnRestore(GameLib.CodeEnumAddonSaveLevel.Character, { bLocked = false })

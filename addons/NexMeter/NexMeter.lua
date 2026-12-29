@@ -1,9 +1,9 @@
 -----------------------------------------------------------------------------------------------
 -- NexMeter: Schaden, Heilung, erlittener Schaden und Bedrohung als flache Balken.
 --
--- Zwei Fenster mit demselben Aufbau. Fenster 1 zeigt Schaden/Heilung/Erlitten, Fenster 2 die
--- Bedrohung auf dem eigenen Ziel. Die Modi lassen sich in beiden Fenstern frei wechseln
--- (Klick auf den Titel).
+-- Ein bis acht Fenster mit demselben Aufbau. Am Anfang zeigt Fenster 1 Schaden und Fenster 2 die
+-- Bedrohung auf dem eigenen Ziel; der Modus ist in jedem Fenster frei waehlbar (Klick auf den
+-- Titel). Der Menue-Knopf (drei Striche) legt Fenster an und entfernt sie.
 --
 -- Datenquellen (API 16, docs/community/lua-api/api.json im Bezgelor-Repo):
 --   * CombatLogDamage / ...MultiHit / ...DamageShields / ...Reflect / ...Transference / ...Heal /
@@ -23,8 +23,9 @@ require "ChatSystemLib"
 
 local NexMeter = {}
 
-local kstrVersion = "1.1.1"
-local knSaveVersion = 1
+local kstrVersion = "1.2.0"
+local knSaveVersion = 2          -- ab 2 steht im Speicher die genaue Fensterliste (davor immer zwei)
+local knMaxWindows = 8
 local knHistory = 10          -- so viele abgeschlossene Kaempfe bleiben gespeichert (nur im Speicher)
 local knRowHeight = 19
 local knRowGap = 2
@@ -65,10 +66,12 @@ local ktStrings = {
 		viewGraphic = "Graphic", viewList = "List", viewTip = "Switch between the graphic and the classic list",
 		race = "Race", raceVs = "%s · %d %% health", raceShare = "Share", raceTip = "%s\n%s damage · %d %% of %s\n%s%s",
 		ropeTip = "%s\n%s threat · %d %%", tank = "Tank", noEnemy = "No enemy yet",
-		help = "NexMeter %s: /nm (show/hide), /nm reset, /nm lock, /nm threat, /nm report [n], /nm mode damage|heal|taken|threat, /nm view graphic|list, /nm lang [auto|de|en|fr]",
+		help = "NexMeter %s: /nm (show/hide), /nm reset, /nm lock, /nm threat, /nm window [mode], /nm report [n], /nm mode damage|heal|taken|threat, /nm view graphic|list, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s):",
 		menu = "NexMeter",
-		btnReset = "New",
+		menuTip = "Menu: new window, view, reset", newWindow = "New window", thisWindow = "This window", allWindows = "All windows",
+		combatOnly = "Only show in combat", removeWindow = "Remove window", showHidden = "Show hidden windows (%d)",
+		lockAll = "Lock position and size", unlockAll = "Unlock position and size", maxWindows = "NexMeter: no more than %d windows",
 		langNow = "Language: %s", langUsage = "Usage: /nm lang auto|de|en|fr",
 	},
 	de = {
@@ -85,10 +88,12 @@ local ktStrings = {
 		viewGraphic = "Grafik", viewList = "Liste", viewTip = "Zwischen Grafik und klassischer Liste wechseln",
 		race = "Rennen", raceVs = "%s · %d %% Leben", raceShare = "Anteil", raceTip = "%s\n%s Schaden · %d %% von %s\n%s%s",
 		ropeTip = "%s\n%s Bedrohung · %d %%", tank = "Tank", noEnemy = "Noch kein Gegner",
-		help = "NexMeter %s: /nm (zeigen/verbergen), /nm reset, /nm lock, /nm threat, /nm melden [n], /nm modus schaden|heilung|erlitten|bedrohung, /nm ansicht grafik|liste, /nm lang [auto|de|en|fr]",
+		help = "NexMeter %s: /nm (zeigen/verbergen), /nm reset, /nm lock, /nm threat, /nm fenster [modus], /nm melden [n], /nm modus schaden|heilung|erlitten|bedrohung, /nm ansicht grafik|liste, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s):",
 		menu = "NexMeter",
-		btnReset = "Neu",
+		menuTip = "Menü: neues Fenster, Ansicht, Zurücksetzen", newWindow = "Neues Fenster", thisWindow = "Dieses Fenster", allWindows = "Alle Fenster",
+		combatOnly = "Nur im Kampf zeigen", removeWindow = "Fenster entfernen", showHidden = "Ausgeblendete zeigen (%d)",
+		lockAll = "Position und Größe fixieren", unlockAll = "Position und Größe lösen", maxWindows = "NexMeter: höchstens %d Fenster",
 		langNow = "Sprache: %s", langUsage = "Verwendung: /nm lang auto|de|en|fr",
 	},
 	fr = {
@@ -105,10 +110,12 @@ local ktStrings = {
 		viewGraphic = "Graphique", viewList = "Liste", viewTip = "Basculer entre la vue graphique et la liste classique",
 		race = "Course", raceVs = "%s · %d %% de vie", raceShare = "Part", raceTip = "%s\n%s dégâts · %d %% de %s\n%s%s",
 		ropeTip = "%s\n%s menace · %d %%", tank = "Tank", noEnemy = "Pas encore d'ennemi",
-		help = "NexMeter %s : /nm (afficher/masquer), /nm reset, /nm lock, /nm threat, /nm report [n], /nm mode degats|soins|subis|menace, /nm vue graphique|liste, /nm lang [auto|de|en|fr]",
+		help = "NexMeter %s : /nm (afficher/masquer), /nm reset, /nm lock, /nm threat, /nm fenetre [mode], /nm report [n], /nm mode degats|soins|subis|menace, /nm vue graphique|liste, /nm lang [auto|de|en|fr]",
 		reportHead = "NexMeter %s - %s (%s) :",
 		menu = "NexMeter",
-		btnReset = "RAZ",
+		menuTip = "Menu : nouvelle fenêtre, vue, remise à zéro", newWindow = "Nouvelle fenêtre", thisWindow = "Cette fenêtre", allWindows = "Toutes les fenêtres",
+		combatOnly = "Afficher seulement en combat", removeWindow = "Supprimer la fenêtre", showHidden = "Afficher les masquées (%d)",
+		lockAll = "Verrouiller position et taille", unlockAll = "Déverrouiller position et taille", maxWindows = "NexMeter : %d fenêtres au maximum",
 		langNow = "Langue : %s", langUsage = "Utilisation : /nm lang auto|de|en|fr",
 	},
 }
@@ -307,9 +314,7 @@ end
 function NexMeter:OnDocLoaded()
 	if self.xmlDoc == nil or not self.xmlDoc:IsLoaded() then return end
 
-	for nIndex = 1, 2 do
-		self:CreateWindow(nIndex)
-	end
+	self:SyncWindows()
 
 	Apollo.RegisterEventHandler("CombatLogDamage", "OnCombatLogDamage", self)
 	Apollo.RegisterEventHandler("CombatLogMultiHit", "OnCombatLogDamage", self)
@@ -343,8 +348,7 @@ function NexMeter:LabelWindow(wnd)
 	local L = self.L
 	wnd:FindChild("Title"):SetTooltip(L.titleTip)
 	wnd:FindChild("Segment"):SetTooltip(L.segTip)
-	wnd:FindChild("BtnReset"):SetText(L.btnReset)
-	wnd:FindChild("BtnReset"):SetTooltip(L.reset)
+	wnd:FindChild("BtnMenu"):SetTooltip(L.menuTip)
 	wnd:FindChild("BtnLock"):SetTooltip(L.lock)
 	wnd:FindChild("BtnView"):SetTooltip(L.viewTip)
 	wnd:FindChild("BtnClose"):SetTooltip(L.close)
@@ -366,17 +370,72 @@ end
 
 function NexMeter:CreateWindow(nIndex)
 	local wnd = Apollo.LoadForm(self.xmlDoc, "BMWindow", nil, self)
-	wnd:SetData(nIndex)
 	wnd:SetSizingMinimum(knMinWidth, knMinHeight)
-	for _, strChild in ipairs({ "Title", "Segment", "BtnView", "BtnReset", "BtnLock", "BtnClose", "List" }) do
-		wnd:FindChild(strChild):SetData(nIndex)
-	end
 	self:LabelWindow(wnd)
 	local wndCanvas = Apollo.LoadForm(self.xmlDoc, "BMCanvas", wnd:FindChild("List"), self)
 	self.tWindows[nIndex] = {
 		wnd = wnd, tRows = {}, strDetail = nil,
 		tCanvas = { wnd = wndCanvas, tRects = {}, nRects = 0, tTexts = {}, nTexts = 0, tDots = {} },
 	}
+	self:NumberWindow(nIndex)
+end
+
+-- Die Fensternummer steht in den Daten der Knoepfe; nach dem Entfernen eines Fensters neu vergeben.
+function NexMeter:NumberWindow(nIndex)
+	local wnd = self.tWindows[nIndex].wnd
+	wnd:SetData(nIndex)
+	for _, strChild in ipairs({ "Title", "Segment", "BtnView", "BtnMenu", "BtnLock", "BtnClose", "List" }) do
+		wnd:FindChild(strChild):SetData(nIndex)
+	end
+end
+
+-- Genau so viele Fenster bauen, wie in den Einstellungen stehen.
+function NexMeter:SyncWindows()
+	self:CloseMenu()
+	while #self.tWindows > #self.tSettings.tWindows do
+		table.remove(self.tWindows).wnd:Destroy()
+	end
+	for nIndex = #self.tWindows + 1, #self.tSettings.tWindows do
+		self:CreateWindow(nIndex)
+	end
+end
+
+-- Neues Fenster, leicht versetzt neben Fenster nFrom und gleich gross. false: Hoechstzahl erreicht.
+function NexMeter:AddWindow(strMode, nFrom)
+	if #self.tSettings.tWindows >= knMaxWindows then
+		ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, string.format(self.L.maxWindows, knMaxWindows), "")
+		return false
+	end
+	self:StoreOffsets()
+	local o = (self.tSettings.tWindows[nFrom or 0] or self.tSettings.tWindows[1]).tOffsets
+	local nX, nY = o[1], o[2]
+	-- nicht genau auf ein vorhandenes Fenster legen
+	local bTaken = true
+	while bTaken do
+		nX, nY = nX + 26, nY + 26
+		bTaken = false
+		for _, tWin in ipairs(self.tSettings.tWindows) do
+			if math.abs(tWin.tOffsets[1] - nX) < 10 and math.abs(tWin.tOffsets[2] - nY) < 10 then bTaken = true end
+		end
+	end
+	table.insert(self.tSettings.tWindows, {
+		strMode = strMode, nSegment = 0, bShown = true, bGraphic = (strMode == "threat"), bAutoHide = false,
+		tOffsets = { nX, nY, nX + o[3] - o[1], nY + o[4] - o[2] },
+	})
+	self:SyncWindows()
+	self:ApplySettings()
+	self:RefreshAll()
+	return true
+end
+
+-- Ein Fenster samt Einstellungen entfernen; das letzte bleibt immer.
+function NexMeter:RemoveWindow(nIndex)
+	if #self.tSettings.tWindows <= 1 or self.tWindows[nIndex] == nil then return end
+	self:StoreOffsets()
+	table.remove(self.tSettings.tWindows, nIndex)
+	table.remove(self.tWindows, nIndex).wnd:Destroy()
+	for nAt = nIndex, #self.tWindows do self:NumberWindow(nAt) end
+	self:RefreshAll()
 end
 
 -----------------------------------------------------------------------------------------------
@@ -403,6 +462,17 @@ function NexMeter:OnRestore(eLevel, tData)
 		self.tSettings.strLangSetting = tData.strLang
 	end
 	if type(tData.tWindows) == "table" then
+		if (tonumber(tData.nVersion) or 1) >= 2 and #tData.tWindows >= 1 then
+			local nCount = math.min(#tData.tWindows, knMaxWindows)
+			while #self.tSettings.tWindows > nCount do table.remove(self.tSettings.tWindows) end
+			while #self.tSettings.tWindows < nCount do
+				local nShift = 26 * #self.tSettings.tWindows
+				table.insert(self.tSettings.tWindows, {
+					strMode = "damage", nSegment = 0, bShown = true, bGraphic = false, bAutoHide = false,
+					tOffsets = { 40 + nShift, 300 + nShift, 340 + nShift, 440 + nShift },
+				})
+			end
+		end
 		for nIndex, tSaved in ipairs(tData.tWindows) do
 			local tWin = self.tSettings.tWindows[nIndex]
 			if tWin and type(tSaved) == "table" then
@@ -416,6 +486,8 @@ function NexMeter:OnRestore(eLevel, tData)
 			end
 		end
 	end
+	-- erst die Fensterzahl angleichen: ApplyLanguage zeichnet alle Fenster neu
+	if self.tWindows[1] then self:SyncWindows() end
 	self:ApplyLanguage()
 	if self.tWindows[1] then
 		self:ApplySettings()
@@ -832,7 +904,6 @@ function NexMeter:RefreshWindow(nIndex)
 	wnd:FindChild("Title"):SetAnchorOffsets(8, nTop, 8 + nTitleWidth, nBottom)
 	local _, nSegTop, nSegRight, nSegBottom = wnd:FindChild("Segment"):GetAnchorOffsets()
 	wnd:FindChild("Segment"):SetAnchorOffsets(8 + nTitleWidth, nSegTop, nSegRight, nSegBottom)
-	wnd:FindChild("BtnReset"):Show(strMode ~= "threat")
 
 	-- Grafik (Rennen bzw. Zugseil) oder klassische Liste
 	local bCanGraphic = (strMode == "damage" or strMode == "threat") and tWindow.strDetail == nil
@@ -1205,13 +1276,12 @@ function NexMeter:OnViewClick(wndHandler, wndControl)
 	self:RefreshWindow(nIndex)
 end
 
-function NexMeter:OnResetClick(wndHandler, wndControl)
-	if wndHandler ~= wndControl then return end
-	self:Reset()
-end
-
 function NexMeter:OnLockClick(wndHandler, wndControl)
 	if wndHandler ~= wndControl then return end
+	self:ToggleLock()
+end
+
+function NexMeter:ToggleLock()
 	self:StoreOffsets()
 	self.tSettings.bLocked = not self.tSettings.bLocked
 	self:ApplySettings()
@@ -1224,7 +1294,146 @@ function NexMeter:OnCloseClick(wndHandler, wndControl)
 	self:RefreshWindow(nIndex)
 end
 
--- /nm und Interface-Menue: ist das Meter-Fenster offen, beide ausblenden, sonst beide zeigen.
+-----------------------------------------------------------------------------------------------
+-- Menue eines Fensters (drei Striche in der Kopfzeile)
+-----------------------------------------------------------------------------------------------
+
+-- Eintraege: { strText, strAction, value, bHead }
+function NexMeter:MenuEntries(nIndex)
+	local L = self.L
+	local tWin = self.tSettings.tWindows[nIndex]
+	local tOut = {}
+	local function Head(strText) table.insert(tOut, { strText = strText, bHead = true }) end
+	local function Item(strText, strAction, value) table.insert(tOut, { strText = strText, strAction = strAction, value = value }) end
+
+	if #self.tSettings.tWindows < knMaxWindows then
+		Head(L.newWindow)
+		for _, strMode in ipairs(ktModes) do Item("+  " .. L[strMode], "new", strMode) end
+	end
+	Head(L.thisWindow)
+	if tWin.strMode == "damage" or tWin.strMode == "threat" then
+		Item(tWin.bGraphic and L.viewList or L.viewGraphic, "view")
+	end
+	if tWin.strMode == "threat" then
+		Item((tWin.bAutoHide and "[x]  " or "[  ]  ") .. L.combatOnly, "combat")
+	end
+	if #self.tSettings.tWindows > 1 then Item(L.removeWindow, "remove") end
+	Head(L.allWindows)
+	local nHidden = 0
+	for _, tOther in ipairs(self.tSettings.tWindows) do
+		if not tOther.bShown then nHidden = nHidden + 1 end
+	end
+	if nHidden > 0 then Item(string.format(L.showHidden, nHidden), "show") end
+	Item(self.tSettings.bLocked and L.unlockAll or L.lockAll, "lock")
+	Item(L.reset, "reset")
+	return tOut
+end
+
+function NexMeter:OpenMenu(nIndex)
+	if self.wndMenu == nil then
+		self.wndMenu = Apollo.LoadForm(self.xmlDoc, "BMMenu", nil, self)
+		self.tMenuRows = {}
+	end
+	local tEntries = self:MenuEntries(nIndex)
+	local nWidth, nY = 180, 4
+	for nRow, tEntry in ipairs(tEntries) do
+		local wndRow = self.tMenuRows[nRow]
+		if wndRow == nil then
+			wndRow = Apollo.LoadForm(self.xmlDoc, "BMMenuRow", self.wndMenu, self)
+			self.tMenuRows[nRow] = wndRow
+		end
+		wndRow:SetData(tEntry)
+		wndRow:SetBGColor("00ffffff")
+		local wndText = wndRow:FindChild("Text")
+		wndText:SetText(tEntry.strText)
+		wndText:SetTextColor(tEntry.bHead and "ff7d8893" or "ffe8ecef")
+		nWidth = math.max(nWidth, Apollo.GetTextWidth("CRB_InterfaceSmall_O", tEntry.strText) + 28)
+		wndRow:SetAnchorOffsets(4, nY, -4, nY + 20)
+		wndRow:Show(true, true)
+		nY = nY + 20
+	end
+	for nRow = #tEntries + 1, #self.tMenuRows do self.tMenuRows[nRow]:Show(false, true) end
+
+	-- unter den Knopf, rechtsbuendig; reicht der Platz unten nicht, ueber das Fenster
+	local _, nTop, nRight = self.tWindows[nIndex].wnd:GetAnchorOffsets()
+	local nHeight = nY + 4
+	local nLeft, nMenuTop = math.max(0, nRight - nWidth), nTop + 25
+	local okSize, tSize = pcall(Apollo.GetDisplaySize)
+	local nScreen = okSize and type(tSize) == "table" and tonumber(tSize.nHeight) or nil
+	if nScreen and nMenuTop + nHeight > nScreen then nMenuTop = math.max(0, nTop - nHeight) end
+	self.wndMenu:SetAnchorOffsets(nLeft, nMenuTop, nLeft + nWidth, nMenuTop + nHeight)
+	self.nMenuWindow = nIndex
+	self.wndMenu:Show(true, true)
+	self.wndMenu:ToFront()
+end
+
+function NexMeter:CloseMenu()
+	self.nMenuWindow = nil
+	if self.wndMenu ~= nil and self.wndMenu:IsShown() then self.wndMenu:Show(false, true) end
+end
+
+-- Der Client schliesst das Menue bei einem Klick daneben, auch bei einem auf den Knopf selbst:
+-- merken, wann und fuer welches Fenster, damit derselbe Klick es nicht gleich wieder oeffnet.
+function NexMeter:OnMenuClosed(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	if self.nMenuWindow ~= nil then
+		self.nMenuClosedFor, self.nMenuClosedAt = self.nMenuWindow, Now()
+	end
+	self.nMenuWindow = nil
+end
+
+function NexMeter:OnMenuClick(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	local nIndex = wndHandler:GetData()
+	local bJustClosed = self.nMenuClosedFor == nIndex and Now() - (self.nMenuClosedAt or 0) < 0.2
+	self.nMenuClosedFor = nil
+	if self.nMenuWindow == nIndex then
+		self:CloseMenu()
+	elseif not bJustClosed then
+		self:OpenMenu(nIndex)
+	end
+end
+
+function NexMeter:OnMenuRowEnter(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	local tEntry = wndHandler:GetData()
+	if type(tEntry) == "table" and not tEntry.bHead then wndHandler:SetBGColor("22ffffff") end
+end
+
+function NexMeter:OnMenuRowExit(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	wndHandler:SetBGColor("00ffffff")
+end
+
+function NexMeter:OnMenuRowClick(wndHandler, wndControl)
+	if wndHandler ~= wndControl then return end
+	local tEntry = wndHandler:GetData()
+	local nIndex = self.nMenuWindow
+	if type(tEntry) ~= "table" or tEntry.bHead or nIndex == nil then return end
+	self:CloseMenu()
+	local tWin = self.tSettings.tWindows[nIndex]
+	if tWin == nil then return end
+	if tEntry.strAction == "new" then
+		self:AddWindow(tEntry.value, nIndex)
+	elseif tEntry.strAction == "view" then
+		tWin.bGraphic = not tWin.bGraphic
+		self:RefreshWindow(nIndex)
+	elseif tEntry.strAction == "combat" then
+		tWin.bAutoHide = not tWin.bAutoHide
+		self:RefreshWindow(nIndex)
+	elseif tEntry.strAction == "remove" then
+		self:RemoveWindow(nIndex)
+	elseif tEntry.strAction == "show" then
+		for _, tOther in ipairs(self.tSettings.tWindows) do tOther.bShown = true end
+		self:RefreshAll()
+	elseif tEntry.strAction == "lock" then
+		self:ToggleLock()
+	elseif tEntry.strAction == "reset" then
+		self:Reset()
+	end
+end
+
+-- /nm und Interface-Menue: ist Fenster 1 offen, alle ausblenden, sonst alle zeigen.
 function NexMeter:OnToggle()
 	local bShow = not self.tSettings.tWindows[1].bShown
 	for _, tWin in ipairs(self.tSettings.tWindows) do
@@ -1280,13 +1489,22 @@ function NexMeter:OnSlashCommand(strCommand, strArgs)
 	elseif strCmd == "reset" or strCmd == "neu" or strCmd == "nouveau" then
 		self:Reset()
 	elseif strCmd == "lock" or strCmd == "sperre" or strCmd == "verrou" then
-		self:StoreOffsets()
-		self.tSettings.bLocked = not self.tSettings.bLocked
-		self:ApplySettings()
+		self:ToggleLock()
+	elseif strCmd == "window" or strCmd == "fenster" or strCmd == "fenetre" or strCmd == "fenêtre" then
+		self:AddWindow(ktModeAlias[tWords[2] or ""] or "damage", 1)
 	elseif strCmd == "threat" or strCmd == "bedrohung" or strCmd == "menace" then
-		local tWin = self.tSettings.tWindows[2]
-		tWin.bShown = not tWin.bShown
-		self:RefreshWindow(2)
+		-- das erste Bedrohungsfenster zeigen/verbergen; gibt es keins, eins anlegen
+		local nThreat = nil
+		for nIndex, tWin in ipairs(self.tSettings.tWindows) do
+			if tWin.strMode == "threat" then nThreat = nIndex; break end
+		end
+		if nThreat == nil then
+			self:AddWindow("threat", 1)
+		else
+			local tWin = self.tSettings.tWindows[nThreat]
+			tWin.bShown = not tWin.bShown
+			self:RefreshWindow(nThreat)
+		end
 	elseif strCmd == "report" or strCmd == "melden" or strCmd == "rapport" then
 		self:Report(tonumber(tWords[2] or "") or 5)
 	elseif (strCmd == "view" or strCmd == "ansicht" or strCmd == "vue") and tWords[2] ~= nil then

@@ -31,6 +31,7 @@ def tolua(v):
     return v
 
 lua.globals().FORMS = tolua(forms)
+lua.globals().XML_HANDLERS = tolua(sorted({e.get('Function') for e in ET.parse(os.path.join(root, 'NexMeter.xml')).iter('Event')}))
 lua.execute(open(os.path.join(os.path.dirname(__file__), 'smoke_mock.lua'), encoding='utf-8').read())
 lua.execute(open(os.path.join(root, 'NexMeter.lua'), encoding='utf-8').read())
 lua.execute(open(os.path.join(os.path.dirname(__file__), 'smoke_play.lua'), encoding='utf-8').read())
@@ -44,4 +45,8 @@ if preview:
     with open(graphic, 'w', encoding='utf-8') as f:
         f.write(lua.globals().PREVIEW_RACE)
     print('preview:', graphic)
+    menu = preview.replace('.html', '-menu.html')
+    with open(menu, 'w', encoding='utf-8') as f:
+        f.write(lua.globals().PREVIEW_MENU)
+    print('preview:', menu)
 sys.exit(1 if errors else 0)
