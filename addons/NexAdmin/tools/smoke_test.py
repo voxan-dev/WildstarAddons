@@ -75,6 +75,7 @@ function Wnd:Enable(b) self.enabled = b and true or false end
 function Wnd:SetAnchorPoints(a, b, c, d) for _, v in ipairs({ a, b, c, d }) do assert(type(v) == "number") end; self.points = { a, b, c, d } end
 function Wnd:SetAnchorOffsets(a, b, c, d) for _, v in ipairs({ a, b, c, d }) do assert(type(v) == "number") end; self.offsets = { a, b, c, d } end
 function Wnd:DestroyChildren() self.children = {} end
+function Wnd:GetAnchorOffsets() local o = self.offsets or { 0, 0, 0, 0 }; return o[1], o[2], o[3], o[4] end
 function Wnd:ArrangeChildrenVert() self.arranged = true end
 function Wnd:SetActionData(e, s)
   assert(self.cls == "ActionConfirmButton", "SetActionData on " .. self.cls)
@@ -328,6 +329,49 @@ CLICK(cp:FindChild("BtnCmdClear"))
 CHECK(#A.tCmds == 0 and W:FindChild("CmdInput"):GetText() == "", "clear empties list and box")
 CHECK(cp:FindChild("Empty"):IsShown(), "empty hint shown")
 CLICK(W:FindChild("TabAdmin"):FindChild("Btn"))
+
+-- Minibar
+local bar = A.wndBar
+CHECK(bar ~= nil and not bar:IsShown(), "minibar loads hidden")
+A:OnSlash("nza", ""); CLICK(W:FindChild("BtnBar"))
+CHECK(bar:IsShown() and not W:IsShown(), "header button shows the bar and closes the window")
+local function mini(n) return bar:FindChild(n):FindChild("Btn") end
+A.bGod = false; A:UpdateGod()
+CLICK(mini("MiniGod")); CHECK(last() == "/c death god on" and A.bGod, "bar god on")
+CHECK(bar:FindChild("MiniGod"):FindChild("Edge").bg == "ff9dff3a", "bar god lit")
+CLICK(mini("MiniGod")); CHECK(last() == "/c death god off", "bar god off")
+for _, p in ipairs({ 1, 10, 40, 100 }) do
+  CLICK(mini("MiniDmg" .. p)); CHECK(last() == "/c script damage " .. p, "bar damage " .. p)
+end
+TARGET = nil; n = #SENT; CLICK(mini("MiniDmg10"))
+CHECK(#SENT == n and bar:FindChild("MiniStatus"):GetText() == W:FindChild("Status"):GetText(), "bar damage without target says why")
+A:OnBarStatusTimeout(); CHECK(bar:FindChild("MiniStatus"):GetText() == "", "bar message fades")
+TARGET = {}
+CLICK(mini("MiniRevive")); CHECK(last() == "/c death revive", "bar revive")
+CLICK(mini("MiniKick")); CHECK(last() == "/c script interrupt", "bar interrupt")
+CLICK(mini("MiniBoom")); CHECK(last() == "/c loot pinata kill", "bar loot kill")
+local nLocs = #A.tLocs; CLICK(mini("MiniLoc")); CHECK(#A.tLocs == nLocs + 1, "bar loc")
+local lbl = bar:FindChild("MiniNext"):FindChild("Label")
+CHECK(lbl:GetText() == "▶ –" and not mini("MiniNext").enabled, "bar next empty")
+W:FindChild("CmdInput"):SetText("death revive\nscript where"); CLICK(W:FindChild("BtnCmdRead"))
+CHECK(lbl:GetText() == "▶ 0/2" and mini("MiniNext").enabled, "bar next ready: " .. lbl:GetText())
+CLICK(mini("MiniNext")); CHECK(last() == "/c death revive" and lbl:GetText() == "▶ 1/2", "bar next sends")
+CLICK(mini("MiniNext")); CHECK(lbl:GetText() == "▶ 2/2" and not mini("MiniNext").enabled, "bar next done")
+CLICK(mini("MiniOpen")); CHECK(W:IsShown() and bar:IsShown(), "bar opens the window")
+CLICK(mini("MiniOpen")); CHECK(not W:IsShown(), "bar closes the window")
+bar:SetAnchorOffsets(10, 20, 30, 40)
+local sb = A:OnSave(3)
+local D = getmetatable(A).__index:new()
+D:OnRestore(3, sb); D:OnLoad(); D:OnDocLoaded()
+CHECK(D.wndBar:IsShown() and D.wndBar.offsets[1] == 10 and D.wndBar.offsets[4] == 40, "bar position and visibility restored")
+local E = getmetatable(A).__index:new()
+E:OnLoad(); E:OnDocLoaded(); E:OnRestore(3, sb)
+CHECK(E.wndBar:IsShown() and E.wndBar.offsets[3] == 30, "bar restored when the data arrives after loading")
+E:OnRestore(3, { tBarPos = { "x" } }); CHECK(not E.wndBar:IsShown() and E.tBarPos == nil, "junk bar data")
+CLICK(bar:FindChild("MiniClose")); CHECK(not bar:IsShown() and not A.bBar, "X closes the bar")
+A:OnSlash("nza", "bar"); CHECK(bar:IsShown(), "/nza bar")
+A:OnSlash("nza", "bar")
+A:OnSlash("nza", ""); CLICK(W:FindChild("BtnCmdClear"))
 
 -- save / restore
 local s = A:OnSave(3)

@@ -33,9 +33,18 @@ refuse et il ne se passe rien.
 Les téléportations, les positions, la notation des positions, la voie d'envoi des commandes et la
 langue sont enregistrées par compte.
 
+## Minibarre
+
+Pour ne pas garder la grande fenêtre ouverte : cliquez sur **Minibarre** dans l'en-tête ou tapez
+`/nza bar`. Une barre fine avec **MENU** (grande fenêtre), **GOD**, **1 % / 10 % / 40 % / 100 %**,
+**Relever**, **Couper** (interrompre la cible), **Butin !** (tuer la cible avec butin), **+ Pos.** et
+**▶** (ligne suivante de la liste de commandes, avec compteur). Déplacez-la par **NEX** ; position et
+visibilité sont enregistrées par compte. La réponse à un clic s'affiche un instant sous la barre.
+
 ## Commandes
 
 - `/nexadmin` ou `/nza` – ouvrir ou fermer la fenêtre (aussi dans le menu de l'interface)
+- `/nza bar` – afficher ou masquer la minibarre
 - `/nza loc` – enregistrer une position sans ouvrir la fenêtre
 - `/nza god` – activer ou désactiver le mode dieu
 - `/nza bang` – changer la voie d'envoi des commandes (voir plus bas)
