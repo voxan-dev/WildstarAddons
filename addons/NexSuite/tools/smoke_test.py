@@ -10,9 +10,7 @@
 #   bridge    Bruecken-Version von NexItemAdd: Einstellungen werden uebernommen
 #   late      Interface-Menue laedt erst nach der Suite
 #   template  docs/ModuleTemplate.lua als zusaetzliches Modul
-#   groupdots Modul Gruppenpunkte an einer nachgebauten MiniMap: Punkte, Farben, Haken weg beim Ausschalten
-#   groupdots-bridge  echte Bruecken-Version addons/NexGroupDots reicht Einstellungen weiter
-#   lang      Sprachen: Schluesselgleichheit de/en/fr, Erkennung, /ns lang, Knopf, Module, Bruecke
+#   lang      Sprachen: Schluesselgleichheit de/en/fr, Erkennung, /ns lang, Knopf, Module
 # Mit --iml ORDNER wird statt des Nachbaus das echte InterfaceMenuList aus dem Client geladen
 # (Ordner mit toc.xml, InterfaceMenuList.lua/.xml, selbst aus ClientData entpackt; nicht ins Repo).
 import os, sys, xml.etree.ElementTree as ET
@@ -33,7 +31,7 @@ def conv(el):
             'children': [conv(c) for c in el if c.tag == 'Control']}
 
 
-def run(scenario, with_iml=True, legacy=None, legacy_dir=None):
+def run(scenario, with_iml=True, legacy=None):
     lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
 
     def tolua(v):
@@ -70,8 +68,6 @@ def run(scenario, with_iml=True, legacy=None, legacy_dir=None):
     if legacy:
         G.CURRENT_ROOT = 'NexItemAdd'
         lua.execute(legacy)
-    if legacy_dir:
-        load_addon('NexGroupDots', legacy_dir)
     load_addon('NexSuite', SUITE)
     if scenario == 'template':
         G.CURRENT_ROOT = 'NexSuite'
@@ -101,9 +97,7 @@ Apollo.RegisterAddon(Bridge, false, "", {})
 
 total = 0
 for name, kw in [('main', {}), ('replaced', {'with_iml': False}), ('legacy', {'legacy': LEGACY}),
-                 ('bridge', {'legacy': BRIDGE}), ('late', {}), ('template', {}),
-                 ('groupdots', {}), ('groupdots-bridge', {'legacy_dir': os.path.join(SUITE, '..', 'NexGroupDots')}),
-                 ('lang', {'legacy_dir': os.path.join(SUITE, '..', 'NexGroupDots')})]:
+                 ('bridge', {'legacy': BRIDGE}), ('late', {}), ('template', {}), ('lang', {})]:
     print('== ' + name)
     total += run(name, **kw)
 print('errors:', total)

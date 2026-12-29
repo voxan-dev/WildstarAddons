@@ -9,7 +9,7 @@ als Module eines einzigen Addons.
 
 ![Vorschau des NexSuite-Optionsfensters (Deutsch)](preview.de.png)
 
-*Vorschau, gezeichnet aus dem Fensteraufbau und den Farben des Addons (kein Screenshot); das Optionsfenster mit Modulliste und Sprachknopf.*
+*Vorschau, gezeichnet aus dem Fensteraufbau und den Farben des Addons (kein Screenshot); das Optionsfenster mit Modulliste und Sprachknopf; Stand 0.2.0, damals noch mit dem Modul Gruppenpunkte.*
 
 ## Was es gibt
 
@@ -21,23 +21,25 @@ als Module eines einzigen Addons.
   `ForgeUI`, `Candy`) werden zu einem Eintrag mit kleinem Menü. Die Suche im Menü findet weiterhin
   jeden Eintrag, Anpinnen geht wie vorher. Die Gruppen lassen sich in den Optionen ändern.
 
-Module in 0.2.0:
+Module in 0.3.0:
 
 | Modul | Früher | Befehl |
 |---|---|---|
 | ItemAdd | NexItemAdd 1.0.0 | `/bia`, `/itemadd` |
-| GroupDots | NexGroupDots 1.3.1 | `/nexdots` |
+
+Die Minimap-Punkte (Modul GroupDots in 0.2.0) sind wieder ein eigenes Addon: [NexDots](../../NexDots/docs/README.de.md).
+NexDots übernimmt deine alten Einstellungen aus NexSuite.
 
 ## Sprache
 
-NexSuite und alle Module (ItemAdd, GroupDots) gibt es auf Deutsch, Englisch und Französisch. Standard
+NexSuite und alle Module (derzeit ItemAdd) gibt es auf Deutsch, Englisch und Französisch. Standard
 ist die Sprache des Spiel-Clients. Es gibt **eine** Spracheinstellung für die ganze Suite:
 
 - der Knopf **Sprache** im Optionsfenster (`/ns`) schaltet durch: Auto → Deutsch → English → Français, oder
 - `/ns lang auto|de|en|fr` im Chat; `/ns lang` ohne Argument zeigt die aktuelle Sprache.
 
 Die Änderung wirkt sofort (Fenster werden neu beschriftet, kein `/reloadui` nötig) und wird mit den
-Konto-Einstellungen gespeichert. Auch die Brücken-Version von NexGroupDots spricht die Sprache der Suite.
+Konto-Einstellungen gespeichert.
 
 ## Was der Client nicht zulässt
 

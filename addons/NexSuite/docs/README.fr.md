@@ -9,7 +9,7 @@ ses outils en modules d'un seul addon.
 
 ![Aperçu de la fenêtre d'options de NexSuite (français)](preview.fr.png)
 
-*Aperçu dessiné à partir de la mise en page et des couleurs de l'addon (pas une capture d'écran) ; la fenêtre d'options avec la liste des modules et le bouton de langue.*
+*Aperçu dessiné à partir de la mise en page et des couleurs de l'addon (pas une capture d'écran) ; la fenêtre d'options avec la liste des modules et le bouton de langue ; version 0.2.0, qui avait encore le module Points de groupe.*
 
 [Plan de migration (en allemand)](MIGRATION.de.md)
 
@@ -25,23 +25,25 @@ ses outils en modules d'un seul addon.
   dans le menu trouve toujours chaque entrée, et l'épinglage fonctionne comme avant. Les groupes
   peuvent être modifiés dans les options.
 
-Modules de la version 0.2.0 :
+Modules de la version 0.3.0 :
 
 | Module | Était | Commande |
 |---|---|---|
 | ItemAdd | NexItemAdd 1.0.0 | `/bia`, `/itemadd` |
-| GroupDots | NexGroupDots 1.3.1 | `/nexdots` |
+
+Les points de la minicarte (module GroupDots en 0.2.0) sont de nouveau un addon séparé : [NexDots](../../NexDots/docs/README.fr.md).
+NexDots reprend vos anciens réglages depuis NexSuite.
 
 ## Langue
 
-NexSuite et tous ses modules (ItemAdd, GroupDots) existent en français, anglais et allemand. Par
+NexSuite et tous ses modules (actuellement ItemAdd) existent en français, anglais et allemand. Par
 défaut, ils suivent la langue du client du jeu. Il y a **un seul** réglage de langue pour toute la suite :
 
 - le bouton **Langue** de la fenêtre d'options (`/ns`) fait défiler Auto → Deutsch → English → Français, ou
 - `/ns lang auto|de|en|fr` dans le chat ; `/ns lang` sans argument affiche la langue actuelle.
 
 Le changement est immédiat (les fenêtres sont réétiquetées, pas besoin de `/reloadui`) et enregistré
-avec les réglages du compte. La version passerelle de NexGroupDots parle elle aussi la langue de la suite.
+avec les réglages du compte.
 
 ## Ce que le client n'autorise pas
 
