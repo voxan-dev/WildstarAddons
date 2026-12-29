@@ -7,7 +7,7 @@ require "GameLib"
 -- shield and absorb parts as colored chips.
 
 local SCT = {}
-local VERSION = "1.6.0"
+local VERSION = "1.6.1"
 local AREAS = 3
 
 local translations = {
@@ -152,27 +152,35 @@ local function generalDefaults()
     }
 end
 
--- Font choice 5 "Comic": the client loads no own fonts, so the digits are sprites (Digits.xml,
--- tools/make_digits.py): character = {sprite name, width at GLYPH_HEIGHT}.
-local COMIC, GLYPH_HEIGHT = 5, 64
-local GLYPHS = {["0"] = {"d0", 38}, ["1"] = {"d1", 31}, ["2"] = {"d2", 39}, ["3"] = {"d3", 38}, ["4"] = {"d4", 37},
-    ["5"] = {"d5", 37}, ["6"] = {"d6", 38}, ["7"] = {"d7", 34}, ["8"] = {"d8", 41}, ["9"] = {"d9", 39},
-    ["-"] = {"minus", 31}, ["+"] = {"plus", 29}, ["."] = {"dot", 21}, [","] = {"comma", 22},
-    ["k"] = {"k", 42}, ["M"] = {"m", 49}}
+-- Font choice 5 "Comic": the client loads no own fonts, so every character is a sprite
+-- (Glyphs.xml and the widths in Glyphs.lua, both made by tools/make_glyphs.py).
+local COMIC = 5
 
--- The glyphs of a number at height h, with their left edges, or nil if one is missing.
+-- The characters of a text at line height h, with their left edges, and the text's width.
+-- Nil if a character has no sprite (other alphabets), then the client font draws the text.
 local function layoutGlyphs(text, h)
-    local list, x = {}, 0
-    for char in text:gmatch(".") do
-        local g = GLYPHS[char]
-        if not g then return nil end
-        local width = math.floor(g[2] * h / GLYPH_HEIGHT + 0.5)
-        list[#list + 1] = {g[1], x, width}
-        -- Neighbours share their outlines, so they sit a little closer than their sprites.
-        x = x + width - math.floor(6 * h / GLYPH_HEIGHT + 0.5)
+    local set = NexSCT_Glyphs
+    local scale = h / set.line
+    local overlap = math.floor(6 * scale + 0.5) -- neighbours share their outlines
+    local list, x, right = {}, 0, 0
+    for char in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        if char == " " then
+            x = x + math.floor(set.space * scale + 0.5)
+        else
+            local b1, b2, b3, b4 = char:byte(1, -1)
+            local code = b1
+            if b4 then code = nil
+            elseif b3 then code = (b1 - 224) * 4096 + (b2 - 128) * 64 + (b3 - 128)
+            elseif b2 then code = (b1 - 192) * 64 + (b2 - 128) end
+            local width = code and set.widths[code]
+            if not width then return nil end
+            width = math.floor(width * scale + 0.5)
+            list[#list + 1] = {string.format("u%04x", code), x, width}
+            right = x + width
+            x = x + width - overlap
+        end
     end
-    local last = list[#list]
-    return list, last and last[2] + last[3] or 0
+    return list, right
 end
 
 local function fontName(c, size)
@@ -245,8 +253,8 @@ function SCT:OnLoad()
     end
     self:ApplyLanguage()
     self.side, self.page = 1, 1
-    Apollo.LoadSprites("Digits.xml", "NexSCTDigits")
-    self.glyphs = {} -- entry window -> its digit windows, reused with the window
+    Apollo.LoadSprites("Glyphs.xml", "NexSCTGlyphs")
+    self.glyphs = {} -- entry window -> its glyph windows per text, reused with the window
     self.doc = XmlDoc.CreateFromFile("NexSCT.xml")
     self.doc:RegisterCallback("OnReady", self)
 end
@@ -816,17 +824,32 @@ function SCT:Render(i, entry, level)
 
     local cFont, cHeight = chipFont(c)
     cHeight = math.min(cHeight, h - 4)
+    -- Names and words are a bit smaller than the numbers, as with the client fonts.
+    local comic = c.font == COMIC
+    local textSize = hit.amount and h or math.floor(h * 0.8)
+    local nameSize = math.floor(lineHeight(c) * 0.75)
+    local function measure(fontUsed, str, size)
+        if comic then
+            local glyphs, width = layoutGlyphs(str, size)
+            if glyphs then return width, glyphs end
+        end
+        return Apollo.GetTextWidth(fontUsed, str)
+    end
     local rail = hit.crit and 8 or 0
     local pad = icon and lineHeight(c) or 0
-    local glyphs, glyphWidth
-    if c.font == COMIC and hit.amount then glyphs, glyphWidth = layoutGlyphs(text, h) end
-    local textWidth = (glyphWidth or Apollo.GetTextWidth(font, text)) + 2
+    local textWidth, glyphs = measure(font, text, textSize)
+    textWidth = textWidth + 2
     local need = rail * 2 + pad + textWidth
     for n = 1, math.min(#chips, 3) do
-        chips[n].width = Apollo.GetTextWidth(cFont, chips[n][1]) + 10
+        local chipWidth, chipGlyphs = measure(cFont, chips[n][1], cHeight)
+        chips[n].width, chips[n].glyphs = chipWidth + 10, chipGlyphs
         need = need + 4 + chips[n].width
     end
-    if name then need = need + 10 + Apollo.GetTextWidth(baseFont, name) end
+    local nameWidth, nameGlyphs
+    if name then
+        nameWidth, nameGlyphs = measure(baseFont, name, nameSize)
+        need = need + 10 + nameWidth
+    end
     local width = math.min(c.width, need + 6)
 
     local flash, left, right = wnd:FindChild("Flash"), wnd:FindChild("RailL"), wnd:FindChild("RailR")
@@ -852,8 +875,7 @@ function SCT:Render(i, entry, level)
     label:SetAnchorOffsets(x, 0, math.min(width - rail, x + textWidth), h)
     label:SetFont(font)
     label:SetTextColor(tint(color))
-    label:SetText(glyphs and "" or text)
-    self:DrawGlyphs(wnd, label, glyphs or {}, h, color)
+    self:Write(wnd, "Text", label, text, glyphs, textSize, h, color, math.min(width - rail - x, textWidth))
     x = x + textWidth
     for n = 1, 3 do
         local chip, box = chips[n], wnd:FindChild("Chip" .. n)
@@ -865,7 +887,8 @@ function SCT:Render(i, entry, level)
             box:SetBGColor(withAlpha(chip[3], chip[2]))
             local caption = box:FindChild("Caption")
             caption:SetFont(cFont)
-            caption:SetText(chip[1])
+            self:Write(wnd, "Chip" .. n, caption, chip[1], chip.glyphs, cHeight, cHeight, "FFFFFF",
+                math.min(width - rail - x - 4, chip.width), 5)
             x = x + 4 + chip.width
         end
     end
@@ -875,24 +898,35 @@ function SCT:Render(i, entry, level)
         title:SetAnchorOffsets(x + 10, 0, math.max(x + 10, width - rail), h)
         title:SetFont(baseFont)
         title:SetTextColor(tint(color))
-        title:SetText(name)
     end
+    self:Write(wnd, "Name", title, name or "", nameGlyphs, nameSize, h, color, width - rail - x - 10)
     entry.width, entry.h, entry.color = width, h, color
 end
 
-function SCT:DrawGlyphs(wnd, label, glyphs, h, color)
-    local used = self.glyphs[wnd] or {}
-    self.glyphs[wnd] = used
+-- Puts a text into a label: as sprites if there are glyphs, else in the label's font.
+-- size is the glyphs' line height, inside the label's height, left the margin, room the width.
+function SCT:Write(wnd, slot, label, text, glyphs, size, height, color, room, left)
+    label:SetText(glyphs and "" or text)
+    glyphs = glyphs or {}
+    self.glyphs[wnd] = self.glyphs[wnd] or {}
+    local used = self.glyphs[wnd][slot] or {}
+    self.glyphs[wnd][slot] = used
+    local scale = size / NexSCT_Glyphs.line
+    local top = math.floor((height - size) / 2) - math.floor(NexSCT_Glyphs.above * scale + 0.5)
+    local bottom = top + math.floor(NexSCT_Glyphs.height * scale + 0.5)
+    left = left or 0
     for n = 1, math.max(#glyphs, #used) do
         local g, box = glyphs[n], used[n]
+        -- What would stick out of the line is left away.
+        if g and g[2] + g[3] > room + 2 then g = nil end
         if g then
             if not box then
                 box = Apollo.LoadForm(self.doc, "Glyph", label, self)
                 used[n] = box
             end
-            box:SetSprite("NexSCTDigits:" .. g[1])
+            box:SetSprite("NexSCTGlyphs:" .. g[1])
             box:SetBGColor(tint(color))
-            box:SetAnchorOffsets(g[2], 0, g[2] + g[3], h)
+            box:SetAnchorOffsets(left + g[2], top, left + g[2] + g[3], bottom)
         end
         if box then box:Show(g ~= nil) end
     end

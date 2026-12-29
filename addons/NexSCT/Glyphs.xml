@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Sprites>
+    <Sprite Name="u0021" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0021.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="31" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0022" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0022.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0023" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0023.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="47" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0024" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0024.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0025" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0025.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="54" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0026" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0026.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="42" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0027" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0027.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="28" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0028" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0028.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0029" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0029.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u002a" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u002a.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u002b" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u002b.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="29" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u002c" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u002c.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="22" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u002d" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u002d.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="31" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u002e" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u002e.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="21" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u002f" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u002f.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="46" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0030" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0030.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0031" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0031.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="31" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0032" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0032.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="39" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0033" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0033.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0034" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0034.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0035" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0035.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0036" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0036.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0037" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0037.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0038" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0038.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="41" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0039" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0039.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="39" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u003a" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u003a.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="23" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u003b" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u003b.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="25" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u003c" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u003c.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="30" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u003d" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u003d.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="29" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u003e" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u003e.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="28" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u003f" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u003f.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0040" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0040.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="66" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0041" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0041.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0042" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0042.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0043" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0043.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0044" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0044.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0045" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0045.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0046" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0046.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0047" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0047.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0048" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0048.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="39" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0049" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0049.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="26" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u004a" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u004a.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="33" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u004b" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u004b.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="42" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u004c" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u004c.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="26" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u004d" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u004d.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="49" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u004e" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u004e.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u004f" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u004f.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0050" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0050.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0051" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0051.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0052" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0052.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0053" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0053.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0054" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0054.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0055" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0055.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0056" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0056.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0057" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0057.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="49" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0058" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0058.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="41" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0059" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0059.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u005a" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u005a.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u005b" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u005b.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u005c" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u005c.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u005d" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u005d.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="33" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u005e" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u005e.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u005f" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u005f.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="33" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0060" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0060.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="28" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0061" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0061.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0062" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0062.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0063" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0063.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0064" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0064.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0065" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0065.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0066" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0066.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0067" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0067.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0068" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0068.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="39" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0069" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0069.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="24" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u006a" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u006a.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="33" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u006b" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u006b.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="42" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u006c" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u006c.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="26" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u006d" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u006d.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="49" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u006e" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u006e.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u006f" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u006f.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0070" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0070.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0071" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0071.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0072" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0072.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0073" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0073.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0074" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0074.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0075" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0075.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0076" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0076.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0077" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0077.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="49" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0078" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0078.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="41" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0079" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0079.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u007a" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u007a.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u007b" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u007b.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="29" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u007c" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u007c.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="26" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u007d" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u007d.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="28" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u007e" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u007e.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="35" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c0" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c0.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c1" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c1.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c2" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c2.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c4" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c4.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c7" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c7.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c8" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c8.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00c9" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00c9.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ca" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ca.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00cb" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00cb.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00cd" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00cd.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="32" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ce" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ce.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="32" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00cf" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00cf.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00d1" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00d1.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="44" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00d3" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00d3.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="42" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00d4" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00d4.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="41" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00d6" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00d6.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="45" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00da" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00da.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00d9" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00d9.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00db" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00db.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00dc" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00dc.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="42" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e0" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e0.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e1" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e1.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="36" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e2" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e2.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e4" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e4.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e7" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e7.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e8" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e8.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00e9" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00e9.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ea" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ea.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="34" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00eb" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00eb.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="37" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ed" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ed.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="28" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ee" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ee.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="30" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ef" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ef.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="33" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00f1" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00f1.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="44" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00f3" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00f3.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00f4" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00f4.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="40" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00f6" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00f6.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="43" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00fa" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00fa.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00f9" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00f9.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00fb" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00fb.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00fc" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00fc.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="41" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00ff" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00ff.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00df" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00df.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0152" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0152.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="46" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u0153" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u0153.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="46" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u00d7" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u00d7.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="38" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+    <Sprite Name="u2019" Cycle="1">
+        <Frame Texture="NexSCT\Glyphs\u2019.tga" x0="0" x1="0" x2="0" x3="0" x4="0" x5="28" y0="0" y1="0" y2="0" y3="0" y4="0" y5="82" Stretchy="1" HotspotX="0" HotspotY="0" Duration="1.000" StartColor="white" EndColor="white"/>
+    </Sprite>
+</Sprites>

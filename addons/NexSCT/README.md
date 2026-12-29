@@ -1,4 +1,4 @@
-# NexSCT 1.6.0
+# NexSCT 1.6.1
 
 **English** · [Deutsch](docs/README.de.md) · [Français](docs/README.fr.md)
 
@@ -21,9 +21,9 @@ Scrolling combat text in the style of MikScrollingBattleText (MSBT), with a Wild
 
 Every area has its own size, animation, direction, alignment, duration, font and colors.
 
-## Comic digits
+## Comic font
 
-On the **Text** page, the font choice **Comic** draws damage and healing numbers in a rounded comic style (Bangers). WildStar cannot load own fonts, so the digits are images in the folder `Digits`. Ability names, chips and alerts keep the client font. The font is licensed under the SIL Open Font License (`Digits/OFL.txt`).
+On the **Text** page, the font choice **Comic** draws numbers, ability names, chips and alerts in a rounded comic style (Bangers). WildStar cannot load own fonts, so every character is an image in the folder `Glyphs`. Names with characters outside the Latin alphabet keep the client font. The font is licensed under the SIL Open Font License (`Glyphs/OFL.txt`).
 
 ## Animations
 

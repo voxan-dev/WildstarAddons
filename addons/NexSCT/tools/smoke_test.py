@@ -318,26 +318,39 @@ for anim = 1, 5 do
 end
 CHECK(not TIMER.on, "timer stops when idle")
 
--- 10b Comic digits: sprites instead of text, tinted, pooled windows hide spare glyphs
-CHECK(SPRITES == "NexSCTDigits:Digits.xml", "digit sprites loaded")
-c2.anim, c2.align, c2.font = 1, 2, 5
-local function shownGlyphs(en)
-  local names = {}
-  for _, box in ipairs(A.glyphs[en.wnd] or {}) do if box.shown then names[#names + 1] = box.sprite:sub(14) end end
-  return table.concat(names, " ")
+-- 10b Comic font: sprites instead of text, tinted, pooled windows hide spare glyphs
+CHECK(SPRITES == "NexSCTGlyphs:Glyphs.xml", "glyph sprites loaded")
+c2.anim, c2.align, c2.font, c2.width = 1, 2, 5, 600
+local function shown(en, slot)
+  local word = ""
+  for _, box in ipairs((A.glyphs[en.wnd] or {})[slot or "Text"] or {}) do
+    if box.shown then
+      local code = tonumber(box.sprite:match("NexSCTGlyphs:u(%x+)"), 16)
+      word = word .. (code < 128 and string.char(code) or string.char(192 + math.floor(code / 64), 128 + code % 64))
+    end
+  end
+  return word
 end
-FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 1248 })
-CHECK(shownGlyphs(newest(2)) == "d1 d2 d4 d8" and txt(newest(2)) == "", "comic digits (got " .. shownGlyphs(newest(2)) .. ")")
-CHECK(A.glyphs[newest(2).wnd][1].bg == hex(c2.damage), "glyphs tinted")
+FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 1248, nShield = 300, splCallingSpell = SPELL })
+local g = newest(2)
+CHECK(shown(g) == "1548" and txt(g) == "", "comic digits (got " .. shown(g) .. ")")
+CHECK(shown(g, "Name") == "MindStab" and g.wnd:FindChild("Name").text == "", "comic ability name (got " .. shown(g, "Name") .. ")")
+CHECK(shown(g, "Chip1") == "300", "comic chip")
+CHECK(A.glyphs[g.wnd].Text[1].bg == hex(c2.damage), "glyphs tinted")
 later(10)
 FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 7 })
-CHECK(shownGlyphs(newest(2)) == "d7", "reused window shows only the new digits")
+CHECK(shown(newest(2)) == "7" and shown(newest(2), "Name") == "" and not newest(2).wnd:FindChild("Chip1").shown, "reused window shows only the new text")
+later(10)
 FIRE("CombatLogDeflect", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 0 })
-CHECK(txt(newest(2)) ~= "" and shownGlyphs(newest(2)) == "", "words keep the client font")
+CHECK(shown(newest(2)) == "Abgelenkt", "comic words (got " .. shown(newest(2)) .. ")")
+A:Add(2, { kind = "note", text = "Todesstoß Жук", color = "FFFFFF" })
+CHECK(txt(newest(2)) == "Todesstoß Жук" and shown(newest(2)) == "", "unknown characters keep the client font")
+A:Add(2, { kind = "note", text = "Todesstoß", color = "FFFFFF" })
+CHECK(shown(newest(2)) == "Todesstoß", "umlauts and sharp s (got " .. shown(newest(2)) .. ")")
 later(10)
-c2.font = 2
+c2.font, c2.width = 2, 340
 FIRE("CombatLogDamage", { unitCaster = PLAYER, unitTarget = MOB, eCombatResult = 2, nDamageAmount = 7 })
-CHECK(txt(newest(2)) == "7" and shownGlyphs(newest(2)) == "", "switched back to the client font")
+CHECK(txt(newest(2)) == "7" and shown(newest(2)) == "", "switched back to the client font")
 later(10)
 
 -- 11 options window: tabs, rows per page, general settings, saving
@@ -425,6 +438,8 @@ print(string.format("%d checks, %d errors", CHECKS, ERRORS))
 '''
 
 lua.execute(MOCK)
+with open(os.path.join(root, 'Glyphs.lua'), encoding='utf-8') as f:
+    lua.execute(f.read())
 with open(os.path.join(root, 'NexSCT.lua'), encoding='utf-8') as f:
     lua.execute(f.read())
 lua.execute(PLAY)
