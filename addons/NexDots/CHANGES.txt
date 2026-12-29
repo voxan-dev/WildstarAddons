@@ -1,3 +1,15 @@
+3.0.1 (2026-12-29)
+- Freunde in der Gruppe waren unsichtbar: Pro Spieler wird jetzt genau ein Symbol gezeichnet (Gruppe vor Freund, Gegner vor Freund).
+
+3.0.0 (2026-12-29)
+- Umbenannt: NexGroupDots heisst jetzt NexDots und ist wieder ein eigenes Addon (NexSuite nicht mehr noetig). Einstellungen aus NexSuite werden uebernommen.
+- Freunde und Account-Freunde ausserhalb der Gruppe sind jetzt auch Punkte in Klassenfarbe (vorher Carbines Freunde-Icon).
+- Freunde in der Gruppe: das Freunde-Icon liegt nicht mehr ueber dem Punkt.
+- PvP: gegnerische Spieler als Rauten in Klassenfarbe, sofern die Minimap sie zeigt.
+- Freunde und Gegner einzeln abschaltbar (Fenster oder /nexdots friends, /nexdots enemies).
+- CandyUI-Minimap wird erkannt (Addon-Name war falsch geschrieben).
+- Eigene Sprachwahl (/nexdots lang, Knopf im Fenster). Diagnose: /nexdots target.
+
 2.0.0 (2026-12-16)
 - In NexSuite aufgegangen (Modul "Gruppenpunkte", /nexdots wie bisher). Diese Version zeichnet nichts mehr,
   sondern reicht nur die gespeicherten Einstellungen an NexSuite weiter. Danach kann der Ordner geloescht werden.

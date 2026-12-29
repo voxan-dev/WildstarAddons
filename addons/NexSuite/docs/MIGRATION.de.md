@@ -21,8 +21,8 @@ Deshalb: Eigene Addons werden Module **einer** toc (Lösung 1). Für fremde Suit
 | NexMeter | Suite | Zwei Fenster und Timer in `OnEnable` anlegen. Charakter-Speicher (Fensterlage) bleibt gleich. `/bm`. |
 | NexCombatLog | Suite | Konto-Speicher (Log). `/bcl`. Größe der Speicherdaten prüfen (alles landet in einer Datei der Suite). |
 | NexOptions | Suite | Liest nur Carbine-Addons aus (`GetAddon("Interface")`, `"Nameplates"`), keine Haken. `/bo`. |
-| NexGroupDots | Suite | Hängt sich an die Minikarte. `OnDisable` muss das wieder lösen, sonst bleiben Punkte stehen. |
-| NexWho, NexVendorSearch | Suite | Wie NexGroupDots: was am Händlerfenster hängt, in `OnDisable` abbauen. |
+| NexDots (früher NexGroupDots) | einzeln | War in 0.2.0 Modul `GroupDots`, seit 0.3.0 wieder eigenständig. |
+| NexWho, NexVendorSearch | Suite | Was am Händlerfenster hängt, in `OnDisable` abbauen. |
 | NexLogger | **vorerst einzeln** | Datacube (`#/logs`) liest die Speicherdatei des Addons. In der Suite heißt sie `NexSuite_0_Acct.xml` und enthält auch die Daten der anderen Module. Erst den Parser in `web/src/lib/wslog.js` so anpassen, dass er nur Zeilen unter `tModules.Logger` nimmt, dann umziehen. |
 | NexCatalog | einzeln | GPL-3.0 (Grundlage von Zhevron), die Suite ist MIT. Dazu 5 MB Bilder. |
 | NexLFG, EldanArchive | einzeln | Eigene Repos bzw. große Datenmengen; eigenständige Funktionen. |
@@ -36,7 +36,7 @@ Vorlage: `docs/ModuleTemplate.lua`, echtes Beispiel: `Modules/ItemAdd.lua` (Kopf
 1. Lua nach `Modules/<Name>.lua`, XML nach `Modules/<Name>.xml`, beides in `toc.xml` eintragen.
 2. Klasse und `Apollo.RegisterAddon` ersetzen durch `local M = NexSuite:NewModule("<Name>", { ... })`.
 3. Alles aus `OnLoad`/`OnDocLoaded`, was Events, Timer oder Fenster anlegt, nach `M:OnEnable()`. Dabei die Hilfen nehmen: `self:RegisterEvent`, `self:CreateTimer`, `self:LoadForm`. Die räumt der Kern beim Ausschalten ab.
-4. Haken in fremde Addons (wie bei NexGroupDots) in `OnEnable` setzen und in `OnDisable` lösen.
+4. Haken in fremde Addons in `OnEnable` setzen und in `OnDisable` lösen.
 5. Slash-Befehle in `arSlash`, Menüeintrag in `tMenu`.
 6. `strLegacyAddon = "<alter toc-Name>"` setzen: Solange das alte Addon noch installiert ist, bleibt das Modul aus und der Chat sagt, was zu tun ist. So laufen nie zwei Meter gleichzeitig.
 7. Formularnamen eindeutig machen (alle Module teilen sich nichts, aber gleiche Namen erschweren die Fehlersuche).
