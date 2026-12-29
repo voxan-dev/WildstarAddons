@@ -1,3 +1,6 @@
+3.0.1 (2026-12-29)
+- Freunde in der Gruppe waren unsichtbar: Pro Spieler wird jetzt genau ein Symbol gezeichnet (Gruppe vor Freund, Gegner vor Freund).
+
 3.0.0 (2026-12-29)
 - Umbenannt: NexGroupDots heisst jetzt NexDots und ist wieder ein eigenes Addon (NexSuite nicht mehr noetig). Einstellungen aus NexSuite werden uebernommen.
 - Freunde und Account-Freunde ausserhalb der Gruppe sind jetzt auch Punkte in Klassenfarbe (vorher Carbines Freunde-Icon).

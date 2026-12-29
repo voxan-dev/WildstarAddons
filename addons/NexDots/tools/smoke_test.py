@@ -79,7 +79,7 @@ PLAYER = UNIT{ class = 1 }
 UNITS, OBJECTS = {}, {}
 WNDMAP = {
   RemoveUnit = function(_, u) UNITS[u:GetId()] = nil end,
-  AddUnit = function(_, u, eType, tInfo, tOpt) local id = u:GetId(); UNITS[id] = UNITS[id] or {}; table.insert(UNITS[id], { icon = tInfo.strIcon, info = tInfo, opt = tOpt }); return id end,
+  AddUnit = function(_, u, eType, tInfo, tOpt) local id = u:GetId(); UNITS[id] = UNITS[id] or {}; table.insert(UNITS[id], { icon = tInfo.strIcon, info = tInfo, opt = tOpt, eType = eType }); return id end,
   RemoveObject = function(_, i) OBJECTS[i] = nil end,
   AddObject = function(_, eType, loc, name, tInfo, tOpt) OBJECTS[#OBJECTS + 1] = { icon = tInfo.strIcon, info = tInfo, opt = tOpt }; return #OBJECTS end,
 }
@@ -139,7 +139,7 @@ mm:HandleUnitCreated(uAcc)
 CHECK(ICONS(uAcc) == "NexDots:Dot", "account friend: dot")
 local uBoth = UNIT{ class = 5, group = true, friend = true, markers = { "GroupMember", "Friend" } }
 mm:HandleUnitCreated(uBoth)
-CHECK(ICONS(uBoth) == "NexDots:Dot|NexDots:Dot", "friend inside the group: no friend icon on top")
+CHECK(ICONS(uBoth) == "NexDots:Dot" and LAST(uBoth).eType == 101, "friend inside the group: exactly one dot, the group marker")
 
 -- raid: 40 members, in range and out of range
 GROUP = { { class = 1, unit = PLAYER } }
@@ -165,7 +165,7 @@ mm:HandleUnitCreated(uEnemy)
 CHECK(ICONS(uEnemy) == "NexDots:Diamond", "enemy player: diamond")
 local uDuel = UNIT{ class = 2, hostile = true, friend = true, markers = { "Friend", "Hostile" } }
 mm:HandleUnitCreated(uDuel)
-CHECK(ICONS(uDuel) == "NexDots:Diamond|NexDots:Diamond", "hostile friend: diamond, not a dot")
+CHECK(ICONS(uDuel) == "NexDots:Diamond", "hostile friend: one diamond, not a dot")
 local uMob = UNIT{ type = "NonPlayer", class = 0, hostile = true, markers = { "Hostile" } }
 mm:HandleUnitCreated(uMob)
 CHECK(ICONS(uMob) == "hostiledot", "hostile NPC keeps its red dot")
@@ -188,7 +188,7 @@ mm:HandleUnitCreated(uFriend)
 -- switches redraw at once
 SLASH.nexdots("friends")
 CHECK(ICONS(uFriend) == "friendicon", "/nexdots friends off: stock icon")
-CHECK(ICONS(uBoth) == "NexDots:Dot|NexDots:Dot", "... group friend stays a dot")
+CHECK(ICONS(uBoth) == "NexDots:Dot", "... group friend stays a dot")
 SLASH.nexdots("friends"); SLASH.nexdots("enemies")
 CHECK(ICONS(uFriend) == "NexDots:Dot" and ICONS(uEnemy) == "hostiledot", "/nexdots enemies off: stock marker")
 SLASH.nexdots("enemies"); SLASH.nexdots("off")

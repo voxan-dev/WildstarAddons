@@ -275,12 +275,16 @@ function NexDots:GetHex(eClassId)
 end
 
 -- Which markers of this unit become a class symbol? Returns { [marker name] = sprite }, class;
+-- false instead of a sprite leaves that marker out, so every player gets exactly one symbol.
 -- nil when the unit keeps its normal icons.
 function NexDots:GetSprites(unit)
 	if unit == nil or not unit:IsValid() then return nil end
+	local tHas = {}
+	for _, strMarker in pairs(unit:GetMiniMapMarkers() or {}) do tHas[strMarker] = true end
 	if unit:IsInYourGroup() then
-		-- A friend inside the group carries both markers, and the friend icon would cover the dot.
-		return { GroupMember = kstrDotSprite, Friend = kstrDotSprite }, unit:GetClassId()
+		-- A friend inside the group carries both markers. Drawing our sprite for both makes the
+		-- client show nothing at all (seen in game), so only the group marker is drawn.
+		return { GroupMember = kstrDotSprite, Friend = not tHas.GroupMember and kstrDotSprite }, unit:GetClassId()
 	end
 	if unit:GetType() ~= "Player" then return nil end
 
@@ -293,6 +297,7 @@ function NexDots:GetSprites(unit)
 	end
 	if self.tSettings.bFriends and (unit:IsFriend() or unit:IsAccountFriend()) then
 		tSprites.Friend = bHostile and kstrEnemySprite or kstrDotSprite
+		if tSprites.Hostile and tHas.Hostile then tSprites.Friend = false end
 	end
 	if next(tSprites) == nil then return nil end
 	return tSprites, unit:GetClassId()
@@ -319,7 +324,10 @@ function NexDots:WithSprites(tSprites, eClassId, fn, ...)
 	local tOld = {}
 	for strMarker, strSprite in pairs(tSprites) do
 		local tMarker = tMarkers[strMarker]
-		if type(tMarker) == "table" then
+		if type(tMarker) == "table" and not strSprite then
+			tOld[strMarker] = tMarker
+			tMarkers[strMarker] = nil    -- the minimap skips markers it does not know
+		elseif type(tMarker) == "table" then
 			local tCopy = {}
 			for k, v in pairs(tMarker) do tCopy[k] = v end
 			tCopy.strIcon = strSprite
