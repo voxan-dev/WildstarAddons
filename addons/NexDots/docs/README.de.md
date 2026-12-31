@@ -49,9 +49,11 @@ Den Ordner `NexDots` nach `%APPDATA%\NCSOFT\WildStar\Addons\` kopieren.
 
 ## Wie es funktioniert
 
-Das Addon ersetzt die Minimap nicht. Es hängt sich an zwei Funktionen des Minimap-Addons (`DrawGroupMember` und `HandleUnitCreated`) und tauscht nur für den Moment des Zeichnens die Icons der Marker `GroupMember`, `Friend` und `Hostile`. Tooltips, Namen, Filter und Randpfeile bleiben original. Feindliche NPCs behalten ihre roten Punkte, Rivalen ihr Icon. Läuft mit Carbines Minimap, ForgeUI und CandyUI (CandyUI zeigt Gruppenmitglieder nur in Sichtweite).
+Das Addon ersetzt die Minimap nicht. Es hängt sich an zwei Funktionen des Minimap-Addons (`DrawGroupMember` und `HandleUnitCreated`) und tauscht nur für den Moment des Zeichnens die Icons der Marker `GroupMember`, `Friend` und `Hostile`. Tooltips, Namen, Filter und Randpfeile bleiben original. Feindliche NPCs behalten ihre roten Punkte, Rivalen ihr Icon. Läuft mit Carbines Minimap, ForgeUI, CandyUI (zeigt Gruppenmitglieder nur in Sichtweite) und GuardMiniMap.
 
-`python3 tools/smoke_test.py` prüft das Addon ohne Spiel gegen den Zeichen-Code von ForgeUI und CandyUI.
+**GuardMiniMap:** wird von selbst erkannt. Ist dort die Option für gegnerische Spieler an, werden angreifbare Spieler zu Rauten in Klassenfarbe; neutrale Spieler behalten das gelbe Symbol. GuardMiniMap zeichnet Gruppenmitglieder in Sichtweite doppelt; mit NexDots ist es ein Punkt pro Spieler.
+
+`python3 tools/smoke_test.py` prüft das Addon ohne Spiel gegen den Zeichen-Code von ForgeUI und CandyUI. GuardMiniMap liegt nicht in diesem Repository; mit dem Pfad zu seiner `GuardMiniMap.lua` als Zusatz wird auch dagegen geprüft.
 
 ## Sprache
 

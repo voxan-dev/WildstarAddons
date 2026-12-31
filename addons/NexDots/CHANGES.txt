@@ -1,3 +1,8 @@
+3.1.0 (2026-12-31)
+- Laeuft jetzt mit GuardMiniMap (getestet gegen den Code von Version 1.34): wird von selbst erkannt.
+- GuardMiniMap-Option "gegnerische Spieler": angreifbare Gegner werden Rauten in Klassenfarbe, neutrale Spieler behalten das gelbe Symbol.
+- GuardMiniMap zeichnet Gruppenmitglieder in Sichtweite doppelt; mit NexDots bleibt ein Punkt pro Spieler, der Randpfeil bleibt.
+
 3.0.1 (2026-12-29)
 - Freunde in der Gruppe waren unsichtbar: Pro Spieler wird jetzt genau ein Symbol gezeichnet (Gruppe vor Freund, Gegner vor Freund).
 

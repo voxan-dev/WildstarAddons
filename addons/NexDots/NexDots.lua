@@ -9,6 +9,7 @@
 -- It does not replace the minimap. It wraps two methods of the minimap addon (DrawGroupMember
 -- and HandleUnitCreated): while they run, the marker entries GroupMember, Friend and Hostile
 -- are swapped for copies with our sprite and the class color; right after they are put back.
+-- GuardMiniMap has two more player markers (FlaggedPC, UnflaggedPC), they are handled the same way.
 -- Only existing markers are recolored. The addon never adds a player the minimap would not show.
 -----------------------------------------------------------------------------------------------
 
@@ -22,6 +23,7 @@ local NexDots = {}
 
 local kstrDotSprite = "NexDots:Dot"
 local kstrEnemySprite = "NexDots:Diamond"
+local kstrNoSprite = "" -- draws no symbol, but keeps the arrow at the edge of the map
 
 -- Default class colors as RRGGBB. Red, yellow and green are avoided on purpose: the minimap
 -- already uses them for hostile, neutral and friendly NPCs. In game: /nexdots color <class> <RRGGBB>
@@ -131,7 +133,7 @@ end
 
 -- Minimaps that can stand in for Carbine's. The first loaded one with the expected methods wins;
 -- a name that does not exist is skipped. /nexdots minimap <AddonName> adds your own.
-local kastrMiniMapNames = { "MiniMap", "ForgeUI_MiniMap", "ForgeUI_Minimap", "CandyUI_Minimap", "CandyUI_MiniMap", "SimpleMiniMap" }
+local kastrMiniMapNames = { "MiniMap", "ForgeUI_MiniMap", "ForgeUI_Minimap", "CandyUI_Minimap", "CandyUI_MiniMap", "SimpleMiniMap", "GuardMiniMap" }
 local knMaxHookTries = 10
 local knHookRetrySeconds = 3.0
 
@@ -282,9 +284,11 @@ function NexDots:GetSprites(unit)
 	local tHas = {}
 	for _, strMarker in pairs(unit:GetMiniMapMarkers() or {}) do tHas[strMarker] = true end
 	if unit:IsInYourGroup() then
-		-- A friend inside the group carries both markers. Drawing our sprite for both makes the
-		-- client show nothing at all (seen in game), so only the group marker is drawn.
-		return { GroupMember = kstrDotSprite, Friend = not tHas.GroupMember and kstrDotSprite }, unit:GetClassId()
+		-- A friend inside the group carries both markers; one symbol per player is enough.
+		return {
+			GroupMember = kstrDotSprite, Friend = not tHas.GroupMember and kstrDotSprite,
+			FlaggedPC = kstrDotSprite, UnflaggedPC = kstrDotSprite,
+		}, unit:GetClassId()
 	end
 	if unit:GetType() ~= "Player" then return nil end
 
@@ -299,6 +303,10 @@ function NexDots:GetSprites(unit)
 		tSprites.Friend = bHostile and kstrEnemySprite or kstrDotSprite
 		if tSprites.Hostile and tHas.Hostile then tSprites.Friend = false end
 	end
+	-- GuardMiniMap, option "enemy players": draws one of these two instead of all other markers.
+	-- Neutral players (not attackable) keep its yellow icon unless they are friends.
+	tSprites.FlaggedPC = tSprites.Hostile or tSprites.Friend or nil
+	tSprites.UnflaggedPC = tSprites.FlaggedPC
 	if next(tSprites) == nil then return nil end
 	return tSprites, unit:GetClassId()
 end
@@ -331,7 +339,7 @@ function NexDots:WithSprites(tSprites, eClassId, fn, ...)
 			local tCopy = {}
 			for k, v in pairs(tMarker) do tCopy[k] = v end
 			tCopy.strIcon = strSprite
-			tCopy.crObject = crClass
+			tCopy.crObject = strSprite == kstrNoSprite and CColor.new(1, 1, 1, 0) or crClass
 			tCopy.crEdge = crClass       -- the arrow at the edge of the map takes the color too
 			tCopy.bAboveOverlay = true   -- draw above quest areas and other overlays
 			SetSize(tCopy)
@@ -365,6 +373,16 @@ function NexDots:WithSprites(tSprites, eClassId, fn, ...)
 	return unpack(tResult, 2)
 end
 
+-- Does the minimap already show this group member as a unit in range?
+function NexDots:IsDrawnAsUnit(nIndex)
+	local unit = GroupLib.GetUnitForGroupMember(nIndex)
+	if unit == nil or not unit:IsValid() or not unit:IsVisibleOnCurrentZoneMinimap() then return false end
+	for _, strMarker in pairs(unit:GetMiniMapMarkers() or {}) do
+		if strMarker == "GroupMember" then return true end
+	end
+	return false
+end
+
 function NexDots:InstallHooks()
 	local mm = self.addonMiniMap
 	local addon = self
@@ -374,9 +392,27 @@ function NexDots:InstallHooks()
 	if type(fnDrawGroupMember) == "function" then
 		mm.DrawGroupMember = function(tSelf, tMember, ...)
 			local tInfo = tMember ~= nil and tMember.nIndex ~= nil and GroupLib.GetGroupMember(tMember.nIndex) or nil
-			return addon:WithSprites({ GroupMember = kstrDotSprite }, tInfo and tInfo.eClassId, fnDrawGroupMember, tSelf, tMember, ...)
+			local strSprite = kstrDotSprite
+			if addon.bDrawingAll and tInfo then
+				local ok, bInRange = pcall(addon.IsDrawnAsUnit, addon, tMember.nIndex)
+				if ok and bInRange then strSprite = kstrNoSprite end
+			end
+			return addon:WithSprites({ GroupMember = strSprite }, tInfo and tInfo.eClassId, fnDrawGroupMember, tSelf, tMember, ...)
 		end
 		self.tHooked.DrawGroupMember = true
+	end
+
+	-- GuardMiniMap also draws members in range here, at their last reported position: a second dot
+	-- that lags behind the real one. Only during this loop such members get no symbol; when a
+	-- member leaves the range, the minimap calls DrawGroupMember directly and needs the dot.
+	local fnDrawGroupMembers = mm.DrawGroupMembers
+	if type(fnDrawGroupMembers) == "function" and type(fnDrawGroupMember) == "function" then
+		mm.DrawGroupMembers = function(...)
+			addon.bDrawingAll = true
+			local ok, strError = pcall(fnDrawGroupMembers, ...)
+			addon.bDrawingAll = false
+			if not ok then error(strError, 0) end
+		end
 	end
 
 	-- Players in range (real units on the minimap)
@@ -411,13 +447,19 @@ function NexDots:Refresh()
 			local unit = tShown.unitObject
 			if unit ~= nil and unit:IsValid() and unit:GetType() == "Player" then Collect(unit) end
 		end
+		-- GuardMiniMap keeps the bare units in a list of its own
+		for _, unit in pairs(type(mm.tUnitsAll) == "table" and mm.tUnitsAll or {}) do
+			if unit:IsValid() and unit:GetType() == "Player" then Collect(unit) end
+		end
 		if GroupLib.InGroup() then
 			for idx = 2, GroupLib.GetMemberCount() do Collect(GroupLib.GetUnitForGroupMember(idx)) end
 		end
 		for _, unit in ipairs(arUnits) do pcall(mm.HandleUnitCreated, mm, unit) end
 	end
 	-- group members out of range
-	if mm.DrawGroupMember and mm.tGroupMembers and GroupLib.InGroup() then
+	if mm.DrawGroupMembers and mm.tGroupMembers and GroupLib.InGroup() then
+		pcall(mm.DrawGroupMembers, mm)
+	elseif mm.DrawGroupMember and mm.tGroupMembers and GroupLib.InGroup() then
 		for idx = 2, GroupLib.GetMemberCount() do
 			local unitMember = GroupLib.GetUnitForGroupMember(idx)
 			if (unitMember == nil or not unitMember:IsValid()) and mm.tGroupMembers[idx] then

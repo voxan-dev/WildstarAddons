@@ -1,4 +1,5 @@
 # Smoke test without the game:  python3 tools/smoke_test.py      (needs: pip install lupa)
+#                    also against GuardMiniMap:  python3 tools/smoke_test.py path/to/GuardMiniMap.lua
 #
 # Runs NexDots in Lua 5.1 against a mocked client API. The minimap is not a mock: the drawing
 # methods are the real ones of ForgeUI_MiniMap and CandyUI_Minimap from this repository, both
@@ -26,7 +27,7 @@ Apollo = setmetatable({
   GetAddon = function(s) return ADDONS[s] end,
   GetString = function(s) return s end,
   GetConsoleVariable = function() if rawget(_G, "LANGID") then return LANGID end end,   -- no value at all, like the client while loading
-  RegisterAddon = function(a, _, _, deps) REGISTERED, DEPS = a, deps end,
+  RegisterAddon = function(a, _, _, deps) REGISTERED, DEPS = a, deps; if rawget(_G, "ADDONNAME") then ADDONS[ADDONNAME] = a end end,
   RegisterSlashCommand = function(c, f, o) assert(o[f]); SLASH[c] = function(s) o[f](o, c, s) end end,
   RegisterEventHandler = function(e, f, o) assert(o[f], f); EVENTS[e] = function(...) return o[f](o, ...) end end,
   LoadSprites = function(f, n) SPRITES = n end,
@@ -67,8 +68,16 @@ function UNIT(t)
   function u:IsInYourGroup() return t.group == true end
   function u:IsFriend() return t.friend == true end
   function u:IsAccountFriend() return t.account == true end
-  function u:GetDispositionTo() return t.hostile and 0 or 2 end
-  function u:IsVisibleOnCurrentZoneMinimap() return true end
+  function u:GetDispositionTo() return t.hostile and 0 or t.neutral and 1 or 2 end
+  function u:IsVisibleOnCurrentZoneMinimap() return not t.hidden end
+  function u:IsACharacter() return t.type == "Player" end
+  function u:IsRival() return false end
+  function u:IsDead() return false end
+  function u:IsPvpFlagged() return t.flagged == true end
+  function u:GetDifficulty() return t.difficulty or 0 end
+  function u:GetRewardInfo() return nil end
+  function u:GetPlayerPathType() return 0 end
+  function u:GetPosition() return { x = 0, y = 0, z = 0 } end
   function u:GetMiniMapMarkers() return t.markers end
   function u:GetActivationState() return {} end
   return u
@@ -76,12 +85,12 @@ end
 PLAYER = UNIT{ class = 1 }
 
 -- recorder in place of the native map window: UNITS[id][icon] = { info, options }
-UNITS, OBJECTS = {}, {}
+UNITS, OBJECTS, NOBJ = {}, {}, 0
 WNDMAP = {
   RemoveUnit = function(_, u) UNITS[u:GetId()] = nil end,
   AddUnit = function(_, u, eType, tInfo, tOpt) local id = u:GetId(); UNITS[id] = UNITS[id] or {}; table.insert(UNITS[id], { icon = tInfo.strIcon, info = tInfo, opt = tOpt, eType = eType }); return id end,
   RemoveObject = function(_, i) OBJECTS[i] = nil end,
-  AddObject = function(_, eType, loc, name, tInfo, tOpt) OBJECTS[#OBJECTS + 1] = { icon = tInfo.strIcon, info = tInfo, opt = tOpt }; return #OBJECTS end,
+  AddObject = function(_, eType, loc, name, tInfo, tOpt) NOBJ = NOBJ + 1; OBJECTS[NOBJ] = { icon = tInfo.strIcon, info = tInfo, opt = tOpt }; return NOBJ end,
 }
 function LAST(u) local t = UNITS[u:GetId()]; return t and t[#t] end
 function ICONS(u) local s = {}; for _, t in ipairs(UNITS[u:GetId()] or {}) do s[#s + 1] = t.icon end; return table.concat(s, "|") end
@@ -254,8 +263,79 @@ local d = Dots:new(); d:CheckOldVersion()
 CHECK(d.tSettings.strSize == "small", "nothing to take over: defaults")
 '''
 
+# GuardMiniMap is not in this repository. With the path to its GuardMiniMap.lua as argument its real
+# code is tested too, including its own marker table and unit queue.
+GUARD_SETUP = r'''
+MM = ADDONS.GuardMiniMap
+PlayerPathLib = { PlayerPathType_Soldier = 0, PlayerPathType_Settler = 1, PlayerPathType_Scientist = 2, PlayerPathType_Explorer = 3 }
+MM.wndMiniMap, MM.tGroupMembers, MM.tGroupMemberObjects, MM.arResourceNodes = WNDMAP, {}, {}, {}
+local n = 100
+WNDMAP.CreateOverlayType = function() n = n + 1; return n end
+MM:CreateOverlayObjectTypes(); MM:BuildCustomMarkerInfo()
+MM.tToggledIcons = { [MM.eObjectTypePC] = false, [MM.eObjectTypeEliteHostile] = true, [MM.eObjectTypeEliteNeutral] = true }
+MM.wndMiniMapCoords = { FindChild = function() return { SetText = function() end } end }
+MM.tUnitsAll = {}
+'''
+GUARD_PLAY = r'''
+local Dots, mm = REGISTERED, MM
+local function Seen(t) local u = UNIT(t); mm:OnUnitCreated(u); mm:OnOneSecTimer(); return u end
+local function Objects() local s = {}; for _, o in pairs(OBJECTS) do s[#s + 1] = o end; return s end
+Dots:OnLoad()
+CHECK(Dots.strMiniMapName == "GuardMiniMap", "GuardMiniMap found")
+local uFriend = Seen{ class = 3, friend = true, markers = { "Friend" } }
+CHECK(ICONS(uFriend) == "NexDots:Dot" and LAST(uFriend).info.crObject.b == 1 and LAST(uFriend).opt.bFixedSizeSmall, "friend: small dot in class color")
+local uMob = Seen{ type = "NonPlayer", hostile = true, markers = { "Hostile" } }
+CHECK(ICONS(uMob) == "ClientSprites:MiniMapMarkerTiny", "hostile NPC keeps its marker")
+local uElite = Seen{ type = "NonPlayer", hostile = true, difficulty = 3, markers = { "Hostile" } }
+CHECK(ICONS(uElite) == "sprNp_Target_HostileSecondary", "prime NPC keeps its marker")
 
-def run(folder, script, cls, name):
+-- enemy players, GuardMiniMap's own option off and on
+local uEnemy = Seen{ class = 7, hostile = true, markers = { "Hostile" } }
+local uFlagged = Seen{ class = 7, hostile = true, flagged = true, markers = {} }
+local uNeutral = Seen{ class = 7, neutral = true, markers = {} }
+local uPal = Seen{ class = 4, neutral = true, friend = true, markers = { "Friend" } }
+CHECK(ICONS(uEnemy) == "NexDots:Diamond" and ICONS(uFlagged) == "" and ICONS(uNeutral) == "", "option off: only marked enemies")
+mm.tToggledIcons[mm.eObjectTypePC] = true
+Dots:Refresh()
+CHECK(ICONS(uEnemy) == "NexDots:Diamond" and ICONS(uFlagged) == "NexDots:Diamond", "option on: enemies are one diamond each")
+CHECK(ICONS(uNeutral) == "GMM_OtherSprites:GMM_EnemyPC" and LAST(uNeutral).info.crObject == "xkcdBrightYellow", "neutral player keeps the yellow icon")
+CHECK(ICONS(uPal) == "NexDots:Dot", "neutral friend: one dot")
+SLASH.nexdots("enemies")
+CHECK(ICONS(uFlagged) == "GMM_OtherSprites:GMM_EnemyPC" and LAST(uFlagged).info.crObject == "xkcdBrightRed", "/nexdots enemies off redraws at once")
+SLASH.nexdots("enemies")
+
+-- group: 2 in range, 3 out of range, 4 in range but not shown by the minimap (other floor)
+GROUP = { { class = 1, unit = PLAYER }, { class = 2 }, { class = 3 }, { class = 4 } }
+GROUP[2].unit = Seen{ class = 2, group = true, friend = true, markers = { "GroupMember", "Friend" } }
+GROUP[4].unit = Seen{ class = 4, group = true, hidden = true, markers = { "GroupMember" } }
+local arPos = {}
+for i = 1, 4 do arPos[i] = { nIndex = i, tWorldLoc = { x = i }, tZoneMap = { id = 5 } } end
+mm:OnGroupUpdatePosition(arPos)
+local function Obj(i) return OBJECTS[mm.tGroupMembers[i].mapObject] end
+CHECK(ICONS(GROUP[2].unit) == "NexDots:Dot", "member in range: one dot")
+CHECK(Obj(2).icon == "" and Obj(2).info.crObject.a == 0 and Obj(2).opt.bNeverShowOnEdge == false and Obj(2).info.crEdge.a == 1, "... no second dot, edge arrow in class color stays")
+CHECK(Obj(3).icon == "NexDots:Dot" and Obj(3).opt.bFixedSizeSmall, "member out of range: small dot")
+CHECK(ICONS(GROUP[4].unit) == "" and Obj(4).icon == "NexDots:Dot", "member hidden by the minimap keeps the group dot")
+CHECK(#Objects() == 3, "no leftover objects")
+SLASH.nexdots("off")
+CHECK(ICONS(uFriend) == "IconSprites:Icon_Windows_UI_CRB_Friend" and Obj(2).icon == "IconSprites:Icon_MapNode_Map_GroupMember" and Obj(3).icon == Obj(2).icon, "/nexdots off: everything as in GuardMiniMap")
+SLASH.nexdots("on")
+CHECK(ICONS(uFriend) == "NexDots:Dot" and Obj(2).icon == "" and Obj(3).icon == "NexDots:Dot", "/nexdots on")
+
+-- member 2 walks out of range
+UNITS[GROUP[2].unit:GetId()] = nil
+GROUP[2].unit.GetPosition = function() return { x = 9 } end
+mm:OnUnitDestroyed(GROUP[2].unit)
+CHECK(Obj(2).icon == "NexDots:Dot", "leaving the range: dot at once")
+
+-- an error while drawing the group does not leave the loop flag behind
+local fn = WNDMAP.AddObject; WNDMAP.AddObject = function() error("boom") end
+CHECK(not pcall(mm.DrawGroupMembers, mm) and Dots.bDrawingAll == false, "restored after an error")
+WNDMAP.AddObject = fn
+'''
+
+
+def run(folder, script, cls, name, guard=None):
     print('== ' + name)
     lua = lupa51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(MOCK)
@@ -276,16 +356,26 @@ def run(folder, script, cls, name):
 
     G.LOADFORM = loadform
     G.NAME = name
-    lua.execute(read(ADDONS, folder, script) + '\nMM = SETUP_MINIMAP("%s", %s)' % (name, cls))
+    if guard:
+        G.ADDONNAME = name
+        lua.execute(read(guard))
+        lua.execute(GUARD_SETUP)
+        G.ADDONNAME = None
+    else:
+        lua.execute(read(ADDONS, folder, script) + '\nMM = SETUP_MINIMAP("%s", %s)' % (name, cls))
     # from here on an unknown global is an error (catches typos in NexDots.lua)
     lua.execute('setmetatable(_G, { __index = function(_, k) error("unknown global " .. tostring(k), 2) end })')
     lua.execute(read(ADDON, 'NexDots.lua'))
-    lua.execute(PLAY)
+    lua.execute(GUARD_PLAY if guard else PLAY)
     return G.ERRORS
 
 
 errors = run('ForgeUI_MiniMap', 'ForgeUI_MiniMap.lua', 'ForgeUI_MiniMap', 'ForgeUI_MiniMap')
 errors += run('ForgeUI_MiniMap', 'ForgeUI_MiniMap.lua', 'ForgeUI_MiniMap', 'MiniMap')
 errors += run('CandyUI_Minimap', 'CandyUI_Minimap.lua', 'CandyUI_Minimap', 'CandyUI_Minimap')
+if len(sys.argv) > 1:
+    errors += run(None, None, None, 'GuardMiniMap', guard=sys.argv[1])
+else:
+    print('== GuardMiniMap skipped (no path given)')
 print('errors:', errors)
 sys.exit(1 if errors else 0)
