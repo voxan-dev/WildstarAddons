@@ -56,9 +56,11 @@ la première connexion.
 
 ## Fonctionnement
 
-L'addon ne remplace pas la minicarte. Il s'accroche à deux fonctions de l'addon de minicarte (`DrawGroupMember` et `HandleUnitCreated`) et remplace les icônes des marqueurs `GroupMember`, `Friend` et `Hostile` uniquement le temps du dessin. Les infobulles, noms, filtres et flèches de bord restent d'origine. Les PNJ hostiles gardent leur point rouge, les rivaux leur icône. Fonctionne avec la minicarte de Carbine, ForgeUI et CandyUI (CandyUI n'affiche les membres du groupe qu'à portée).
+L'addon ne remplace pas la minicarte. Il s'accroche à deux fonctions de l'addon de minicarte (`DrawGroupMember` et `HandleUnitCreated`) et remplace les icônes des marqueurs `GroupMember`, `Friend` et `Hostile` uniquement le temps du dessin. Les infobulles, noms, filtres et flèches de bord restent d'origine. Les PNJ hostiles gardent leur point rouge, les rivaux leur icône. Fonctionne avec la minicarte de Carbine, ForgeUI, CandyUI (n'affiche les membres du groupe qu'à portée) et GuardMiniMap.
 
-`python3 tools/smoke_test.py` teste l'addon sans le jeu avec le code de dessin de ForgeUI et CandyUI.
+**GuardMiniMap :** détecté automatiquement. Si son option pour les joueurs ennemis est activée, les joueurs attaquables deviennent des losanges dans la couleur de leur classe ; les joueurs neutres gardent l'icône jaune. GuardMiniMap dessine deux fois les membres du groupe à portée ; avec NexDots, il n'y a qu'un point par joueur.
+
+`python3 tools/smoke_test.py` teste l'addon sans le jeu avec le code de dessin de ForgeUI et CandyUI. GuardMiniMap ne fait pas partie de ce dépôt ; ajoutez le chemin de son `GuardMiniMap.lua` pour le tester aussi.
 
 ## Langue
 

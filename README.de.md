@@ -13,7 +13,7 @@ Aufgenommen werden nur Addons, deren Lizenz die Weiterverbreitung erlaubt.
 
 | Addon | Autor | Version | Lizenz | Getestet (16042) | Beschreibung |
 |---|---|---|---|---|---|
-| NexDots | voxan-dev | 3.0.1 | MIT | ☐ | Gruppe, Raid, Freunde und PvP-Gegner als Punkte in Klassenfarbe auf der Minimap |
+| NexDots | voxan-dev | 3.1.0 | MIT | ☐ | Gruppe, Raid, Freunde und PvP-Gegner als Punkte in Klassenfarbe auf der Minimap |
 | NexAdmin | voxan-dev | 1.3.0 | MIT | ☐ | GM-Werkzeugkasten für Bezgelor: God Mode, Ziel-Schaden 1/10/40/100 %, gemerkte Teleports, Locs zum Kopieren, Items holen |
 | NexBags | voxan-dev | 0.1.1 | MIT | ☐ | Flaches Taschenfenster: Suche, deutliche Qualitätsrahmen, Zerstören per Tastenkombi, Müll verkaufen |
 | NexCatalog | Zhevron, voxan-dev | 1.3.1 | GPL-3.0 | ☐ | Instanz-Journal: Beute aus Abenteuern, Dungeons und Raids, mit Wunschliste |

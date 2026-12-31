@@ -56,9 +56,11 @@ at the first login.
 
 ## How it works
 
-The addon does not replace the minimap. It hooks two functions of the minimap addon (`DrawGroupMember` and `HandleUnitCreated`) and swaps the icons of the markers `GroupMember`, `Friend` and `Hostile` only for the moment of drawing. Tooltips, names, filters and edge arrows stay original. Hostile NPCs keep their red dots, rivals their icon. Works with Carbine's minimap, ForgeUI and CandyUI (CandyUI shows group members only while they are in range).
+The addon does not replace the minimap. It hooks two functions of the minimap addon (`DrawGroupMember` and `HandleUnitCreated`) and swaps the icons of the markers `GroupMember`, `Friend` and `Hostile` only for the moment of drawing. Tooltips, names, filters and edge arrows stay original. Hostile NPCs keep their red dots, rivals their icon. Works with Carbine's minimap, ForgeUI, CandyUI (shows group members only while they are in range) and GuardMiniMap.
 
-`python3 tools/smoke_test.py` runs the addon without the game against the drawing code of ForgeUI and CandyUI.
+**GuardMiniMap:** found automatically. With its option for enemy players switched on, attackable players become diamonds in their class color; neutral players keep its yellow icon. GuardMiniMap draws group members in range twice; with NexDots there is one dot per player.
+
+`python3 tools/smoke_test.py` runs the addon without the game against the drawing code of ForgeUI and CandyUI. GuardMiniMap is not part of this repository; add the path to its `GuardMiniMap.lua` to test against it too.
 
 ## Language
 
